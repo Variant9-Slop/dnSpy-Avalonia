@@ -19,7 +19,7 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.MVVM.Converters {
@@ -27,10 +27,10 @@ namespace dnSpy.Contracts.MVVM.Converters {
 	/// Font size converter
 	/// </summary>
 	public sealed class FontSizeConverter : IValueConverter {
-		object IValueConverter.Convert(object value, Type targetType, object parameter, CultureInfo culture) => Math.Round((double)value / (96.0 / 72.0));
+		object? IValueConverter.Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Math.Round((double)value! / (96.0 / 72.0));
 
-		object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {
-			var s = (string)value;
+		object? IValueConverter.ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) {
+			var s = (string)value!;
 			if (double.TryParse(s, out double v))
 				return v * (96.0 / 72.0);
 			return FontUtilities.DEFAULT_FONT_SIZE;

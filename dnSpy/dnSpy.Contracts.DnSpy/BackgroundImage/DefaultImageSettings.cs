@@ -18,8 +18,7 @@
 */
 
 using System;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace dnSpy.Contracts.BackgroundImage {
 	/// <summary>

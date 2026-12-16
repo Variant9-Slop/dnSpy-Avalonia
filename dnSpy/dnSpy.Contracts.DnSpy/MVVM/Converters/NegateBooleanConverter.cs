@@ -19,14 +19,14 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.Contracts.MVVM.Converters {
 	/// <summary>
 	/// Negates booleans
 	/// </summary>
 	public sealed class NegateBooleanConverter : IValueConverter {
-		object IValueConverter.Convert(object value, Type targetType, object parameter, CultureInfo culture) => !(bool)value;
-		object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => !(bool)value;
+		object? IValueConverter.Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => !(bool)value!;
+		object? IValueConverter.ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => !(bool)value!;
 	}
 }

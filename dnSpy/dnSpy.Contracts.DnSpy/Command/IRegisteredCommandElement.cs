@@ -17,11 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.Command {
 	/// <summary>
-	/// Created by <see cref="ICommandService.Register(UIElement, object)"/>
+	/// Created by <see cref="ICommandService.Register(Control, object)"/>
 	/// </summary>
 	public interface IRegisteredCommandElement : ICommandTargetCollectionProvider {
 		/// <summary>

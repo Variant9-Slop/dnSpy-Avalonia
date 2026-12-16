@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.Command {
 	/// <summary>
@@ -30,6 +30,6 @@ namespace dnSpy.Contracts.Command {
 		/// <param name="sourceElement">Source element that provides the keyboard input</param>
 		/// <param name="target">Target object</param>
 		/// <returns></returns>
-		IRegisteredCommandElement Register(UIElement sourceElement, object target);
+		IRegisteredCommandElement Register(Control sourceElement, object target);
 	}
 }

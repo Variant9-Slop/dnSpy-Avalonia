@@ -20,33 +20,36 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Extension;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
 	/// Initialize data template attached property
 	/// </summary>
-	public sealed class InitDataTemplateAP : DependencyObject {
+	public sealed class InitDataTemplateAP : AvaloniaObject {
 		/// <summary>
 		/// Initialize property
 		/// </summary>
-		public static readonly DependencyProperty InitializeProperty = DependencyProperty.RegisterAttached(
-			"Initialize", typeof(bool), typeof(InitDataTemplateAP), new UIPropertyMetadata(false, InitializePropertyChangedCallback));
+		public static readonly AttachedProperty<bool> InitializeProperty = AvaloniaProperty.RegisterAttached<InitDataTemplateAP, Control, bool>(
+			"Initialize", false);
+
+		static InitDataTemplateAP() => InitializeProperty.Changed.AddClassHandler<Control>(InitializePropertyChangedCallback);
 
 		/// <summary>
 		/// Sets initialize value
 		/// </summary>
 		/// <param name="element">Element</param>
 		/// <param name="value">New value</param>
-		public static void SetInitialize(FrameworkElement element, bool value) => element.SetValue(InitializeProperty, value);
+		public static void SetInitialize(Control element, bool value) => element.SetValue(InitializeProperty, value);
 
 		/// <summary>
 		/// Gets the initialize value
 		/// </summary>
 		/// <param name="element">Element</param>
 		/// <returns></returns>
-		public static bool GetInitialize(FrameworkElement element) => (bool)element.GetValue(InitializeProperty);
+		public static bool GetInitialize(Control element) => element.GetValue(InitializeProperty);
 
 		[ExportAutoLoaded(LoadType = AutoLoadedLoadType.BeforeExtensions)]
 		sealed class MefState : IAutoLoaded {
@@ -61,9 +64,9 @@ namespace dnSpy.Contracts.MVVM {
 			internal Lazy<IInitializeDataTemplate>[] entries;
 		}
 
-		static void InitializePropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		static void InitializePropertyChangedCallback(Control d, AvaloniaPropertyChangedEventArgs e) {
 			Debug2.Assert(MefState.Instance is not null);
-			if ((bool)e.NewValue) {
+			if ((bool)e.NewValue!) {
 				foreach (var elem in MefState.Instance.entries)
 					elem.Value.Initialize(d);
 			}

@@ -24,22 +24,23 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Text;
 
 namespace dnSpy.Contracts.Controls {
-	sealed class FastTextBlock : FrameworkElement {
+	sealed class FastTextBlock : Control {
 		public interface IFastTextSource {
 			void UpdateParent(FastTextBlock ftb);
-			TextSource Source { get; }
+			ITextSource Source { get; }
 			bool GetNextLineIndex(ref int index);
 		}
 
 		public string Text {
-			get => (string)GetValue(TextProperty);
+			get => GetValue(TextProperty);
 			set => SetValue(TextProperty, value);
 		}
 
@@ -51,30 +52,29 @@ namespace dnSpy.Contracts.Controls {
 			this.src = src;
 		}
 
-		public static readonly DependencyProperty TextProperty;
-		public static readonly DependencyProperty FontFamilyProperty;
-		public static readonly DependencyProperty FontStyleProperty;
-		public static readonly DependencyProperty FontWeightProperty;
-		public static readonly DependencyProperty FontStretchProperty;
-		public static readonly DependencyProperty FontSizeProperty;
-		public static readonly DependencyProperty ForegroundProperty;
-		public static readonly DependencyProperty BackgroundProperty;
+		public static readonly StyledProperty<string> TextProperty;
+		public static readonly AttachedProperty<FontFamily> FontFamilyProperty;
+		public static readonly AttachedProperty<FontStyle> FontStyleProperty;
+		public static readonly AttachedProperty<FontWeight> FontWeightProperty;
+		public static readonly AttachedProperty<FontStretch> FontStretchProperty;
+		public static readonly AttachedProperty<double> FontSizeProperty;
+		public static readonly AttachedProperty<IBrush?> ForegroundProperty;
+		public static readonly StyledProperty<IBrush?> BackgroundProperty;
 
 		static FastTextBlock() {
-			TextProperty =
-				DependencyProperty.Register(nameof(Text), typeof(string), typeof(FastTextBlock),
-					new FrameworkPropertyMetadata("",
-						FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure));
-			FontFamilyProperty = TextElement.FontFamilyProperty.AddOwner(typeof(FastTextBlock));
-			FontStyleProperty = TextElement.FontStyleProperty.AddOwner(typeof(FastTextBlock));
-			FontWeightProperty = TextElement.FontWeightProperty.AddOwner(typeof(FastTextBlock));
-			FontStretchProperty = TextElement.FontStretchProperty.AddOwner(typeof(FastTextBlock));
-			FontSizeProperty = TextElement.FontSizeProperty.AddOwner(typeof(FastTextBlock));
-			ForegroundProperty = TextElement.ForegroundProperty.AddOwner(typeof(FastTextBlock));
-			BackgroundProperty = TextElement.BackgroundProperty.AddOwner(typeof(FastTextBlock));
+			TextProperty = AvaloniaProperty.Register<FastTextBlock, string>(nameof(Text), "");
+			FontFamilyProperty = TextElement.FontFamilyProperty.AddOwner<FastTextBlock>();
+			FontStyleProperty = TextElement.FontStyleProperty.AddOwner<FastTextBlock>();
+			FontWeightProperty = TextElement.FontWeightProperty.AddOwner<FastTextBlock>();
+			FontStretchProperty = TextElement.FontStretchProperty.AddOwner<FastTextBlock>();
+			FontSizeProperty = TextElement.FontSizeProperty.AddOwner<FastTextBlock>();
+			ForegroundProperty = TextElement.ForegroundProperty.AddOwner<FastTextBlock>();
+			BackgroundProperty = TextElement.BackgroundProperty.AddOwner<FastTextBlock>();
+			AffectsMeasure<FastTextBlock>(TextProperty, FontFamilyProperty, FontStyleProperty, FontWeightProperty, FontStretchProperty, FontSizeProperty);
+			AffectsRender<FastTextBlock>(TextProperty, FontFamilyProperty, FontStyleProperty, FontWeightProperty, FontStretchProperty, FontSizeProperty, ForegroundProperty, BackgroundProperty);
 		}
 
-		static int H(object obj) => obj is null ? 0 : obj.GetHashCode();
+		static int H(object? obj) => obj is null ? 0 : obj.GetHashCode();
 
 		int CacheHash() {
 			int hash = 17;
@@ -88,63 +88,45 @@ namespace dnSpy.Contracts.Controls {
 			hash = hash * 23 + H(GetValue(BackgroundProperty));
 			hash = hash * 23 + H(FlowDirection);
 			hash = hash * 23 + H(CultureInfo.CurrentUICulture);
-
-			var newMode = TextOptions.GetTextFormattingMode(this);
-			hash = hash * 23 + (int)newMode;
-
-			if (textFormattingMode != newMode) {
-				textFormattingMode = newMode;
-				fmt = null;
-				Debug.Assert(hash != cache);
-			}
-
 			return hash;
 		}
 
 		int cache;
-		TextFormattingMode? textFormattingMode;
 
 		class TextProps : TextRunProperties {
 			readonly FastTextBlock tb;
 
 			public TextProps(FastTextBlock tb) => this.tb = tb;
 
-			public override Brush BackgroundBrush => (Brush)tb.GetValue(BackgroundProperty);
+			public override IBrush? BackgroundBrush => tb.GetValue(BackgroundProperty);
 			public override CultureInfo CultureInfo => CultureInfo.CurrentUICulture;
-			public override double FontHintingEmSize => 12;
-			public override double FontRenderingEmSize => (double)tb.GetValue(FontSizeProperty);
-			public override Brush ForegroundBrush => (Brush)tb.GetValue(ForegroundProperty);
+			public override double FontRenderingEmSize => tb.GetValue(FontSizeProperty);
+			public override IBrush? ForegroundBrush => tb.GetValue(ForegroundProperty);
 			public override TextDecorationCollection? TextDecorations => null;
-			public override TextEffectCollection? TextEffects => null;
 			public override Typeface Typeface => tb.GetTypeface();
 		}
 
-		class TextSrc : TextSource, IFastTextSource {
+		class TextSrc : ITextSource, IFastTextSource {
 #pragma warning disable CS8618 // Non-nullable field is uninitialized.
 			string text;
 			TextProps props;
 #pragma warning restore CS8618 // Non-nullable field is uninitialized.
 
-			public override TextRun GetTextRun(int textSourceCharacterIndex) {
+			public TextRun GetTextRun(int textSourceCharacterIndex) {
 				Debug2.Assert(text is not null);
 				Debug2.Assert(props is not null);
 				if (textSourceCharacterIndex >= text.Length) {
 					return new TextEndOfParagraph(1);
 				}
-				return new TextCharacters(text, textSourceCharacterIndex, text.Length - textSourceCharacterIndex, props);
+				return new TextCharacters(text.AsMemory(textSourceCharacterIndex), props);
 			}
-
-			public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit) => new TextSpan<CultureSpecificCharacterBufferRange>(0,
-					new CultureSpecificCharacterBufferRange(CultureInfo.CurrentUICulture, new CharacterBufferRange(string.Empty, 0, 0)));
-
-			public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex) => throw new NotSupportedException();
 
 			public void UpdateParent(FastTextBlock ftb) {
 				text = ftb.Text;
 				props = new TextProps(ftb);
 			}
 
-			public TextSource Source => this;
+			public ITextSource Source => this;
 
 			public bool GetNextLineIndex(ref int index) {
 				if (index >= text.Length || index < 0)
@@ -174,26 +156,24 @@ namespace dnSpy.Contracts.Controls {
 			public override double Indent => 0;
 			public override double LineHeight => 0;
 			public override TextAlignment TextAlignment => TextAlignment.Left;
-			public override TextMarkerProperties? TextMarkerProperties => null;
 			public override TextWrapping TextWrapping => TextWrapping.NoWrap;
 		}
 
-		TextFormatter? fmt = null;
 		TextLine? line = null;
 		List<TextLine>? lines = null;
 
 		Typeface GetTypeface() {
-			var fontFamily = (FontFamily)GetValue(FontFamilyProperty);
-			var fontStrech = (FontStretch)GetValue(FontStretchProperty);
-			var fontStyle = (FontStyle)GetValue(FontStyleProperty);
-			var fontWeight = (FontWeight)GetValue(FontWeightProperty);
-			return new Typeface(fontFamily, fontStyle, fontWeight, fontStrech, null);
+			var fontFamily = GetValue(FontFamilyProperty);
+			var fontStrech = GetValue(FontStretchProperty);
+			var fontStyle = GetValue(FontStyleProperty);
+			var fontWeight = GetValue(FontWeightProperty);
+			return new Typeface(fontFamily, fontStyle, fontWeight, fontStrech);
 		}
 
 		readonly IFastTextSource src;
 
 		void MakeNewText() {
-			fmt ??= TextFormatterFactory.GetTextFormatter(this);
+			var fmt = TextFormatter.Current;
 
 			line?.Dispose();
 			lines?.Clear();
@@ -203,16 +183,28 @@ namespace dnSpy.Contracts.Controls {
 			var paragraphProperties = new ParaProps(this);
 			line = fmt.FormatLine(src.Source, 0, 0, paragraphProperties, null);
 
+			var lastLine = line;
 			int index = 0;
-			while (src.GetNextLineIndex(ref index)) {
+			while (GetNextLineIndex(lastLine, ref index)) {
 				if (line is not null) {
 					lines ??= new List<TextLine>();
 					lines.Add(line);
 					line = null;
 				}
 				// lines should not be empty at this point!
-				lines!.Add(fmt.FormatLine(src.Source, index, 0, paragraphProperties, null));
+				lastLine = fmt.FormatLine(src.Source, index, 0, paragraphProperties, null)!;
+				lines!.Add(lastLine);
 			}
+		}
+
+		// The formatter also ends a line at a mandatory break inside a text run (UAX #14, eg. VT and FF, which the source
+		// doesn't know). Such a line didn't end at a TextEndOfLine from the source: the next line starts where it ends.
+		bool GetNextLineIndex(TextLine? lastLine, ref int index) {
+			if (lastLine is not null && lastLine.TextLineBreak?.TextEndOfLine is null && lastLine.Length > 0) {
+				index += lastLine.Length;
+				return true;
+			}
+			return src.GetNextLineIndex(ref index);
 		}
 
 		void EnsureText() {
@@ -229,36 +221,28 @@ namespace dnSpy.Contracts.Controls {
 				return new Size(line.Width, line.Height);
 
 			Debug2.Assert(lines is not null);
-			var size = new Size();
+			double width = 0, height = 0;
 			for (int i = 0; i < lines.Count; i++) {
 				var textLine = lines[i];
-				size.Width = Math.Max(size.Width, textLine.Width);
-				size.Height += textLine.Height;
+				width = Math.Max(width, textLine.Width);
+				height += textLine.Height;
 			}
-			return size;
+			return new Size(width, height);
 		}
 
-		protected override void OnRender(DrawingContext drawingContext) {
+		public override void Render(DrawingContext drawingContext) {
 			EnsureText();
 			if (line is not null) {
-				line.Draw(drawingContext, new Point(0, 0), InvertAxes.None);
+				line.Draw(drawingContext, new Point(0, 0));
 				return;
 			}
 			Debug2.Assert(lines is not null);
 			double y = 0;
 			for (int i = 0; i < lines.Count; i++) {
 				var textLine = lines[i];
-				textLine.Draw(drawingContext, new Point(0, y), InvertAxes.None);
+				textLine.Draw(drawingContext, new Point(0, y));
 				y += textLine.Height;
 			}
 		}
-	}
-
-	static class TextFormatterFactory {
-		static readonly TextFormatter TextFormatter_Ideal = TextFormatter.Create(TextFormattingMode.Ideal);
-		static readonly TextFormatter TextFormatter_Display = TextFormatter.Create(TextFormattingMode.Display);
-
-		public static TextFormatter GetTextFormatter(DependencyObject owner) =>
-			TextOptions.GetTextFormattingMode(owner) == TextFormattingMode.Ideal ? TextFormatter_Ideal : TextFormatter_Display;
 	}
 }

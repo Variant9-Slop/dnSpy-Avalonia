@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Menus;
 
 namespace dnSpy.Contracts.Tabs {
@@ -45,7 +45,7 @@ namespace dnSpy.Contracts.Tabs {
 		/// Called in the <see cref="ITabGroup"/> constructor to initialize the context menu. If
 		/// null, the instance itself initializes it using <see cref="TabGroupGuid"/>
 		/// </summary>
-		public Func<IMenuService, ITabGroup, FrameworkElement, IContextMenuProvider>? InitializeContextMenu;
+		public Func<IMenuService, ITabGroup, Control, IContextMenuProvider>? InitializeContextMenu;
 
 		/// <summary>
 		/// Default constructor

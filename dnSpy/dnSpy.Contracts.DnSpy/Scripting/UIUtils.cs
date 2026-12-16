@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace dnSpy.Contracts.Scripting {
 	/// <summary>

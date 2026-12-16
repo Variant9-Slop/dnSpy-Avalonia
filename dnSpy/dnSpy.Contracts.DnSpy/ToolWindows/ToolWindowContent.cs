@@ -19,8 +19,10 @@
 
 using System;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Templates;
+using Avalonia.Media;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.ToolWindows {
@@ -29,7 +31,7 @@ namespace dnSpy.Contracts.ToolWindows {
 	/// </summary>
 	public abstract class ToolWindowContent : IUIObjectProvider {
 		/// <summary>
-		/// UI object; a WPF UI element or an object with a <see cref="DataTemplate"/>.
+		/// UI object; a <see cref="Control"/> or an object with a <see cref="DataTemplate"/>.
 		/// If this property can change, you must implement <see cref="INotifyPropertyChanged"/>
 		/// </summary>
 		public abstract object? UIObject { get; }
@@ -44,7 +46,7 @@ namespace dnSpy.Contracts.ToolWindows {
 		/// see also <see cref="IZoomableProvider"/> and <see cref="IZoomable"/>.
 		/// If this property can change, you must implement <see cref="INotifyPropertyChanged"/>
 		/// </summary>
-		public abstract FrameworkElement? ZoomElement { get; }
+		public abstract Control? ZoomElement { get; }
 
 		/// <summary>
 		/// Gets the guid of this content

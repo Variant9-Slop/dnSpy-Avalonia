@@ -18,7 +18,8 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Settings;
 
@@ -43,7 +44,7 @@ namespace dnSpy.Contracts.Documents.Tabs {
 		/// <summary>
 		/// Gets the element that gets zoomed or null
 		/// </summary>
-		public abstract FrameworkElement? ZoomElement { get; }
+		public abstract Control? ZoomElement { get; }
 
 		/// <summary>
 		/// Saves UI state, eg. line number, caret position, etc

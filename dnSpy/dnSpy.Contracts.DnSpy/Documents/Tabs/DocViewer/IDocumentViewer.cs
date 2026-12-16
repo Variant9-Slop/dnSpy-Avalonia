@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
+using Avalonia.Controls;
 using dnlib.DotNet;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
@@ -40,7 +40,7 @@ namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 		/// <summary>
 		/// Gets the document viewer control
 		/// </summary>
-		FrameworkElement UIObject { get; }
+		Control UIObject { get; }
 
 		/// <summary>
 		/// Sets new content. Returns true if the content got updated, false if the input was identical

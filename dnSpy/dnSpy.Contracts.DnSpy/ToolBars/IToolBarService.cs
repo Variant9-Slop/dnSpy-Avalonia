@@ -18,8 +18,7 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.ToolBars {
 	/// <summary>
@@ -27,12 +26,13 @@ namespace dnSpy.Contracts.ToolBars {
 	/// </summary>
 	interface IToolBarService {
 		/// <summary>
-		/// Creates a <see cref="ToolBar"/>
+		/// Creates a toolbar: fills an <see cref="ItemsControl"/> with the toolbar items
 		/// </summary>
-		/// <param name="toolBar">The toolbar to initialize or null to create a new one and initialize it</param>
+		/// <param name="toolBar">The toolbar to initialize (its items are replaced), or null to create a new instance of the
+		/// shell's toolbar control, which derives from <see cref="ItemsControl"/>, and initialize it</param>
 		/// <param name="toolBarGuid">Guid of toolbar, eg. <see cref="ToolBarConstants.APP_TB_GUID"/></param>
 		/// <param name="commandTarget">Command target for toolbar items, eg. the owner window, or null</param>
-		/// <returns></returns>
-		ToolBar InitializeToolBar(ToolBar? toolBar, Guid toolBarGuid, IInputElement? commandTarget);
+		/// <returns><paramref name="toolBar"/>, or the created toolbar if it was null</returns>
+		ItemsControl InitializeToolBar(ItemsControl? toolBar, Guid toolBarGuid, Control? commandTarget);
 	}
 }

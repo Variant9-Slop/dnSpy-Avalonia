@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.Menus {
 	/// <summary>
@@ -28,6 +28,6 @@ namespace dnSpy.Contracts.Menus {
 		/// Shows the context menu
 		/// </summary>
 		/// <param name="elem">Element</param>
-		void Show(FrameworkElement elem);
+		void Show(Control elem);
 	}
 }

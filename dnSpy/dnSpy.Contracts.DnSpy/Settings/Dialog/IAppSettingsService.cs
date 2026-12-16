@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.Settings.Dialog {
 	/// <summary>

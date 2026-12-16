@@ -17,31 +17,32 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
 	/// Is-draggable attached property
 	/// </summary>
-	public sealed class IsDraggableAP : DependencyObject {
+	public sealed class IsDraggableAP : AvaloniaObject {
 		/// <summary>
 		/// Is draggable property
 		/// </summary>
-		public static readonly DependencyProperty IsDraggableProperty = DependencyProperty.RegisterAttached(
-			"IsDraggable", typeof(bool), typeof(IsDraggableAP), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+		public static readonly AttachedProperty<bool> IsDraggableProperty = AvaloniaProperty.RegisterAttached<IsDraggableAP, Control, bool>(
+			"IsDraggable", false, inherits: true);
 
 		/// <summary>
 		/// Writes a new is-draggable value
 		/// </summary>
 		/// <param name="element">Target</param>
 		/// <param name="value">New value</param>
-		public static void SetIsDraggable(FrameworkElement element, bool value) => element.SetValue(IsDraggableProperty, value);
+		public static void SetIsDraggable(Control element, bool value) => element.SetValue(IsDraggableProperty, value);
 
 		/// <summary>
 		/// Gets the is-draggable value
 		/// </summary>
 		/// <param name="element">Element</param>
 		/// <returns></returns>
-		public static bool GetIsDraggable(FrameworkElement? element) => element is not null && (bool)element.GetValue(IsDraggableProperty);
+		public static bool GetIsDraggable(Control? element) => element is not null && element.GetValue(IsDraggableProperty);
 	}
 }

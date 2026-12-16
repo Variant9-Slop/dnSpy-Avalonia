@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Decompiler;
 
 namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
@@ -40,7 +40,7 @@ namespace dnSpy.Contracts.Documents.Tabs.DocViewer {
 		/// Adds a UI element
 		/// </summary>
 		/// <param name="createElement">Creates the UI element. Only called on the UI thread</param>
-		void AddUIElement(Func<UIElement> createElement);
+		void AddUIElement(Func<Control> createElement);
 
 		/// <summary>
 		/// Adds a button

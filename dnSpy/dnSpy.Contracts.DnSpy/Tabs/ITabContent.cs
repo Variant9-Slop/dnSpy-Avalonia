@@ -18,7 +18,7 @@
 */
 
 using System.ComponentModel;
-using System.Windows;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.Tabs {

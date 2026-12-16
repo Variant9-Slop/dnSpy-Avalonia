@@ -17,11 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Controls {
 	/// <summary>
-	/// Focuses <see cref="UIElement"/>s
+	/// Focuses <see cref="IInputElement"/>s
 	/// </summary>
 	public interface IWpfFocusService {
 		/// <summary>
@@ -30,7 +30,7 @@ namespace dnSpy.Contracts.Controls {
 		bool CanFocus { get; }
 
 		/// <summary>
-		/// Gives the focus to <paramref name="element"/> by calling its <see cref="UIElement.Focus()"/>
+		/// Gives the focus to <paramref name="element"/> by calling its <see cref="IInputElement.Focus(NavigationMethod, KeyModifiers)"/>
 		/// method unless some other code prevents it. Eg., a menu could be open which could prevent
 		/// the focus from being stolen by <paramref name="element"/>. Export a <see cref="IWpfFocusChecker"/>
 		/// class to prevent Focus() from being called.

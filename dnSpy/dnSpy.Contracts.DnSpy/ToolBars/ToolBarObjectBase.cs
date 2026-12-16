@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.ToolBars {
 	/// <summary>
@@ -25,7 +25,7 @@ namespace dnSpy.Contracts.ToolBars {
 	/// </summary>
 	public abstract class ToolBarObjectBase : IToolBarObject {
 		/// <inheritdoc/>
-		public abstract object GetUIObject(IToolBarItemContext context, IInputElement? commandTarget);
+		public abstract object GetUIObject(IToolBarItemContext context, Control? commandTarget);
 		/// <inheritdoc/>
 		public bool IsVisible(IToolBarItemContext context) => true;
 	}

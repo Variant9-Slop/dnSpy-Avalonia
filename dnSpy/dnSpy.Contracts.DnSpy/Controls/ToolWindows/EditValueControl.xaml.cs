@@ -20,49 +20,53 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace dnSpy.Contracts.Controls.ToolWindows {
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 	public sealed partial class EditValueControl : UserControl {
-		public static readonly DependencyProperty ReadOnlyContentProperty =
-			DependencyProperty.Register(nameof(ReadOnlyContent), typeof(object), typeof(EditValueControl),
-			new FrameworkPropertyMetadata(null));
+		public static readonly StyledProperty<object> ReadOnlyContentProperty =
+			AvaloniaProperty.Register<EditValueControl, object>(nameof(ReadOnlyContent));
 
 		public object ReadOnlyContent {
 			get => GetValue(ReadOnlyContentProperty);
 			set => SetValue(ReadOnlyContentProperty, value);
 		}
 
-		public static readonly DependencyProperty EditableValueProperty =
-			DependencyProperty.Register(nameof(EditableValue), typeof(IEditableValue), typeof(EditValueControl),
-			new FrameworkPropertyMetadata(null, EditableValueProperty_PropertyChangedCallback));
+		public static readonly StyledProperty<IEditableValue> EditableValueProperty =
+			AvaloniaProperty.Register<EditValueControl, IEditableValue>(nameof(EditableValue));
 
-		static void EditableValueProperty_PropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-			((EditValueControl)d).OnEditableValuePropertyChanged((IEditableValue)e.OldValue, (IEditableValue)e.NewValue, false);
+		static void EditableValueProperty_PropertyChangedCallback(EditValueControl d, AvaloniaPropertyChangedEventArgs e) =>
+			d.OnEditableValuePropertyChanged((IEditableValue?)e.OldValue, (IEditableValue?)e.NewValue, false);
 
 		public IEditableValue EditableValue {
-			get => (IEditableValue)GetValue(EditableValueProperty);
+			get => GetValue(EditableValueProperty);
 			set => SetValue(EditableValueProperty, value);
 		}
 
-		public static readonly DependencyProperty EditValueProviderProperty =
-			DependencyProperty.Register(nameof(EditValueProvider), typeof(IEditValueProvider), typeof(EditValueControl),
-			new FrameworkPropertyMetadata(null, EditValueProviderProperty_PropertyChangedCallback));
+		public static readonly StyledProperty<IEditValueProvider> EditValueProviderProperty =
+			AvaloniaProperty.Register<EditValueControl, IEditValueProvider>(nameof(EditValueProvider));
 
-		static void EditValueProviderProperty_PropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-			((EditValueControl)d).OnEditValueProviderPropertyChanged();
+		static void EditValueProviderProperty_PropertyChangedCallback(EditValueControl d, AvaloniaPropertyChangedEventArgs e) =>
+			d.OnEditValueProviderPropertyChanged();
 
 		public IEditValueProvider EditValueProvider {
-			get => (IEditValueProvider)GetValue(EditValueProviderProperty);
+			get => GetValue(EditValueProviderProperty);
 			set => SetValue(EditValueProviderProperty, value);
+		}
+
+		static EditValueControl() {
+			EditableValueProperty.Changed.AddClassHandler<EditValueControl>(EditableValueProperty_PropertyChangedCallback);
+			EditValueProviderProperty.Changed.AddClassHandler<EditValueControl>(EditValueProviderProperty_PropertyChangedCallback);
 		}
 
 		IEditValue? editValue;
 		WeakReference? oldKeyboardFocus;
+		IDisposable? readOnlyContentBinding;
 
 		public EditValueControl() {
 			Loaded += EditValueControl_Loaded;
@@ -86,8 +90,8 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 			OnEditableValuePropertyChanged(EditableValue, null, true);
 		}
 
-		protected override void OnMouseDoubleClick(MouseButtonEventArgs e) {
-			if (!e.Handled && isLoaded) {
+		protected override void OnPointerPressed(PointerPressedEventArgs e) {
+			if (!e.Handled && isLoaded && e.ClickCount == 2 && IsDoubleClickButton(e.GetCurrentPoint(this).Properties.PointerUpdateKind)) {
 				var editableValue = EditableValue;
 				if (editableValue?.CanEdit == true) {
 					editableValue.IsEditingValue = true;
@@ -95,11 +99,15 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 					return;
 				}
 			}
-			base.OnMouseDoubleClick(e);
+			base.OnPointerPressed(e);
 		}
 
-		protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) {
-			if (!e.Handled && isLoaded) {
+		// A double click with the left or right button
+		static bool IsDoubleClickButton(PointerUpdateKind kind) =>
+			kind == PointerUpdateKind.LeftButtonPressed || kind == PointerUpdateKind.RightButtonPressed;
+
+		protected override void OnPointerReleased(PointerReleasedEventArgs e) {
+			if (!e.Handled && isLoaded && e.InitialPressMouseButton == MouseButton.Left) {
 				var editableValue = EditableValue;
 				if (editableValue?.CanEdit == true && (editableValue.Options & EditableValueOptions.SingleClick) != 0) {
 					editableValue.IsEditingValue = true;
@@ -107,7 +115,7 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 					return;
 				}
 			}
-			base.OnMouseLeftButtonUp(e);
+			base.OnPointerReleased(e);
 		}
 
 		void OnEditableValuePropertyChanged(IEditableValue? oldValue, IEditableValue? newValue, bool force) {
@@ -168,13 +176,15 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 				BorderThickness = new Thickness(1),
 				Child = GetUIElement(editValue.UIObject),
 			};
-			border.SetResourceReference(Border.BorderBrushProperty, "CommonControlsTextBoxBorderFocused");
-			oldKeyboardFocus = new WeakReference(Keyboard.FocusedElement);
+			border.Bind(Border.BorderBrushProperty, border.GetResourceObservable("CommonControlsTextBoxBorderFocused"));
+			oldKeyboardFocus = new WeakReference(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement());
+			readOnlyContentBinding?.Dispose();
+			readOnlyContentBinding = null;
 			Content = border;
 			editValue.EditCompleted += EditValue_EditCompleted;
 		}
 
-		static UIElement GetUIElement(object? obj) => obj as UIElement ?? new ContentPresenter { Content = obj };
+		static Control GetUIElement(object? obj) => obj as Control ?? new ContentPresenter { Content = obj };
 
 		void CancelEdit(IEditableValue? editableValue) {
 			if (editableValue is not null)
@@ -184,11 +194,8 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 
 		void RemoveEditControl() {
 			DisposeEditValue();
-			var binding = new Binding(nameof(ReadOnlyContent)) {
-				Source = this,
-			};
 			ClearValue(ContentProperty);
-			SetBinding(ContentProperty, binding);
+			readOnlyContentBinding = Bind(ContentProperty, this.GetObservable(ReadOnlyContentProperty));
 		}
 
 		void DisposeEditValue() {

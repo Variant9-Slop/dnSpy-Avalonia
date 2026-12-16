@@ -19,7 +19,8 @@
 
 using System;
 using System.ComponentModel;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Templates;
 using dnSpy.Contracts.Images;
 
 namespace dnSpy.Contracts.Settings.Dialog {
@@ -70,7 +71,7 @@ namespace dnSpy.Contracts.Settings.Dialog {
 		}
 
 		/// <summary>
-		/// Returns the UI object that contains strings. This can be a <see cref="UIElement"/>,
+		/// Returns the UI object that contains strings. This can be a <see cref="Control"/>,
 		/// an object with a <see cref="DataTemplate"/> or the <see cref="Type"/> of an object
 		/// with a <see cref="DataTemplate"/>. The caller will find all strings in it.
 		/// 

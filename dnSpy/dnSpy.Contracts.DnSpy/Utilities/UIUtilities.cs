@@ -18,12 +18,13 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
 using dnSpy.Contracts.Text;
 
 namespace dnSpy.Contracts.Utilities {
@@ -36,33 +37,25 @@ namespace dnSpy.Contracts.Utilities {
 		/// </summary>
 		/// <param name="depo">Object</param>
 		/// <returns></returns>
-		public static DependencyObject? GetParent(DependencyObject depo) {
-			if (depo is Visual || depo is Visual3D)
-				return VisualTreeHelper.GetParent(depo);
-			else if (depo is FrameworkContentElement)
-				return ((FrameworkContentElement)depo).Parent;
-			return null;
-		}
+		public static Visual? GetParent(Visual depo) => depo.GetVisualParent();
 
-		static T? GetItem<T>(DependencyObject view, object o) where T : class {
-			var depo = o as DependencyObject;
+		static T? GetItem<T>(Visual view, object? o) where T : class {
+			var depo = o as Visual;
 			while (depo is not null && !(depo is T) && depo != view)
 				depo = GetParent(depo);
 			return depo as T;
 		}
 
 		/// <summary>
-		/// Checks if it's left double click
+		/// Checks if a left double click (<see cref="InputElement.DoubleTappedEvent"/>, which is only raised
+		/// for the left button) was on a <typeparamref name="T"/> inside <paramref name="view"/>
 		/// </summary>
 		/// <typeparam name="T">Type of element</typeparam>
 		/// <param name="view">View</param>
 		/// <param name="e">Event args</param>
 		/// <returns></returns>
-		public static bool IsLeftDoubleClick<T>(DependencyObject view, MouseButtonEventArgs e) where T : class {
-			if (MouseButton.Left != e.ChangedButton)
-				return false;
-			return GetItem<T>(view, e.OriginalSource) is not null;
-		}
+		public static bool IsLeftDoubleClick<T>(Visual view, TappedEventArgs e) where T : class =>
+			GetItem<T>(view, e.Source) is not null;
 
 		/// <summary>
 		/// Escapes text for <see cref="MenuItem"/> headers
@@ -80,41 +73,51 @@ namespace dnSpy.Contracts.Utilities {
 		public static string TruncateWithElipsis(string s, int length = 50) => (s.Length > length ? s.Substring(0, length) + "..." : s);
 
 		/// <summary>
-		/// Gives a <see cref="Selector"/> focus
+		/// Gives a <see cref="SelectingItemsControl"/> focus
 		/// </summary>
 		/// <param name="selector"></param>
-		public static void FocusSelector(Selector selector) {
-			if (!selector.IsVisible)
-				selector.IsVisibleChanged += selector_IsVisibleChanged;
+		public static void FocusSelector(SelectingItemsControl selector) {
+			if (!IsVisible(selector))
+				new IsVisibleHelper(selector, () => FocusSelectorInternal(selector));
 			else
 				FocusSelectorInternal(selector);
 		}
 
-		static void selector_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			var selector = (Selector)sender!;
-			selector.IsVisibleChanged -= selector_IsVisibleChanged;
-			FocusSelectorInternal(selector);
-		}
-
-		static void FocusSelectorInternal(Selector selector) {
+		static void FocusSelectorInternal(SelectingItemsControl selector) {
 			bool focused = false;
 			var item = selector.SelectedItem as IInputElement;
 			if (item is null && selector.SelectedItem is not null)
-				item = selector.ItemContainerGenerator.ContainerFromItem(selector.SelectedItem) as IInputElement;
+				item = selector.ContainerFromItem(selector.SelectedItem) as IInputElement;
 			if (item is not null)
 				focused = item.Focus();
 			if (!focused) {
 				selector.Focus();
 				// Needed by eg. locals window. We have to wait until the item is visible.
-				if (item is UIElement ui && !ui.IsVisible)
-					ui.IsVisibleChanged += UIElement_IsVisibleChanged;
+				if (item is InputElement ui && !IsVisible(ui))
+					new IsVisibleHelper(ui, () => ui.Focus());
 			}
 		}
 
-		static void UIElement_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			var ui = (UIElement)sender!;
-			ui.IsVisibleChanged -= UIElement_IsVisibleChanged;
-			ui.Focus();
+		// Visible and shown: the element and its ancestors are visible, and it's in a window or popup
+		static bool IsVisible(Visual visual) => visual.IsEffectivelyVisible && TopLevel.GetTopLevel(visual) is not null;
+
+		// Calls an action after the first layout pass that ends with the element visible
+		sealed class IsVisibleHelper {
+			readonly Layoutable element;
+			readonly Action action;
+
+			public IsVisibleHelper(Layoutable element, Action action) {
+				this.element = element;
+				this.action = action;
+				element.LayoutUpdated += Element_LayoutUpdated;
+			}
+
+			void Element_LayoutUpdated(object? sender, EventArgs e) {
+				if (!IsVisible(element))
+					return;
+				element.LayoutUpdated -= Element_LayoutUpdated;
+				action();
+			}
 		}
 
 		/// <summary>
@@ -123,9 +126,9 @@ namespace dnSpy.Contracts.Utilities {
 		/// <param name="element">Element to focus</param>
 		/// <param name="calledAfterFocus">Delegate that gets called once the element has gotten focus. Can be null.</param>
 		public static void Focus(IInputElement? element, Action? calledAfterFocus = null) {
-			var uiElem = element as UIElement;
-			var fwkElem = element as FrameworkElement;
-			if (uiElem is null || (fwkElem is not null && fwkElem.IsLoaded && fwkElem.IsVisible) || (fwkElem is null && uiElem.IsVisible)) {
+			var uiElem = element as InputElement;
+			var fwkElem = element as Control;
+			if (uiElem is null || (fwkElem is not null && fwkElem.IsLoaded && IsVisible(fwkElem)) || (fwkElem is null && IsVisible(uiElem))) {
 				element?.Focus();
 				calledAfterFocus?.Invoke();
 				return;
@@ -136,29 +139,22 @@ namespace dnSpy.Contracts.Utilities {
 
 		sealed class FocusHelper {
 			readonly Action? calledAfterFocus;
-			readonly UIElement element;
+			readonly InputElement element;
 
-			public FocusHelper(UIElement element, Action? calledAfterFocus) {
+			public FocusHelper(InputElement element, Action? calledAfterFocus) {
 				this.element = element;
-				var fwkElem = element as FrameworkElement;
+				var fwkElem = element as Control;
 				this.calledAfterFocus = calledAfterFocus;
 				if (fwkElem is null || fwkElem.IsLoaded)
-					element.IsVisibleChanged += UIElement_IsVisibleChanged;
+					new IsVisibleHelper(element, Focus);
 				else
 					fwkElem.Loaded += FrameworkElement_Loaded;
-			}
-
-			void UIElement_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-				if (sender != element)
-					return;
-				element.IsVisibleChanged -= UIElement_IsVisibleChanged;
-				Focus();
 			}
 
 			void FrameworkElement_Loaded(object? sender, RoutedEventArgs e) {
 				if (sender != element)
 					return;
-				var fwkElem = (FrameworkElement)element;
+				var fwkElem = (Control)element;
 				fwkElem.Loaded -= FrameworkElement_Loaded;
 				Focus();
 			}

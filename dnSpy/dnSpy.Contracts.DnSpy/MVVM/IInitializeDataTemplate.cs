@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
@@ -28,6 +28,6 @@ namespace dnSpy.Contracts.MVVM {
 		/// Called to initialize <paramref name="d"/>
 		/// </summary>
 		/// <param name="d">Target object with the <see cref="InitDataTemplateAP.InitializeProperty"/> property</param>
-		void Initialize(DependencyObject d);
+		void Initialize(AvaloniaObject d);
 	}
 }

@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 
 namespace dnSpy.Contracts.Controls {
 	/// <summary>
@@ -27,35 +28,36 @@ namespace dnSpy.Contracts.Controls {
 	/// </summary>
 	public class TextControl : ContentControl {
 		/// <summary>
-		/// Text wrapping dependency property
+		/// Text wrapping styled property
 		/// </summary>
-		public static readonly DependencyProperty TextWrappingProperty =
-			TextBlock.TextWrappingProperty.AddOwner(typeof(TextControl),
-			new FrameworkPropertyMetadata(TextWrapping.NoWrap, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+		public static readonly StyledProperty<TextWrapping> TextWrappingProperty =
+			AvaloniaProperty.Register<TextControl, TextWrapping>(nameof(TextWrapping), TextWrapping.NoWrap);
 
 		/// <summary>
 		/// Gets/sets the text wrapping
 		/// </summary>
 		public TextWrapping TextWrapping {
-			get => (TextWrapping)GetValue(TextWrappingProperty);
+			get => GetValue(TextWrappingProperty);
 			set => SetValue(TextWrappingProperty, value);
 		}
 
 		/// <summary>
-		/// Text trimming dependency property
+		/// Text trimming styled property
 		/// </summary>
-		public static readonly DependencyProperty TextTrimmingProperty =
-			TextBlock.TextTrimmingProperty.AddOwner(typeof(TextControl),
-			new FrameworkPropertyMetadata(TextTrimming.None, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+		public static readonly StyledProperty<TextTrimming> TextTrimmingProperty =
+			AvaloniaProperty.Register<TextControl, TextTrimming>(nameof(TextTrimming), TextTrimming.None);
 
 		/// <summary>
 		/// Gets/sets the text trimming
 		/// </summary>
 		public TextTrimming TextTrimming {
-			get => (TextTrimming)GetValue(TextTrimmingProperty);
+			get => GetValue(TextTrimmingProperty);
 			set => SetValue(TextTrimmingProperty, value);
 		}
 
-		static TextControl() => DefaultStyleKeyProperty.OverrideMetadata(typeof(TextControl), new FrameworkPropertyMetadata(typeof(TextControl)));
+		static TextControl() {
+			AffectsMeasure<TextControl>(TextWrappingProperty, TextTrimmingProperty);
+			AffectsRender<TextControl>(TextWrappingProperty, TextTrimmingProperty);
+		}
 	}
 }

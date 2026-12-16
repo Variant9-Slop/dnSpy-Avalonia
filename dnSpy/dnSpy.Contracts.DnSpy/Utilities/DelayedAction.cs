@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace dnSpy.Contracts.Utilities {
 	/// <summary>
@@ -37,7 +37,7 @@ namespace dnSpy.Contracts.Utilities {
 		public DelayedAction(int milliseconds, Action action) {
 			this.milliseconds = milliseconds;
 			this.action = action ?? throw new ArgumentNullException(nameof(action));
-			dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(milliseconds), DispatcherPriority.Send, StartIt, Dispatcher.CurrentDispatcher);
+			dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(milliseconds), DispatcherPriority.Send, Dispatcher.UIThread, StartIt);
 		}
 
 		void StartIt(object? sender, EventArgs e) {
