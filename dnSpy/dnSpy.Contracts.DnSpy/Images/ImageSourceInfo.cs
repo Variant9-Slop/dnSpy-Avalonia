@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia;
 
 namespace dnSpy.Contracts.Images {
 	/// <summary>
@@ -30,7 +30,7 @@ namespace dnSpy.Contracts.Images {
 		public static readonly Size AnySize = new Size(0, 0);
 
 		/// <summary>
-		/// URI of image
+		/// URI of image, eg. <c>avares://dnSpy.Images/Images/Add.16.16.png</c>
 		/// </summary>
 		public string Uri { get; set; }
 

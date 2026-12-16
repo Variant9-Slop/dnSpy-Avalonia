@@ -17,8 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace dnSpy.Contracts.Themes {
 	/// <summary>
@@ -43,21 +42,21 @@ namespace dnSpy.Contracts.Themes {
 		/// <summary>
 		/// Foreground (first) color or null
 		/// </summary>
-		Brush? Foreground { get; }
+		IBrush? Foreground { get; }
 
 		/// <summary>
 		/// Background (second) color null
 		/// </summary>
-		Brush? Background { get; }
+		IBrush? Background { get; }
 
 		/// <summary>
 		/// Third color or null
 		/// </summary>
-		Brush? Color3 { get; }
+		IBrush? Color3 { get; }
 
 		/// <summary>
 		/// Fourth color or null
 		/// </summary>
-		Brush? Color4 { get; }
+		IBrush? Color4 { get; }
 	}
 }

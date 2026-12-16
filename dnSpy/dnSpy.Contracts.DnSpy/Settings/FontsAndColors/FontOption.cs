@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.Settings.Fonts;
 
 namespace dnSpy.Contracts.Settings.FontsAndColors {

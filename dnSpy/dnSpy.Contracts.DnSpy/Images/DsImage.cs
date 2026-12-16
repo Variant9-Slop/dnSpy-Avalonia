@@ -17,24 +17,42 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace dnSpy.Contracts.Images {
 	/// <summary>
 	/// Image using <see cref="IImageService"/> to load the correct image depending
-	/// on DPI, zoom and background color
+	/// on DPI, zoom and background color. It must be in the logical tree: its image comes from
+	/// dnSpy's theme, and <see cref="ZoomProperty"/>, <see cref="DpiProperty"/> and the background
+	/// properties are inherited from its logical ancestors.
 	/// </summary>
 	public sealed class DsImage : Image {
-		static DsImage() => DefaultStyleKeyProperty.OverrideMetadata(typeof(DsImage), new FrameworkPropertyMetadata(typeof(DsImage)));
+		/// <summary>
+		/// Constructor
+		/// </summary>
+		public DsImage() => UpdateBitmapInterpolationMode();
+
+		/// <inheritdoc/>
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == ZoomProperty || change.Property == DpiProperty)
+				UpdateBitmapInterpolationMode();
+		}
+
+		// Smooth scaling when zoom * DPI / 96 is less than 0.05 above a whole number, else nearest neighbor
+		void UpdateBitmapInterpolationMode() {
+			var scale = GetZoom(this) * GetDpi(this) / 96;
+			RenderOptions.SetBitmapInterpolationMode(this, scale % 1 < 0.05 ? BitmapInterpolationMode.HighQuality : BitmapInterpolationMode.None);
+		}
 
 		/// <summary>
-		/// <see cref="ImageReference"/> dependency property
+		/// <see cref="ImageReference"/> styled property
 		/// </summary>
-		public static readonly DependencyProperty ImageReferenceProperty =
-			DependencyProperty.Register(nameof(ImageReference), typeof(ImageReference), typeof(DsImage),
-			new FrameworkPropertyMetadata(default(ImageReference)));
+		public static readonly StyledProperty<ImageReference> ImageReferenceProperty =
+			AvaloniaProperty.Register<DsImage, ImageReference>(nameof(ImageReference));
 
 		/// <summary>
 		/// Gets/sets the image reference, eg. <see cref="DsImages.Assembly"/>
@@ -47,16 +65,15 @@ namespace dnSpy.Contracts.Images {
 		/// <summary>
 		/// Background color attached property
 		/// </summary>
-		public static readonly DependencyProperty BackgroundColorProperty =
-			DependencyProperty.RegisterAttached("BackgroundColor", typeof(Color?), typeof(DsImage),
-			new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
+		public static readonly AttachedProperty<Color?> BackgroundColorProperty =
+			AvaloniaProperty.RegisterAttached<DsImage, AvaloniaObject, Color?>("BackgroundColor", inherits: true);
 
 		/// <summary>
 		/// Gets the background color
 		/// </summary>
 		/// <param name="depo">Object</param>
 		/// <returns></returns>
-		public static Color? GetBackgroundColor(DependencyObject depo) => (Color?)depo.GetValue(BackgroundColorProperty);
+		public static Color? GetBackgroundColor(AvaloniaObject depo) => depo.GetValue(BackgroundColorProperty);
 
 		/// <summary>
 		/// Sets the background color
@@ -64,21 +81,20 @@ namespace dnSpy.Contracts.Images {
 		/// <param name="depo">Object</param>
 		/// <param name="value">Value</param>
 		/// <returns></returns>
-		public static void SetBackgroundColor(DependencyObject depo, Color? value) => depo.SetValue(BackgroundColorProperty, value);
+		public static void SetBackgroundColor(AvaloniaObject depo, Color? value) => depo.SetValue(BackgroundColorProperty, value);
 
 		/// <summary>
 		/// Background brush attached property
 		/// </summary>
-		public static readonly DependencyProperty BackgroundBrushProperty =
-			DependencyProperty.RegisterAttached("BackgroundBrush", typeof(Brush), typeof(DsImage),
-			new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
+		public static readonly AttachedProperty<IBrush?> BackgroundBrushProperty =
+			AvaloniaProperty.RegisterAttached<DsImage, AvaloniaObject, IBrush?>("BackgroundBrush", inherits: true);
 
 		/// <summary>
 		/// Gets the background brush
 		/// </summary>
 		/// <param name="depo">Object</param>
 		/// <returns></returns>
-		public static Brush GetBackgroundBrush(DependencyObject depo) => (Brush)depo.GetValue(BackgroundBrushProperty);
+		public static IBrush? GetBackgroundBrush(AvaloniaObject depo) => depo.GetValue(BackgroundBrushProperty);
 
 		/// <summary>
 		/// Sets the background brush
@@ -86,21 +102,20 @@ namespace dnSpy.Contracts.Images {
 		/// <param name="depo">Object</param>
 		/// <param name="value">Value</param>
 		/// <returns></returns>
-		public static void SetBackgroundBrush(DependencyObject depo, Brush? value) => depo.SetValue(BackgroundBrushProperty, value);
+		public static void SetBackgroundBrush(AvaloniaObject depo, IBrush? value) => depo.SetValue(BackgroundBrushProperty, value);
 
 		/// <summary>
 		/// Zoom attached property
 		/// </summary>
-		public static readonly DependencyProperty ZoomProperty =
-			DependencyProperty.RegisterAttached("Zoom", typeof(double), typeof(DsImage),
-			new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.Inherits));
+		public static readonly AttachedProperty<double> ZoomProperty =
+			AvaloniaProperty.RegisterAttached<DsImage, AvaloniaObject, double>("Zoom", 0.0, inherits: true);
 
 		/// <summary>
 		/// Gets the zoom (1.0 == 100%)
 		/// </summary>
 		/// <param name="depo">Object</param>
 		/// <returns></returns>
-		public static double GetZoom(DependencyObject depo) => (double)depo.GetValue(ZoomProperty);
+		public static double GetZoom(AvaloniaObject depo) => depo.GetValue(ZoomProperty);
 
 		/// <summary>
 		/// Sets the zoom (1.0 == 100%)
@@ -108,21 +123,20 @@ namespace dnSpy.Contracts.Images {
 		/// <param name="depo">Object</param>
 		/// <param name="value">Value</param>
 		/// <returns></returns>
-		public static void SetZoom(DependencyObject depo, double value) => depo.SetValue(ZoomProperty, value);
+		public static void SetZoom(AvaloniaObject depo, double value) => depo.SetValue(ZoomProperty, value);
 
 		/// <summary>
 		/// Dpi attached property
 		/// </summary>
-		public static readonly DependencyProperty DpiProperty =
-			DependencyProperty.RegisterAttached("Dpi", typeof(double), typeof(DsImage),
-			new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.Inherits));
+		public static readonly AttachedProperty<double> DpiProperty =
+			AvaloniaProperty.RegisterAttached<DsImage, AvaloniaObject, double>("Dpi", 0.0, inherits: true);
 
 		/// <summary>
 		/// Gets the dpi
 		/// </summary>
 		/// <param name="depo">Object</param>
 		/// <returns></returns>
-		public static double GetDpi(DependencyObject depo) => (double)depo.GetValue(DpiProperty);
+		public static double GetDpi(AvaloniaObject depo) => depo.GetValue(DpiProperty);
 
 		/// <summary>
 		/// Sets the dpi
@@ -130,6 +144,6 @@ namespace dnSpy.Contracts.Images {
 		/// <param name="depo">Object</param>
 		/// <param name="value">Value</param>
 		/// <returns></returns>
-		public static void SetDpi(DependencyObject depo, double value) => depo.SetValue(DpiProperty, value);
+		public static void SetDpi(AvaloniaObject depo, double value) => depo.SetValue(DpiProperty, value);
 	}
 }

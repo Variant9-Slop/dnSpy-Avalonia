@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace dnSpy.Contracts.Settings.Fonts {
 	/// <summary>

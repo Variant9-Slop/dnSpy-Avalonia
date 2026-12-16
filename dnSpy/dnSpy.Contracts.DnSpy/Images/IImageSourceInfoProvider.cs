@@ -31,6 +31,8 @@ namespace dnSpy.Contracts.Images {
 		/// <summary>
 		/// Returns all <see cref="ImageSourceInfo"/>s or null if the next (or default)
 		/// <see cref="IImageSourceInfoProvider"/> instance should be asked.
+		/// Entries are tried in order of preference; one that fails to load is skipped, so an entry
+		/// may name an image that doesn't exist.
 		/// </summary>
 		/// <param name="name">Name from <see cref="ImageReference.Name"/> but with any options removed from the string</param>
 		/// <returns></returns>

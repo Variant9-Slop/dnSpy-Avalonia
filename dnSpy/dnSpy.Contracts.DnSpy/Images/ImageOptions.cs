@@ -19,8 +19,8 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Images {
@@ -34,9 +34,9 @@ namespace dnSpy.Contracts.Images {
 		public Color? BackgroundColor { get; set; }
 
 		/// <summary>
-		/// Background brush or null. Only <see cref="SolidColorBrush"/> and <see cref="GradientBrush"/> brushes are supported.
+		/// Background brush or null. Only <see cref="ISolidColorBrush"/> and <see cref="IGradientBrush"/> brushes are supported.
 		/// </summary>
-		public Brush? BackgroundBrush { get; set; }
+		public IBrush? BackgroundBrush { get; set; }
 
 		/// <summary>
 		/// Image size in logical pixels. 16x16 is used if this is 0x0
@@ -52,7 +52,7 @@ namespace dnSpy.Contracts.Images {
 		/// <summary>
 		/// If initialized, the DPI of its containing window will be used and <see cref="Dpi"/> doesn't have to be initialized.
 		/// </summary>
-		public DependencyObject? DpiObject { get; set; }
+		public Visual? DpiObject { get; set; }
 
 		/// <summary>
 		/// DPI or (0,0) to use the default DPI (DPI of main window)

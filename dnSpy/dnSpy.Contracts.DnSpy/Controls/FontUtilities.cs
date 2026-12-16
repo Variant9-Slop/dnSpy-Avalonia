@@ -22,8 +22,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
+using Avalonia.Media.Fonts;
 
 namespace dnSpy.Contracts.Controls {
 	/// <summary>
@@ -45,6 +45,9 @@ namespace dnSpy.Contracts.Controls {
 			"Courier New",
 			"Courier",
 			"Liberation Mono",
+			"DejaVu Sans Mono",
+			"Noto Sans Mono",
+			"Menlo",
 			GLOBAL_MONOSPACE_FONT,
 		};
 
@@ -115,12 +118,11 @@ namespace dnSpy.Contracts.Controls {
 			return DefaultFontIfNoOtherFound;
 		}
 
-		static ICollection<FontFamily> SystemFontFamilies {
+		static IReadOnlyList<FontFamily> SystemFontFamilies {
 			get {
 				try {
-					// This can throw if an update was installed that removed support for the current
-					// OS, see https://github.com/dnSpy/dnSpy/issues/692
-					return Fonts.SystemFontFamilies;
+					// This throws if no platform font manager has been registered
+					return FontManager.Current.SystemFonts;
 				}
 				catch {
 					return Array.Empty<FontFamily>();
@@ -135,7 +137,7 @@ namespace dnSpy.Contracts.Controls {
 		/// <returns></returns>
 		public static bool Exists(string name) {
 			foreach (var ff in SystemFontFamilies) {
-				if (ff.Source.Equals(name, StringComparison.OrdinalIgnoreCase))
+				if (ff.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
 					return true;
 			}
 			return false;
@@ -160,10 +162,10 @@ namespace dnSpy.Contracts.Controls {
 		/// <param name="ff">Font</param>
 		/// <returns></returns>
 		public static bool IsSymbol(FontFamily ff) {
-			foreach (var tf in ff.GetTypefaces()) {
-				if (!tf.TryGetGlyphTypeface(out var gtf))
+			foreach (var tf in ff.FamilyTypefaces) {
+				if (!FontManager.Current.TryGetGlyphTypeface(tf, out var gtf))
 					return true;
-				if (gtf.Symbol)
+				if (IsSymbol(gtf))
 					return true;
 			}
 			return false;
@@ -173,7 +175,7 @@ namespace dnSpy.Contracts.Controls {
 		/// Gets all monospaced fonts
 		/// </summary>
 		/// <returns></returns>
-		public static FontFamily[] GetMonospacedFonts() => SystemFontFamilies.Where(IsMonospacedFont).OrderBy(a => a.Source.ToUpperInvariant()).ToArray();
+		public static FontFamily[] GetMonospacedFonts() => SystemFontFamilies.Where(IsMonospacedFont).OrderBy(a => a.Name.ToUpperInvariant()).ToArray();
 
 		/// <summary>
 		/// Checks whether <paramref name="ff"/> is a monospaced font. It currently only checks
@@ -182,18 +184,18 @@ namespace dnSpy.Contracts.Controls {
 		/// <param name="ff">Font</param>
 		/// <returns></returns>
 		public static bool IsMonospacedFont(FontFamily ff) {
-			if (ff.Source.Equals(GLOBAL_MONOSPACE_FONT, StringComparison.OrdinalIgnoreCase))
+			if (ff.Name.Equals(GLOBAL_MONOSPACE_FONT, StringComparison.OrdinalIgnoreCase))
 				return true;
 
-			foreach (var tf in ff.GetTypefaces()) {
-				if (tf.Weight != FontWeights.Normal)
+			foreach (var tf in ff.FamilyTypefaces) {
+				if (tf.Weight != FontWeight.Normal)
 					continue;
-				if (tf.Style != FontStyles.Normal)
+				if (tf.Style != FontStyle.Normal)
 					continue;
 
-				if (!tf.TryGetGlyphTypeface(out var gtf))
+				if (!FontManager.Current.TryGetGlyphTypeface(tf, out var gtf))
 					return false;
-				if (gtf.Symbol)
+				if (IsSymbol(gtf))
 					return false;
 				if (!CheckSameSize(gtf))
 					return false;
@@ -204,20 +206,47 @@ namespace dnSpy.Contracts.Controls {
 			return false;
 		}
 
+		// A symbol font has the PANOSE family Symbol (5) in its OS/2 table or a Windows symbol (3, 0) cmap subtable
+		static bool IsSymbol(GlyphTypeface gtf) {
+			const int PANOSE_FAMILY_OFFSET = 32;
+			const byte PANOSE_FAMILY_SYMBOL = 5;
+			if (gtf.PlatformTypeface.TryGetTable(OpenTypeTag.Parse("OS/2"), out var os2) &&
+				os2.Length > PANOSE_FAMILY_OFFSET && os2.Span[PANOSE_FAMILY_OFFSET] == PANOSE_FAMILY_SYMBOL)
+				return true;
+
+			if (!gtf.PlatformTypeface.TryGetTable(OpenTypeTag.Parse("cmap"), out var cmapMemory))
+				return false;
+			var cmap = cmapMemory.Span;
+			if (cmap.Length < 4)
+				return false;
+			int count = (cmap[2] << 8) | cmap[3];
+			for (int i = 0; i < count; i++) {
+				int offset = 4 + i * 8;
+				if (offset + 4 > cmap.Length)
+					break;
+				int platformId = (cmap[offset] << 8) | cmap[offset + 1];
+				int encodingId = (cmap[offset + 2] << 8) | cmap[offset + 3];
+				if (platformId == 3 && encodingId == 0)
+					return true;
+			}
+			return false;
+		}
+
 		static bool CheckSameSize(GlyphTypeface gtf) {
-			double? width = null, height = null;
+			ushort? width = null, height = null;
 			for (char c = ' '; c <= (char)0x7E; c++) {
-				if (!gtf.CharacterToGlyphMap.TryGetValue(c, out ushort glyphIndex))
+				if (!gtf.CharacterToGlyphMap.TryGetGlyph(c, out ushort glyphIndex))
 					return false;
-				if (!gtf.AdvanceWidths.TryGetValue(glyphIndex, out double w))
+				if (!gtf.TryGetHorizontalGlyphAdvance(glyphIndex, out ushort w))
 					return false;
 				if (width is null)
 					width = w;
 				else if (width.Value != w)
 					return false;
 
-				if (!gtf.AdvanceHeights.TryGetValue(glyphIndex, out double h))
-					return false;
+				// Fonts without vertical metrics (no vmtx table) have the same advance height for all glyphs
+				if (!gtf.TryGetVerticalGlyphAdvance(glyphIndex, out ushort h))
+					continue;
 				if (height is null)
 					height = h;
 				else if (height.Value != h)

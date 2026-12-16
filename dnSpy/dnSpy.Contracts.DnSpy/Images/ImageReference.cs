@@ -50,7 +50,7 @@ namespace dnSpy.Contracts.Images {
 		/// <summary>
 		/// Constructor
 		/// </summary>
-		/// <param name="assembly">Assembly of image or null if <paramref name="name"/> is a pack: URI</param>
+		/// <param name="assembly">Assembly of image or null if <paramref name="name"/> is an avares: or file: URI</param>
 		/// <param name="name">Name of image</param>
 		public ImageReference(Assembly? assembly, string name) {
 			Assembly = assembly;
@@ -58,7 +58,9 @@ namespace dnSpy.Contracts.Images {
 		}
 
 		/// <summary>
-		/// Parses a string and tries to create an <see cref="ImageReference"/>
+		/// Parses a string and tries to create an <see cref="ImageReference"/>. Accepted forms: an empty string
+		/// (<see cref="None"/>), an <c>avares:</c> or <c>file:</c> URI (no assembly), <c>assembly,name</c>
+		/// (the assembly is loaded), or a name without a comma (no assembly).
 		/// </summary>
 		/// <param name="value">String to parse</param>
 		/// <param name="result">Result</param>
@@ -70,8 +72,7 @@ namespace dnSpy.Contracts.Images {
 			if (value == string.Empty)
 				return true;
 
-			if (value.StartsWith("/", StringComparison.OrdinalIgnoreCase) ||
-				value.StartsWith("pack:", StringComparison.OrdinalIgnoreCase) ||
+			if (value.StartsWith("avares:", StringComparison.OrdinalIgnoreCase) ||
 				value.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) {
 				result = new ImageReference(null, value);
 				return true;
