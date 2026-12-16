@@ -60,6 +60,7 @@
     <NuGetVersion>7.6.0</NuGetVersion>
     <DbgShimVersion>9.0.661903</DbgShimVersion>
     <SCImmutableVersion>10.0.9</SCImmutableVersion>
+    <SCConfigurationManagerVersion>10.0.9</SCConfigurationManagerVersion>
     <NrbfVersion>10.0.9</NrbfVersion>
   </PropertyGroup>
 

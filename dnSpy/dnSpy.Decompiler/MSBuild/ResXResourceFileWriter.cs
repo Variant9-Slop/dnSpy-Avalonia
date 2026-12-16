@@ -21,7 +21,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Resources;
 using System.Text;
 using System.Xml;
 using dnlib.DotNet;
@@ -30,7 +29,7 @@ using dnlib.DotNet.Writer;
 
 namespace dnSpy.Decompiler.MSBuild {
 	/// <summary>
-	/// Implementation based on <see cref="ResXResourceWriter"/> and <see cref="ResXDataNode"/>
+	/// Implementation based on WinForms' <c>ResXResourceWriter</c> and <c>ResXDataNode</c>
 	/// </summary>
 	sealed class ResXResourceFileWriter : IDisposable {
 		readonly struct ResXResourceInfo {
@@ -56,6 +55,18 @@ namespace dnSpy.Decompiler.MSBuild {
 				MimeType = null;
 			}
 		}
+
+		// Embedded resource holding the value of WinForms' ResXResourceWriter.ResourceSchema
+		const string ResourceSchemaName = "dnSpy.Decompiler.MSBuild.ResXResourceSchema.xsd";
+
+		// Values of the fields with the same names in WinForms' ResXResourceWriter
+		const string ResMimeType = "text/microsoft-resx";
+		const string Version = "2.0";
+		const string BinSerializedObjectMimeType = "application/x-microsoft.net.object.binary.base64";
+		const string ByteArraySerializedObjectMimeType = "application/x-microsoft.net.object.bytearray.base64";
+
+		// The .NET 10 WinForms assembly, which defines ResXResourceReader, ResXResourceWriter and ResXNullRef
+		static readonly AssemblyNameInfo resXAssembly = new AssemblyNameInfo("System.Windows.Forms, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089");
 
 		private const int LengthPropertyOffset = 196;
 		private const int CapacityPropertyOffset = 200;
@@ -111,7 +122,8 @@ namespace dnSpy.Decompiler.MSBuild {
 
 			writer.WriteStartElement("root");
 
-			var reader = new XmlTextReader(new StringReader(ResXResourceWriter.ResourceSchema)) {
+			using var schema = typeof(ResXResourceFileWriter).Assembly.GetManifestResourceStream(ResourceSchemaName)!;
+			var reader = new XmlTextReader(schema) {
 				WhitespaceHandling = WhitespaceHandling.None
 			};
 			writer.WriteNode(reader, true);
@@ -119,28 +131,28 @@ namespace dnSpy.Decompiler.MSBuild {
 			writer.WriteStartElement("resheader");
 			writer.WriteAttributeString("name", "resmimetype");
 			writer.WriteStartElement("value");
-			writer.WriteString(ResXResourceWriter.ResMimeType);
+			writer.WriteString(ResMimeType);
 			writer.WriteEndElement();
 			writer.WriteEndElement();
 
 			writer.WriteStartElement("resheader");
 			writer.WriteAttributeString("name", "version");
 			writer.WriteStartElement("value");
-			writer.WriteString(ResXResourceWriter.Version);
+			writer.WriteString(Version);
 			writer.WriteEndElement();
 			writer.WriteEndElement();
 
 			writer.WriteStartElement("resheader");
 			writer.WriteAttributeString("name", "reader");
 			writer.WriteStartElement("value");
-			writer.WriteString(GetTypeName(typeof(ResXResourceReader)));
+			writer.WriteString(GetTypeName("System.Resources.ResXResourceReader"));
 			writer.WriteEndElement();
 			writer.WriteEndElement();
 
 			writer.WriteStartElement("resheader");
 			writer.WriteAttributeString("name", "writer");
 			writer.WriteStartElement("value");
-			writer.WriteString(GetTypeName(typeof(ResXResourceWriter)));
+			writer.WriteString(GetTypeName("System.Resources.ResXResourceWriter"));
 			writer.WriteEndElement();
 			writer.WriteEndElement();
 		}
@@ -227,7 +239,7 @@ namespace dnSpy.Decompiler.MSBuild {
 					bufWriter.Position = BufferOffset;
 					bufWriter.WriteBytes(data);
 					bufWriter.WriteByte(0x0B);
-					return new ResXResourceInfo(ToBase64WrappedString(finalBuffer), null, ResXResourceWriter.BinSerializedObjectMimeType);
+					return new ResXResourceInfo(ToBase64WrappedString(finalBuffer), null, BinSerializedObjectMimeType);
 				}
 				default:
 					throw new ArgumentOutOfRangeException();
@@ -236,12 +248,12 @@ namespace dnSpy.Decompiler.MSBuild {
 			if (resourceData is BinaryResourceData binaryResourceData) {
 				switch (binaryResourceData.Format) {
 				case SerializationFormat.BinaryFormatter:
-					return new ResXResourceInfo(ToBase64WrappedString(binaryResourceData.Data), binaryResourceData.TypeName, ResXResourceWriter.BinSerializedObjectMimeType);
+					return new ResXResourceInfo(ToBase64WrappedString(binaryResourceData.Data), binaryResourceData.TypeName, BinSerializedObjectMimeType);
 				case SerializationFormat.TypeConverterByteArray:
 				case SerializationFormat.ActivatorStream:
 					// RESX does not have a way to represent creation of an object using Activator.CreateInstance,
 					// so we fall back to the same representation as data passed into TypeConverter.
-					return new ResXResourceInfo(ToBase64WrappedString(binaryResourceData.Data), binaryResourceData.TypeName, ResXResourceWriter.ByteArraySerializedObjectMimeType);
+					return new ResXResourceInfo(ToBase64WrappedString(binaryResourceData.Data), binaryResourceData.TypeName, ByteArraySerializedObjectMimeType);
 				case SerializationFormat.TypeConverterString:
 					return new ResXResourceInfo(Encoding.UTF8.GetString(binaryResourceData.Data), binaryResourceData.TypeName);
 				}
@@ -274,15 +286,13 @@ namespace dnSpy.Decompiler.MSBuild {
 			return raw;
 		}
 
-		string GetTypeName(Type type) {
-			IAssembly newAsm = new AssemblyNameInfo(type.Assembly.GetName());
+		string GetTypeName(string resXTypeFullName) {
+			IAssembly newAsm = resXAssembly;
 			if (!newToOldAsm.TryGetValue(newAsm, out var oldAsm))
-				return type.AssemblyQualifiedName ?? throw new ArgumentException();
-			if (type.IsGenericType)
-				return type.AssemblyQualifiedName ?? throw new ArgumentException();
+				return $"{resXTypeFullName}, {newAsm.FullName}";
 			if (AssemblyNameComparer.CompareAll.Equals(oldAsm, newAsm))
-				return type.AssemblyQualifiedName ?? throw new ArgumentException();
-			return $"{type.FullName}, {oldAsm.FullName}";
+				return $"{resXTypeFullName}, {newAsm.FullName}";
+			return $"{resXTypeFullName}, {oldAsm.FullName}";
 		}
 
 		string GetTypeName(ResourceTypeCode typeCode) {
@@ -290,7 +300,7 @@ namespace dnSpy.Decompiler.MSBuild {
 				var asmRef = GetAssemblyRef("System.Windows.Forms");
 				if (asmRef is not null)
 					return new TypeRefUser(module, "System.Resources", "ResXNullRef", asmRef).AssemblyQualifiedName;
-				return GetTypeName(typeof(ResXDataNode).Assembly.GetType("System.Resources.ResXNullRef")!);
+				return GetTypeName("System.Resources.ResXNullRef");
 			}
 			return typeCode switch {
 				ResourceTypeCode.String => module.CorLibTypes.String.AssemblyQualifiedName,
