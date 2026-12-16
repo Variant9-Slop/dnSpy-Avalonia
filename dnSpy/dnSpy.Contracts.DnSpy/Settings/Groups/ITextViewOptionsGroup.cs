@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using dnSpy.Contracts.Text;
+using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Settings.Groups {
@@ -30,7 +31,7 @@ namespace dnSpy.Contracts.Settings.Groups {
 		/// <summary>
 		/// Gets all text views in this group
 		/// </summary>
-		IEnumerable<IWpfTextView> TextViews { get; }
+		IEnumerable<IAvaloniaTextView> TextViews { get; }
 
 		/// <summary>
 		/// Raised when an option has changed

@@ -19,7 +19,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia;
 using dnSpy.Contracts.Menus;
 using Microsoft.VisualStudio.Text.Editor;
 
@@ -36,7 +36,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="wpfTextViewHost">Text view host</param>
 		/// <param name="margin">Margin</param>
 		/// <returns></returns>
-		IMarginContextMenuHandler? Create(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin);
+		IMarginContextMenuHandler? Create(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin);
 	}
 
 	/// <summary>

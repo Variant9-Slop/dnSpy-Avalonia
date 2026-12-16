@@ -18,12 +18,13 @@
 */
 
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.Text.Formatting;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
-using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>
@@ -59,7 +60,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <returns></returns>
-		FrameworkElement? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
+		Control? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
 	}
 
 	/// <summary>
@@ -72,7 +73,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		public object Content { get; }
 
 		/// <summary>
-		/// Tooltip style or null. Can be the key of a style in the resources (eg. a <see cref="string"/>) or a <see cref="System.Windows.Style"/> instance
+		/// Tooltip style or null: a resource key (eg. a <see cref="string"/>) or a theme object (eg. an <see cref="Avalonia.Styling.ControlTheme"/>), resolved by the implementation
 		/// </summary>
 		public object? Style { get; }
 
@@ -80,7 +81,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// Constructor
 		/// </summary>
 		/// <param name="content">Text content to show in the tooltip</param>
-		/// <param name="style">Tooltip style or null. Can be the key of a style in the resources (eg. a <see cref="string"/>) or a <see cref="System.Windows.Style"/> instance</param>
+		/// <param name="style">Tooltip style or null: a resource key (eg. a <see cref="string"/>) or a theme object (eg. an <see cref="Avalonia.Styling.ControlTheme"/>), resolved by the implementation</param>
 		public GlyphTextMarkerToolTip(string content, object? style = null) {
 			Content = content;
 			Style = style;
@@ -90,7 +91,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// Constructor
 		/// </summary>
 		/// <param name="content">Content to show in the tooltip</param>
-		/// <param name="style">Tooltip style or null. Can be the key of a style in the resources (eg. a <see cref="string"/>) or a <see cref="System.Windows.Style"/> instance</param>
+		/// <param name="style">Tooltip style or null: a resource key (eg. a <see cref="string"/>) or a theme object (eg. an <see cref="Avalonia.Styling.ControlTheme"/>), resolved by the implementation</param>
 		public GlyphTextMarkerToolTip(object content, object? style) {
 			Content = content;
 			Style = style;
@@ -116,22 +117,22 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <summary>
 		/// Gets the glyph margin
 		/// </summary>
-		IWpfTextViewMargin Margin { get; }
+		IAvaloniaTextViewMargin Margin { get; }
 
 		/// <summary>
 		/// Gets the text view host
 		/// </summary>
-		IWpfTextViewHost Host { get; }
+		IAvaloniaTextViewHost Host { get; }
 
 		/// <summary>
 		/// Gets the text view
 		/// </summary>
-		IWpfTextView TextView { get; }
+		IAvaloniaTextView TextView { get; }
 
 		/// <summary>
 		/// Gets the line
 		/// </summary>
-		IWpfTextViewLine Line { get; }
+		IAvaloniaTextViewLine Line { get; }
 
 		/// <summary>
 		/// Gets the span provider
@@ -149,7 +150,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e);
+		void OnMouseDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerPressedEventArgs e);
 
 		/// <summary>
 		/// Mouse up handler
@@ -157,7 +158,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e);
+		void OnMouseUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e);
 
 		/// <summary>
 		/// Mouse left button down handler
@@ -165,7 +166,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseLeftButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e);
+		void OnMouseLeftButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerPressedEventArgs e);
 
 		/// <summary>
 		/// Mouse left button up handler
@@ -173,7 +174,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseLeftButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e);
+		void OnMouseLeftButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e);
 
 		/// <summary>
 		/// Mouse right button down handler
@@ -181,7 +182,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseRightButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e);
+		void OnMouseRightButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerPressedEventArgs e);
 
 		/// <summary>
 		/// Mouse right button up handler
@@ -189,7 +190,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseRightButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e);
+		void OnMouseRightButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e);
 
 		/// <summary>
 		/// Mouse move handler
@@ -197,7 +198,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		void OnMouseMove(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseEventArgs e);
+		void OnMouseMove(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e);
 	}
 
 	/// <summary>
@@ -215,7 +216,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e) { }
+		public virtual void OnMouseDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Default mouse up handler
@@ -223,7 +224,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e) { }
+		public virtual void OnMouseUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e) { }
 
 		/// <summary>
 		/// Default mouse left button down handler
@@ -231,7 +232,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseLeftButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e) { }
+		public virtual void OnMouseLeftButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Default mouse left button up handler
@@ -239,7 +240,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseLeftButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e) { }
+		public virtual void OnMouseLeftButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e) { }
 
 		/// <summary>
 		/// Default mouse right button down handler
@@ -247,7 +248,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseRightButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e) { }
+		public virtual void OnMouseRightButtonDown(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Default mouse right button up handler
@@ -255,7 +256,7 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseRightButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseButtonEventArgs e) { }
+		public virtual void OnMouseRightButtonUp(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e) { }
 
 		/// <summary>
 		/// Default mouse move handler
@@ -263,6 +264,6 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// <param name="context">Context</param>
 		/// <param name="marker">Marker</param>
 		/// <param name="e">Mouse event args</param>
-		public virtual void OnMouseMove(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, MouseEventArgs e) { }
+		public virtual void OnMouseMove(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, PointerEventArgs e) { }
 	}
 }

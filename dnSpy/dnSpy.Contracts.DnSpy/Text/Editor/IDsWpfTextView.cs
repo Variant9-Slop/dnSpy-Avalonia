@@ -17,15 +17,15 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>
-	/// dnSpy <see cref="IWpfTextView"/>
+	/// dnSpy <see cref="IAvaloniaTextView"/>
 	/// </summary>
-	public interface IDsWpfTextView : IWpfTextView, IDsTextView {
+	public interface IDsWpfTextView : IAvaloniaTextView, IDsTextView {
 		/// <summary>
 		/// Invalidates classifications
 		/// </summary>
@@ -36,6 +36,6 @@ namespace dnSpy.Contracts.Text.Editor {
 		/// Sets the container control
 		/// </summary>
 		/// <param name="container">Container control</param>
-		void SetContainer(UIElement container);
+		void SetContainer(Control container);
 	}
 }

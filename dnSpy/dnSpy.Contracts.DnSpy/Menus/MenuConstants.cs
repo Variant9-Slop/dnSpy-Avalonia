@@ -145,13 +145,13 @@ namespace dnSpy.Contracts.Menus {
 		/// <summary><see cref="IReplEditor"/></summary>
 		public static readonly string GUIDOBJ_REPL_EDITOR_GUID = "530F5283-6FCF-49EC-A7D1-52D456C9C846";
 
-		/// <summary><see cref="IWpfTextView"/></summary>
+		/// <summary><see cref="IAvaloniaTextView"/></summary>
 		public static readonly string GUIDOBJ_WPF_TEXTVIEW_GUID = "2579A07D-C6F5-4A13-B0FB-2C8828278C0C";
 
-		/// <summary><see cref="IWpfTextViewHost"/></summary>
+		/// <summary><see cref="IAvaloniaTextViewHost"/></summary>
 		public static readonly string GUIDOBJ_WPF_TEXTVIEW_HOST_GUID = "C1F6C5AB-1E0F-4BF3-A787-39AA78F0F7A1";
 
-		/// <summary><see cref="IWpfTextViewMargin"/></summary>
+		/// <summary><see cref="IAvaloniaTextViewMargin"/></summary>
 		public static readonly string GUIDOBJ_WPF_TEXTVIEW_MARGIN_GUID = "36C94DC4-05AA-4F2B-A6C4-02EFE187AAA3";
 
 		/// <summary><see cref="WpfHexViewHost"/></summary>
@@ -163,7 +163,7 @@ namespace dnSpy.Contracts.Menus {
 		/// <summary><see cref="WpfHexViewMargin"/></summary>
 		public static readonly string GUIDOBJ_WPF_HEXVIEW_MARGIN_GUID = "9CFD1794-C39A-4529-89BF-03C0C6E1714F";
 
-		/// <summary>Point of mouse relative to a <see cref="IWpfTextViewMargin"/> or a <see cref="WpfHexViewMargin"/></summary>
+		/// <summary>Point of mouse relative to a <see cref="IAvaloniaTextViewMargin"/> or a <see cref="WpfHexViewMargin"/></summary>
 		public static readonly string GUIDOBJ_MARGIN_POINT_GUID = "FEAC116C-FA91-42D9-A646-BD8F3A6A6EFD";
 
 		/// <summary>Log text editor control</summary>

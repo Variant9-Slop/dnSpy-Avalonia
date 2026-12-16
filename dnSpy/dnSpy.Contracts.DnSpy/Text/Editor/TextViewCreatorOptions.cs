@@ -24,7 +24,7 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>
-	/// <see cref="IWpfTextView"/> creator options
+	/// <see cref="IAvaloniaTextView"/> creator options
 	/// </summary>
 	public class TextViewCreatorOptions {
 		/// <summary>

@@ -21,7 +21,7 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>
-	/// Default <see cref="IWpfTextView"/> options
+	/// Default <see cref="IAvaloniaTextView"/> options
 	/// </summary>
 	public static class DefaultDsWpfViewOptions {
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member

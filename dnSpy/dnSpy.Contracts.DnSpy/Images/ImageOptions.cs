@@ -21,6 +21,7 @@ using System;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
+using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Images {
@@ -71,7 +72,7 @@ namespace dnSpy.Contracts.Images {
 		public ImageOptions(ITextView textView) {
 			if (textView is null)
 				throw new ArgumentNullException(nameof(textView));
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is not null) {
 				Zoom = new Size(wpfTextView.ZoomLevel / 100, wpfTextView.ZoomLevel / 100);

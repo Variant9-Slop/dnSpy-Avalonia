@@ -17,13 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using Microsoft.VisualStudio.Text.Editor;
-
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>
-	/// dnSpy <see cref="IWpfTextViewHost"/>
+	/// dnSpy <see cref="IAvaloniaTextViewHost"/>
 	/// </summary>
-	public interface IDsWpfTextViewHost : IWpfTextViewHost {
+	public interface IDsWpfTextViewHost : IAvaloniaTextViewHost {
 		/// <summary>
 		/// Gets the text view
 		/// </summary>

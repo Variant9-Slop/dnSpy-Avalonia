@@ -20,8 +20,9 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Text.Editor;
@@ -104,10 +105,10 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 		public bool IsKeyboardFocused => wpfTextView.HasAggregateFocus;
 
 		sealed class UIControl : ContentControl {
-			readonly IWpfTextView wpfTextView;
+			readonly IAvaloniaTextView wpfTextView;
 			double lastHeight;
 
-			public UIControl(IWpfTextView wpfTextView) {
+			public UIControl(IAvaloniaTextView wpfTextView) {
 				this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 				wpfTextView.LayoutChanged += WpfTextView_LayoutChanged;
 				Content = wpfTextView.VisualElement;
@@ -129,11 +130,11 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 			internal void Dispose() => wpfTextView.LayoutChanged -= WpfTextView_LayoutChanged;
 		}
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly UIControl uiControl;
 		readonly EditValueFlags flags;
 
-		public EditValueImpl(IWpfTextView wpfTextView, EditValueFlags flags) {
+		public EditValueImpl(IAvaloniaTextView wpfTextView, EditValueFlags flags) {
 			this.wpfTextView = wpfTextView;
 			uiControl = new UIControl(wpfTextView);
 			this.flags = flags;
@@ -141,9 +142,9 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 			wpfTextView.TextBuffer.Properties.AddProperty(typeof(EditValueImpl), this);
 			wpfTextView.Options.SetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId, true);
 			wpfTextView.Options.SetOptionValue(DefaultTextViewOptions.WordWrapStyleId, WordWrapStyles.None);
-			wpfTextView.Options.SetOptionValue(DefaultWpfViewOptions.EnableHighlightCurrentLineId, false);
-			wpfTextView.Options.SetOptionValue(DefaultWpfViewOptions.EnableMouseWheelZoomId, false);
-			wpfTextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, AppearanceCategoryConstants.UIMisc);
+			wpfTextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.EnableHighlightCurrentLineId, false);
+			wpfTextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.EnableMouseWheelZoomId, false);
+			wpfTextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, AppearanceCategoryConstants.UIMisc);
 			wpfTextView.Options.SetOptionValue(DefaultDsTextViewOptions.CanChangeWordWrapStyleId, false);
 			wpfTextView.Options.SetOptionValue(DefaultDsTextViewOptions.CompressEmptyOrWhitespaceLinesId, false);
 			wpfTextView.Options.SetOptionValue(DefaultDsTextViewOptions.CompressNonLetterLinesId, false);
