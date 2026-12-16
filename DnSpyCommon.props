@@ -45,6 +45,7 @@
     <NoWarn Condition=" '$(IsDotNetFramework)' == 'true' ">$(NoWarn);CS8767</NoWarn>
 
     <!-- Update app.config whenever some of these versions change (eg. dnlib version) -->
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
     <DiaSymReaderVersion>1.7.0</DiaSymReaderVersion>
     <DnlibVersion>4.5.0</DnlibVersion>
     <IcedVersion>1.21.0</IcedVersion>
@@ -54,7 +55,6 @@
     <MSVSIntellisenseVersion>15.5.27130</MSVSIntellisenseVersion>
     <MSVSTextVersion>15.5.27130</MSVSTextVersion>
     <NewtonsoftJsonVersion>13.0.4</NewtonsoftJsonVersion>
-    <OokiiDialogsWpfVersion>5.0.1</OokiiDialogsWpfVersion>
     <RoslynVersion>5.3.0</RoslynVersion>
     <SCCompositionVersion>10.0.9</SCCompositionVersion>
     <NuGetVersion>7.6.0</NuGetVersion>
