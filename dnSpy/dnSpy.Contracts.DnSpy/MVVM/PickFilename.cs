@@ -20,7 +20,10 @@
 using System;
 using System.ComponentModel.Composition;
 using System.IO;
-using System.Windows.Forms;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
@@ -55,37 +58,31 @@ namespace dnSpy.Contracts.MVVM {
 	public sealed class PickFilename : IPickFilename {
 		/// <inheritdoc/>
 		public string? GetFilename(string? currentFileName, string? defaultExtension, string? filter = null) {
-			var dialog = new OpenFileDialog() {
-				Filter = string.IsNullOrEmpty(filter) ? PickFilenameConstants.AnyFilenameFilter : filter,
-				RestoreDirectory = true,
-				DefaultExt = defaultExtension,
-				ValidateNames = true,
-			};
-			if (File.Exists(currentFileName))
-				dialog.InitialDirectory = Path.GetDirectoryName(currentFileName)!;
-
-			if (dialog.ShowDialog() != DialogResult.OK)
-				return null;
-
-			return dialog.FileName;
+			var fileNames = ModalLoop.Wait(() => GetFilenamesAsync(currentFileName, filter, allowMultiple: false));
+			return fileNames.Length == 0 ? null : fileNames[0];
 		}
 
 		/// <inheritdoc/>
-		public string[] GetFilenames(string? currentFileName, string? defaultExtension, string? filter = null) {
-			var dialog = new OpenFileDialog() {
-				Filter = string.IsNullOrEmpty(filter) ? PickFilenameConstants.AnyFilenameFilter : filter,
-				RestoreDirectory = true,
-				DefaultExt = defaultExtension,
-				ValidateNames = true,
-				Multiselect = true,
+		public string[] GetFilenames(string? currentFileName, string? defaultExtension, string? filter = null) =>
+			ModalLoop.Wait(() => GetFilenamesAsync(currentFileName, filter, allowMultiple: true));
+
+		static async Task<string[]> GetFilenamesAsync(string? currentFileName, string? filter, bool allowMultiple) {
+			var storageProvider = PickerUtilities.GetStorageProvider();
+			var options = new FilePickerOpenOptions {
+				FileTypeFilter = PickerUtilities.GetFileTypes(string.IsNullOrEmpty(filter) ? PickFilenameConstants.AnyFilenameFilter : filter),
+				AllowMultiple = allowMultiple,
 			};
 			if (File.Exists(currentFileName))
-				dialog.InitialDirectory = Path.GetDirectoryName(currentFileName)!;
+				options.SuggestedStartLocation = await PickerUtilities.TryGetFolderAsync(storageProvider, Path.GetDirectoryName(currentFileName));
 
-			if (dialog.ShowDialog() != DialogResult.OK)
-				return Array.Empty<string>();
-
-			return dialog.FileNames;
+			var files = await storageProvider.OpenFilePickerAsync(options);
+			try {
+				return files.Select(a => a.TryGetLocalPath()).OfType<string>().ToArray();
+			}
+			finally {
+				foreach (var file in files)
+					file.Dispose();
+			}
 		}
 	}
 }

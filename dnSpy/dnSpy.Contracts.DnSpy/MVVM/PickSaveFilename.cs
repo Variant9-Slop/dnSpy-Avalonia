@@ -19,7 +19,9 @@
 
 using System.ComponentModel.Composition;
 using System.IO;
-using System.Windows.Forms;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
@@ -43,23 +45,26 @@ namespace dnSpy.Contracts.MVVM {
 	[Export(typeof(IPickSaveFilename))]
 	public sealed class PickSaveFilename : IPickSaveFilename {
 		/// <inheritdoc/>
-		public string? GetFilename(string? currentFileName, string? extension, string? filter = null) {
-			var dialog = new SaveFileDialog() {
-				Filter = string.IsNullOrEmpty(filter) ? PickFilenameConstants.AnyFilenameFilter : filter,
-				RestoreDirectory = true,
-				DefaultExt = extension ?? string.Empty,
-				ValidateNames = true,
+		public string? GetFilename(string? currentFileName, string? extension, string? filter = null) =>
+			ModalLoop.Wait(() => GetFilenameAsync(currentFileName, extension, filter));
+
+		static async Task<string?> GetFilenameAsync(string? currentFileName, string? extension, string? filter) {
+			var storageProvider = PickerUtilities.GetStorageProvider();
+			var options = new FilePickerSaveOptions {
+				FileTypeChoices = PickerUtilities.GetFileTypes(string.IsNullOrEmpty(filter) ? PickFilenameConstants.AnyFilenameFilter : filter),
+				DefaultExtension = extension ?? string.Empty,
+				ShowOverwritePrompt = true,
 			};
+			string? initialDirectory = null;
 			try {
-				dialog.InitialDirectory = Path.GetDirectoryName(currentFileName);
-				dialog.FileName = Path.GetFileName(currentFileName);
+				initialDirectory = Path.GetDirectoryName(currentFileName);
+				options.SuggestedFileName = Path.GetFileName(currentFileName);
 			}
 			catch { }
+			options.SuggestedStartLocation = await PickerUtilities.TryGetFolderAsync(storageProvider, initialDirectory);
 
-			if (dialog.ShowDialog() != DialogResult.OK)
-				return null;
-
-			return dialog.FileName;
+			using var file = await storageProvider.SaveFilePickerAsync(options);
+			return file?.TryGetLocalPath();
 		}
 	}
 }

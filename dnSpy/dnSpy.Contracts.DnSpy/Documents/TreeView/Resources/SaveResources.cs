@@ -22,14 +22,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.DnSpy.Properties;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.MVVM.Dialogs;
-using Ookii.Dialogs.Wpf;
-using WF = System.Windows.Forms;
 
 namespace dnSpy.Contracts.Documents.TreeView.Resources {
 	/// <summary>
@@ -78,10 +76,10 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 			if (files.Length == 0)
 				return;
 
-			var data = new ProgressVM(Dispatcher.CurrentDispatcher, new ResourceSaver(files));
+			var data = new ProgressVM(Dispatcher.UIThread, new ResourceSaver(files));
 			var win = new ProgressDlg();
 			win.DataContext = data;
-			win.Owner = ownerWindow ?? Application.Current.MainWindow;
+			win.DialogOwner = ownerWindow;
 			win.Title = files.Length == 1 ? dnSpy_Contracts_DnSpy_Resources.SaveResource : dnSpy_Contracts_DnSpy_Resources.SaveResources;
 			var res = win.ShowDialog();
 			if (res != true)
@@ -95,23 +93,16 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 			if (infos.Length == 1) {
 				var info = infos[0];
 				var name = FixFileNamePart(GetFileName(info.Name));
-				var dlg = new WF.SaveFileDialog {
-					Filter = PickFilenameConstants.AnyFilenameFilter,
-					RestoreDirectory = true,
-					ValidateNames = true,
-					FileName = name,
-				};
 				var ext = Path.GetExtension(name);
-				dlg.DefaultExt = string.IsNullOrEmpty(ext) ? string.Empty : ext.Substring(1);
-				if (dlg.ShowDialog() != WF.DialogResult.OK)
+				var fileName = new PickSaveFilename().GetFilename(name, string.IsNullOrEmpty(ext) ? string.Empty : ext.Substring(1), PickFilenameConstants.AnyFilenameFilter);
+				if (fileName is null)
 					yield break;
-				yield return (info, dlg.FileName);
+				yield return (info, fileName);
 			}
 			else {
-				var dlg = new VistaFolderBrowserDialog();
-				if (dlg.ShowDialog() != true)
+				var baseDir = new PickDirectory().GetDirectory(null);
+				if (baseDir is null)
 					yield break;
-				string baseDir = dlg.SelectedPath;
 				foreach (var info in infos) {
 					var name = GetCleanedPath(info.Name, useSubDirs);
 					var pathName = Path.Combine(baseDir, name);

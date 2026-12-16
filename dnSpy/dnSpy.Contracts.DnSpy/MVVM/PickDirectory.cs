@@ -18,7 +18,11 @@
 */
 
 using System.ComponentModel.Composition;
-using Ookii.Dialogs.Wpf;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
+using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
@@ -39,13 +43,30 @@ namespace dnSpy.Contracts.MVVM {
 	[Export(typeof(IPickDirectory))]
 	public sealed class PickDirectory : IPickDirectory {
 		/// <inheritdoc/>
-		public string? GetDirectory(string? currentDir) {
-			var dlg = new VistaFolderBrowserDialog();
-			dlg.SelectedPath = currentDir ?? string.Empty;
-			if (dlg.ShowDialog() != true)
-				return null;
+		public string? GetDirectory(string? currentDir) => ModalLoop.Wait(() => GetDirectoryAsync(currentDir));
 
-			return dlg.SelectedPath;
+		static async Task<string?> GetDirectoryAsync(string? currentDir) {
+			var storageProvider = PickerUtilities.GetStorageProvider();
+			var options = new FolderPickerOpenOptions();
+			if (!string.IsNullOrEmpty(currentDir)) {
+				// The picker starts in the parent folder with the current folder's name entered
+				var parent = Path.GetDirectoryName(currentDir);
+				if (parent is null || !Directory.Exists(parent))
+					options.SuggestedFileName = currentDir;
+				else {
+					options.SuggestedStartLocation = await PickerUtilities.TryGetFolderAsync(storageProvider, parent);
+					options.SuggestedFileName = Path.GetFileName(currentDir);
+				}
+			}
+
+			var folders = await storageProvider.OpenFolderPickerAsync(options);
+			try {
+				return folders.Select(a => a.TryGetLocalPath()).FirstOrDefault(a => a is not null);
+			}
+			finally {
+				foreach (var folder in folders)
+					folder.Dispose();
+			}
 		}
 	}
 }

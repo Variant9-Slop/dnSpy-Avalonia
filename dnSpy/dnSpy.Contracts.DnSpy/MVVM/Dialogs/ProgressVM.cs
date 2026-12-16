@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace dnSpy.Contracts.MVVM.Dialogs {
 	/// <summary>
@@ -241,7 +241,7 @@ namespace dnSpy.Contracts.MVVM.Dialogs {
 				start = actions.Count == 1;
 			}
 			if (start)
-				dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(EmptyQueue));
+				dispatcher.Post(EmptyQueue, DispatcherPriority.Background);
 		}
 		object lockObj = new object();
 		List<MyAction> actions = new List<MyAction>();

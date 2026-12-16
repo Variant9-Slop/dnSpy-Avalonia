@@ -18,15 +18,14 @@
 */
 
 using System;
-using System.ComponentModel;
-using System.Windows;
-using dnSpy.Contracts.Controls;
+using Avalonia.Controls;
+using Avalonia.Threading;
 
 namespace dnSpy.Contracts.MVVM.Dialogs {
 	/// <summary>
 	/// Progress dialog box
 	/// </summary>
-	sealed partial class ProgressDlg : WindowBase {
+	sealed partial class ProgressDlg : Controls.WindowBase {
 		/// <summary>
 		/// Constructor
 		/// </summary>
@@ -49,7 +48,7 @@ namespace dnSpy.Contracts.MVVM.Dialogs {
 		}
 
 		/// <inheritdoc/>
-		protected override void OnClosing(CancelEventArgs e) {
+		protected override void OnClosing(WindowClosingEventArgs e) {
 			base.OnClosing(e);
 
 			var data = DataContext as ProgressVM;
@@ -64,8 +63,7 @@ namespace dnSpy.Contracts.MVVM.Dialogs {
 
 		void OnCompleted() {
 			var data = DataContext as ProgressVM;
-			DialogResult = data is not null && !data.WasCanceled;
-			Close();
+			Close(data is not null && !data.WasCanceled);
 		}
 
 		/// <summary>
@@ -76,8 +74,8 @@ namespace dnSpy.Contracts.MVVM.Dialogs {
 		/// <param name="ownerWindow">Owner window</param>
 		public static void Show(IProgressTask task, string title, Window ownerWindow) {
 			var win = new ProgressDlg();
-			var vm = new ProgressVM(System.Windows.Threading.Dispatcher.CurrentDispatcher, task);
-			win.Owner = ownerWindow;
+			var vm = new ProgressVM(Dispatcher.UIThread, task);
+			win.DialogOwner = ownerWindow;
 			win.DataContext = vm;
 			win.Title = title;
 			win.ShowDialog();

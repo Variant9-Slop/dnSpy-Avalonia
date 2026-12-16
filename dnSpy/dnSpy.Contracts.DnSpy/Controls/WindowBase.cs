@@ -17,27 +17,31 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Interactivity;
 
 namespace dnSpy.Contracts.Controls {
 	/// <summary>
 	/// Window base class
 	/// </summary>
 	public abstract class WindowBase : MetroWindow {
+		static WindowBase() {
+			ShowInTaskbarProperty.OverrideDefaultValue<WindowBase>(false);
+			CanMinimizeProperty.OverrideDefaultValue<WindowBase>(false);
+			CanMaximizeProperty.OverrideDefaultValue<WindowBase>(false);
+		}
+
 		/// <summary>
 		/// Clicks the OK button
 		/// </summary>
 		protected void ClickOK() {
-			DialogResult = true;
-			Close();
+			Close(true);
 		}
 
 		/// <summary>
 		/// Clicks the Cancel button
 		/// </summary>
 		protected void ClickCancel() {
-			DialogResult = false;
-			Close();
+			Close(false);
 		}
 
 		/// <summary>
