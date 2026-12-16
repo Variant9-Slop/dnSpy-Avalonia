@@ -23,7 +23,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
+using System.Threading.Tasks;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Images;
@@ -312,27 +313,29 @@ namespace dnSpy.Contracts.Documents.TreeView {
 		/// <summary>
 		/// Starts the drag and drop operation
 		/// </summary>
-		/// <param name="dragSource">Drag source</param>
+		/// <param name="triggerEvent">Pointer press that started the drag gesture</param>
 		/// <param name="nodes">Nodes</param>
-		public sealed override void StartDrag(DependencyObject dragSource, TreeNodeData[] nodes) {
+		/// <returns></returns>
+		public sealed override async Task StartDragAsync(PointerPressedEventArgs triggerEvent, TreeNodeData[] nodes) {
 			bool b = CanDrag(nodes);
 			Debug.Assert(b);
 			if (!b)
 				return;
 			try {
-				DragDrop.DoDragDrop(dragSource, Copy(nodes), DragDropEffects.All);
+				await DragDrop.DoDragDropAsync(triggerEvent, Copy(nodes), DragDropEffects.Copy | DragDropEffects.Move);
 			}
 			catch (COMException) {
 			}
 		}
 
 		/// <summary>
-		/// Copies nodes
+		/// Copies nodes. The caller owns the returned object and disposes it, unless it passes it to
+		/// <see cref="DragDrop.DoDragDropAsync"/>, which disposes it when the drag ends.
 		/// </summary>
 		/// <param name="nodes">Nodes</param>
 		/// <returns></returns>
-		public sealed override IDataObject Copy(TreeNodeData[] nodes) {
-			var dataObject = new DataObject();
+		public sealed override IDataTransfer Copy(TreeNodeData[] nodes) {
+			var dataObject = new DataTransfer();
 			if (!Context.CanDragAndDrop)
 				return dataObject;
 			var rootNode = Context.DocumentTreeView.TreeView.Root;
@@ -341,7 +344,7 @@ namespace dnSpy.Contracts.Documents.TreeView {
 				dict.Add(rootNode.Children[i].Data, i);
 			var data = nodes.Where(a => dict.ContainsKey(a)).Select(a => dict[a]).ToArray();
 			if (data.Length != 0)
-				dataObject.SetData(DocumentTreeViewConstants.DATAFORMAT_COPIED_ROOT_NODES, data);
+				dataObject.Add(DataTransferItem.Create(DocumentTreeViewConstants.DATAFORMAT_COPIED_ROOT_NODES, data));
 			return dataObject;
 		}
 

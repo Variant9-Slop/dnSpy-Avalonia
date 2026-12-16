@@ -17,21 +17,21 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text.Classification;
 
 namespace dnSpy.Contracts.TreeView.Text {
 	/// <summary>
-	/// Creates WPF text elements for treeview nodes
+	/// Creates text elements for treeview nodes
 	/// </summary>
 	public interface ITreeViewNodeTextElementProvider {
 		/// <summary>
-		/// Creates a WPF text element
+		/// Creates a text element
 		/// </summary>
 		/// <param name="context">Context</param>
 		/// <param name="contentType">Treeview node content type, eg. <see cref="TreeViewContentTypes.TreeViewNodeAssemblyExplorer"/></param>
 		/// <param name="flags">Flags</param>
 		/// <returns></returns>
-		FrameworkElement CreateTextElement(TreeViewNodeClassifierContext context, string contentType, TextElementFlags flags);
+		Control CreateTextElement(TreeViewNodeClassifierContext context, string contentType, TextElementFlags flags);
 	}
 }

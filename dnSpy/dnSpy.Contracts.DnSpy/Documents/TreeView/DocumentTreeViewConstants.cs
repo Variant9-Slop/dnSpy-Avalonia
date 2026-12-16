@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using Avalonia.Input;
 using dnSpy.Contracts.Documents.TreeView.Resources;
 
 namespace dnSpy.Contracts.Documents.TreeView {
@@ -24,8 +25,8 @@ namespace dnSpy.Contracts.Documents.TreeView {
 	/// Treeview constants
 	/// </summary>
 	public static class DocumentTreeViewConstants {
-		/// <summary>Drag and drop nodes DataFormat. It's an <see cref="int"/>[] of indexes of the nodes.</summary>
-		public static readonly string DATAFORMAT_COPIED_ROOT_NODES = "610D0A0F-ACDB-4B7B-AA03-8E08C834627D";
+		/// <summary>Drag and drop nodes DataFormat. It's an <see cref="int"/>[] of indexes of the nodes and never leaves the process.</summary>
+		public static readonly DataFormat<int[]> DATAFORMAT_COPIED_ROOT_NODES = DataFormat.CreateInProcessFormat<int[]>("610D0A0F-ACDB-4B7B-AA03-8E08C834627D");
 
 		/// <summary>Guid of root node</summary>
 		public const string ROOT_NODE_GUID = "E0D1E8A9-4470-4CB8-8DD7-11708EA6ED44";

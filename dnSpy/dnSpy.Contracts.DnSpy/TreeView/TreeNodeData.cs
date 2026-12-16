@@ -20,7 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
+using System.Threading.Tasks;
+using Avalonia.Input;
 using dnSpy.Contracts.Images;
 
 namespace dnSpy.Contracts.TreeView {
@@ -147,16 +148,18 @@ namespace dnSpy.Contracts.TreeView {
 		/// <summary>
 		/// Starts the drag and drop operation
 		/// </summary>
-		/// <param name="dragSource">Drag source</param>
+		/// <param name="triggerEvent">Pointer press that started the drag gesture</param>
 		/// <param name="nodes">Nodes</param>
-		public virtual void StartDrag(DependencyObject dragSource, TreeNodeData[] nodes) { }
+		/// <returns></returns>
+		public virtual Task StartDragAsync(PointerPressedEventArgs triggerEvent, TreeNodeData[] nodes) => Task.CompletedTask;
 
 		/// <summary>
-		/// Copies nodes
+		/// Copies nodes. The caller owns the returned object and disposes it, unless it passes it to
+		/// <see cref="DragDrop.DoDragDropAsync"/>, which disposes it when the drag ends.
 		/// </summary>
 		/// <param name="nodes">Nodes</param>
 		/// <returns></returns>
-		public virtual IDataObject Copy(TreeNodeData[] nodes) => throw new NotSupportedException();
+		public virtual IDataTransfer Copy(TreeNodeData[] nodes) => throw new NotSupportedException();
 
 		/// <summary>
 		/// Returns true if drop can execute

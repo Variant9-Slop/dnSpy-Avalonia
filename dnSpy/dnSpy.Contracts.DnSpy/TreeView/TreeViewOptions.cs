@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.TreeView {
 	/// <summary>
@@ -31,19 +31,9 @@ namespace dnSpy.Contracts.TreeView {
 		public bool CanDragAndDrop { get; set; }
 
 		/// <summary>
-		/// See <see cref="UIElement.AllowDrop"/>
+		/// See <see cref="DragDrop.AllowDropProperty"/>
 		/// </summary>
 		public bool AllowDrop { get; set; }
-
-		/// <summary>
-		/// See <see cref="VirtualizingStackPanel.IsVirtualizingProperty"/>
-		/// </summary>
-		public bool IsVirtualizing { get; set; }
-
-		/// <summary>
-		/// See <see cref="VirtualizingStackPanel.VirtualizationModeProperty"/>
-		/// </summary>
-		public VirtualizationMode VirtualizationMode { get; set; }
 
 		/// <summary>
 		/// See <see cref="ListBox.SelectionMode"/>
@@ -76,9 +66,7 @@ namespace dnSpy.Contracts.TreeView {
 		public TreeViewOptions() {
 			CanDragAndDrop = true;
 			AllowDrop = false;
-			IsVirtualizing = true;
-			VirtualizationMode = VirtualizationMode.Recycling;
-			SelectionMode = SelectionMode.Extended;
+			SelectionMode = SelectionMode.Multiple;
 		}
 	}
 }
