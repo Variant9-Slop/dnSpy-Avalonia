@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows.Input;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Command {
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
@@ -28,16 +28,16 @@ namespace dnSpy.Contracts.Command {
 
 		public bool HasTwoKeyInputs => KeyInput2 != KeyInput.Default;
 
-		public static KeyShortcut Create(Key key) => new KeyShortcut(key, ModifierKeys.None);
-		public static KeyShortcut Control(Key key) => new KeyShortcut(key, ModifierKeys.Control);
-		public static KeyShortcut Shift(Key key) => new KeyShortcut(key, ModifierKeys.Shift);
-		public static KeyShortcut Alt(Key key) => new KeyShortcut(key, ModifierKeys.Alt);
-		public static KeyShortcut ShiftAlt(Key key) => new KeyShortcut(key, ModifierKeys.Alt | ModifierKeys.Shift);
-		public static KeyShortcut CtrlShift(Key key) => new KeyShortcut(key, ModifierKeys.Control | ModifierKeys.Shift);
-		public static KeyShortcut CtrlAlt(Key key) => new KeyShortcut(key, ModifierKeys.Control | ModifierKeys.Alt);
-		public static KeyShortcut CtrlShiftAlt(Key key) => new KeyShortcut(key, ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt);
+		public static KeyShortcut Create(Key key) => new KeyShortcut(key, KeyModifiers.None);
+		public static KeyShortcut Control(Key key) => new KeyShortcut(key, KeyModifiers.Control);
+		public static KeyShortcut Shift(Key key) => new KeyShortcut(key, KeyModifiers.Shift);
+		public static KeyShortcut Alt(Key key) => new KeyShortcut(key, KeyModifiers.Alt);
+		public static KeyShortcut ShiftAlt(Key key) => new KeyShortcut(key, KeyModifiers.Alt | KeyModifiers.Shift);
+		public static KeyShortcut CtrlShift(Key key) => new KeyShortcut(key, KeyModifiers.Control | KeyModifiers.Shift);
+		public static KeyShortcut CtrlAlt(Key key) => new KeyShortcut(key, KeyModifiers.Control | KeyModifiers.Alt);
+		public static KeyShortcut CtrlShiftAlt(Key key) => new KeyShortcut(key, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt);
 
-		public KeyShortcut(Key key, ModifierKeys modifiers) {
+		public KeyShortcut(Key key, KeyModifiers modifiers) {
 			KeyInput1 = new KeyInput(key, modifiers);
 			KeyInput2 = KeyInput.Default;
 		}

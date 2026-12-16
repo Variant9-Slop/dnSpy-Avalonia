@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Input;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Command {
 	/// <summary>
@@ -28,14 +28,14 @@ namespace dnSpy.Contracts.Command {
 		public KeyShortcut KeyShortcut { get; }
 		public CommandInfo CommandInfo { get; }
 
-		public static CommandShortcut Create(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.None), cmd);
-		public static CommandShortcut Control(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Control), cmd);
-		public static CommandShortcut Shift(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Shift), cmd);
-		public static CommandShortcut Alt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Alt), cmd);
-		public static CommandShortcut ShiftAlt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Alt | ModifierKeys.Shift), cmd);
-		public static CommandShortcut CtrlShift(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Control | ModifierKeys.Shift), cmd);
-		public static CommandShortcut CtrlAlt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Control | ModifierKeys.Alt), cmd);
-		public static CommandShortcut CtrlShiftAlt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt), cmd);
+		public static CommandShortcut Create(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.None), cmd);
+		public static CommandShortcut Control(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Control), cmd);
+		public static CommandShortcut Shift(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Shift), cmd);
+		public static CommandShortcut Alt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Alt), cmd);
+		public static CommandShortcut ShiftAlt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Alt | KeyModifiers.Shift), cmd);
+		public static CommandShortcut CtrlShift(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Control | KeyModifiers.Shift), cmd);
+		public static CommandShortcut CtrlAlt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Control | KeyModifiers.Alt), cmd);
+		public static CommandShortcut CtrlShiftAlt(Key key, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt), cmd);
 		public static CommandShortcut Create(KeyInput key1, KeyInput key2, CommandInfo cmd) => new CommandShortcut(new KeyShortcut(key1, key2), cmd);
 
 		public CommandShortcut(KeyShortcut shortcut, CommandInfo cmd) {

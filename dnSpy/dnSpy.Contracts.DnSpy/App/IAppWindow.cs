@@ -20,7 +20,7 @@
 using System;
 using System.ComponentModel;
 using System.Reflection;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.App {

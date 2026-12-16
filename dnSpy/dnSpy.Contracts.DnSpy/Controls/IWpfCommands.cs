@@ -19,10 +19,11 @@
 
 using System;
 using System.Windows.Input;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Controls {
 	/// <summary>
-	/// Stores commands and bindings added to a control
+	/// Stores commands and key bindings added to all controls of a kind, see <see cref="IWpfCommandService"/>
 	/// </summary>
 	public interface IWpfCommands {
 		/// <summary>
@@ -31,34 +32,23 @@ namespace dnSpy.Contracts.Controls {
 		Guid Guid { get; }
 
 		/// <summary>
-		/// Adds a key binding
+		/// Adds a key binding to all controls of this kind, now and later added ones, with
+		/// <see cref="ControlCommands.AddKey(Avalonia.Controls.Control, ICommand, KeyModifiers, Key)"/>. See
+		/// <see cref="ControlCommands"/> for how keys are matched; the command is called with the control as the parameter.
 		/// </summary>
 		/// <param name="command">Gets called when the key combination is pressed</param>
 		/// <param name="modifiers">Modifiers</param>
-		/// <param name="key">Key</param>
-		void Add(ICommand command, ModifierKeys modifiers, Key key);
+		/// <param name="key">Key, ignored if it's <see cref="Key.None"/></param>
+		void Add(ICommand command, KeyModifiers modifiers, Key key);
 
 		/// <summary>
-		/// Adds a command and key binding
+		/// Adds a handler of a focus command to all controls of this kind, now and later added ones, with
+		/// <see cref="ControlCommands.AddFocusHandler(Avalonia.Controls.Control, FocusCommandId, ICommand)"/>. A focus
+		/// command can have several handlers; the first one that can execute runs. The handler is called with the
+		/// control as the parameter.
 		/// </summary>
-		/// <param name="command">The routed command</param>
-		/// <param name="realCommand">The real command that will handle <paramref name="command"/> events</param>
-		/// <param name="modifiers">Modifiers</param>
-		/// <param name="key">Key</param>
-		void Add(RoutedCommand command, ICommand realCommand, ModifierKeys modifiers = ModifierKeys.None, Key key = Key.None);
-
-		/// <summary>
-		/// Adds a command and key binding(s)
-		/// </summary>
-		/// <param name="command">The routed command</param>
-		/// <param name="exec">Executes the command</param>
-		/// <param name="canExec">Can-execute handler</param>
-		/// <param name="modifiers1">Modifiers</param>
-		/// <param name="key1">Key</param>
-		/// <param name="modifiers2">Modifiers</param>
-		/// <param name="key2">Key</param>
-		/// <param name="modifiers3">Modifiers</param>
-		/// <param name="key3">Key</param>
-		void Add(RoutedCommand command, ExecutedRoutedEventHandler exec, CanExecuteRoutedEventHandler canExec, ModifierKeys modifiers1 = ModifierKeys.None, Key key1 = Key.None, ModifierKeys modifiers2 = ModifierKeys.None, Key key2 = Key.None, ModifierKeys modifiers3 = ModifierKeys.None, Key key3 = Key.None);
+		/// <param name="command">Focus command</param>
+		/// <param name="realCommand">Handles <paramref name="command"/></param>
+		void Add(FocusCommandId command, ICommand realCommand);
 	}
 }

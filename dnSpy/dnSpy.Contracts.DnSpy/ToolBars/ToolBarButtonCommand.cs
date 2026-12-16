@@ -17,8 +17,10 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System.Diagnostics;
 using System.Windows.Input;
 using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.ToolBars {
 	/// <summary>
@@ -26,9 +28,14 @@ namespace dnSpy.Contracts.ToolBars {
 	/// </summary>
 	public abstract class ToolBarButtonCommand : ToolBarButtonBase, ICommandHolder {
 		/// <summary>
-		/// Gets the real command
+		/// Gets the real command or null if <see cref="FocusCommandId"/> is used
 		/// </summary>
-		public ICommand Command { get; }
+		public ICommand? Command { get; }
+
+		/// <summary>
+		/// Gets the focus command or null if <see cref="Command"/> is used
+		/// </summary>
+		public FocusCommandId? FocusCommand { get; }
 
 		/// <summary>
 		/// Constructor
@@ -36,9 +43,24 @@ namespace dnSpy.Contracts.ToolBars {
 		/// <param name="realCommand">Real command that gets executed the button is pressed</param>
 		protected ToolBarButtonCommand(ICommand realCommand) => Command = realCommand;
 
+		/// <summary>
+		/// Constructor
+		/// </summary>
+		/// <param name="focusCommand">Focus command that gets executed when the button is pressed</param>
+		protected ToolBarButtonCommand(FocusCommandId focusCommand) => FocusCommand = focusCommand;
+
 		/// <inheritdoc/>
-		public override void Execute(IToolBarItemContext context) => Command.Execute(context);
-		/// <inheritdoc/>
-		public override bool IsEnabled(IToolBarItemContext context) => Command.CanExecute(context);
+		public override void Execute(IToolBarItemContext context) {
+			Debug.Assert(Command is not null, "A focus command is executed by IWpfCommandService");
+			Command?.Execute(context);
+		}
+
+		/// <summary>
+		/// Returns whether <see cref="Command"/> can execute, or <see langword="true"/> if <see cref="FocusCommand"/> is
+		/// used: the toolbar checks a focus command with <see cref="IWpfCommandService.CanExecute(FocusCommandId, Avalonia.Controls.Control?)"/>
+		/// </summary>
+		/// <param name="context">Context</param>
+		/// <returns><see langword="true"/> if the button is enabled</returns>
+		public override bool IsEnabled(IToolBarItemContext context) => Command?.CanExecute(context) ?? true;
 	}
 }

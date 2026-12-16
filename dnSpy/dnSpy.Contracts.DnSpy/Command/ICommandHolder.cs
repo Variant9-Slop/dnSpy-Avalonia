@@ -18,15 +18,23 @@
 */
 
 using System.Windows.Input;
+using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Contracts.Command {
 	/// <summary>
-	/// Implement this interface to return the original <see cref="ICommand"/> instance, eg. a <see cref="RoutedCommand"/>
+	/// Implemented by menu items and toolbar buttons that execute an <see cref="ICommand"/> or a <see cref="Controls.FocusCommandId"/>.
+	/// Exactly one of <see cref="Command"/> and <see cref="FocusCommandId"/> is not null.
 	/// </summary>
 	public interface ICommandHolder {
 		/// <summary>
-		/// Returns the original <see cref="ICommand"/> instance
+		/// Returns the original <see cref="ICommand"/> instance, or null if <see cref="FocusCommandId"/> is used
 		/// </summary>
-		ICommand Command { get; }
+		ICommand? Command { get; }
+
+		/// <summary>
+		/// Returns the focus command, or null if <see cref="Command"/> is used. It's executed with
+		/// <see cref="IWpfCommandService.Execute(Controls.FocusCommandId, Avalonia.Controls.Control?)"/>
+		/// </summary>
+		FocusCommandId? FocusCommand { get; }
 	}
 }

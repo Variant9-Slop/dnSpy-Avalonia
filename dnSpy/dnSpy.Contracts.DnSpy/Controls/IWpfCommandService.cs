@@ -18,32 +18,53 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.Controls {
 	/// <summary>
-	/// WPF command service
+	/// Command service: key bindings and focus command handlers shared by all controls of a kind
+	/// (<see cref="IWpfCommands"/>), and execution of focus commands. The registrations are stored on each control
+	/// with <see cref="ControlCommands"/>, which also holds the registrations of single controls.
 	/// </summary>
 	public interface IWpfCommandService {
 		/// <summary>
-		/// Adds an element. The element is stored in a <see cref="WeakReference"/>
+		/// Adds an element. The element is stored in a <see cref="WeakReference"/>. The key bindings and focus command
+		/// handlers of <see cref="GetCommands(Guid)"/>, existing and added later, are added to it with <see cref="ControlCommands"/>.
 		/// </summary>
 		/// <param name="guid">Guid, eg. <see cref="ControlConstants.GUID_MAINWINDOW"/></param>
 		/// <param name="elem">Element</param>
-		void Add(Guid guid, UIElement elem);
+		void Add(Guid guid, Control elem);
 
 		/// <summary>
-		/// Removes an element
+		/// Removes an element. Registrations added later aren't added to it; the ones it has stay.
 		/// </summary>
 		/// <param name="guid">Guid, eg. <see cref="ControlConstants.GUID_MAINWINDOW"/></param>
 		/// <param name="elem">Element</param>
-		void Remove(Guid guid, UIElement elem);
+		void Remove(Guid guid, Control elem);
 
 		/// <summary>
 		/// Gets a <see cref="IWpfCommands"/> instance
 		/// </summary>
 		/// <param name="guid">Guid, eg. <see cref="ControlConstants.GUID_MAINWINDOW"/></param>
-		/// <returns></returns>
+		/// <returns>The registrations of the controls added with <paramref name="guid"/></returns>
 		IWpfCommands GetCommands(Guid guid);
+
+		/// <summary>
+		/// Checks whether a focus command can execute, see <see cref="ControlCommands.CanExecute(FocusCommandId, Avalonia.Visual)"/>
+		/// </summary>
+		/// <param name="command">Focus command</param>
+		/// <param name="target">Element to start at, or null to start at the element that had keyboard focus before a
+		/// menu was opened, or else at the focused element of the active window</param>
+		/// <returns><see langword="true"/> if a handler or a text box can execute the command</returns>
+		bool CanExecute(FocusCommandId command, Control? target = null);
+
+		/// <summary>
+		/// Executes a focus command, see <see cref="ControlCommands.Execute(FocusCommandId, Avalonia.Visual)"/>. Used by
+		/// menu items and toolbar buttons that hold a focus command (<see cref="Command.ICommandHolder.FocusCommand"/>).
+		/// </summary>
+		/// <param name="command">Focus command</param>
+		/// <param name="target">Element to start at, or null to start at the element that had keyboard focus before a
+		/// menu was opened, or else at the focused element of the active window</param>
+		void Execute(FocusCommandId command, Control? target = null);
 	}
 }

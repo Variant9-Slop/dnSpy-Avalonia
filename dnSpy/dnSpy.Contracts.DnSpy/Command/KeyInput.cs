@@ -18,33 +18,33 @@
 */
 
 using System;
-using System.Windows.Input;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Command {
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 	public readonly struct KeyInput : IEquatable<KeyInput> {
-		public static readonly KeyInput Default = new KeyInput(Key.None, ModifierKeys.None);
+		public static readonly KeyInput Default = new KeyInput(Key.None, KeyModifiers.None);
 
 		public Key Key { get; }
-		public ModifierKeys Modifiers { get; }
+		public KeyModifiers Modifiers { get; }
 
-		public static KeyInput Create(Key key) => new KeyInput(key, ModifierKeys.None);
-		public static KeyInput Control(Key key) => new KeyInput(key, ModifierKeys.Control);
-		public static KeyInput Shift(Key key) => new KeyInput(key, ModifierKeys.Shift);
-		public static KeyInput Alt(Key key) => new KeyInput(key, ModifierKeys.Alt);
-		public static KeyInput ShiftAlt(Key key) => new KeyInput(key, ModifierKeys.Alt | ModifierKeys.Shift);
-		public static KeyInput CtrlShift(Key key) => new KeyInput(key, ModifierKeys.Control | ModifierKeys.Shift);
-		public static KeyInput CtrlAlt(Key key) => new KeyInput(key, ModifierKeys.Control | ModifierKeys.Alt);
-		public static KeyInput CtrlShiftAlt(Key key) => new KeyInput(key, ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt);
+		public static KeyInput Create(Key key) => new KeyInput(key, KeyModifiers.None);
+		public static KeyInput Control(Key key) => new KeyInput(key, KeyModifiers.Control);
+		public static KeyInput Shift(Key key) => new KeyInput(key, KeyModifiers.Shift);
+		public static KeyInput Alt(Key key) => new KeyInput(key, KeyModifiers.Alt);
+		public static KeyInput ShiftAlt(Key key) => new KeyInput(key, KeyModifiers.Alt | KeyModifiers.Shift);
+		public static KeyInput CtrlShift(Key key) => new KeyInput(key, KeyModifiers.Control | KeyModifiers.Shift);
+		public static KeyInput CtrlAlt(Key key) => new KeyInput(key, KeyModifiers.Control | KeyModifiers.Alt);
+		public static KeyInput CtrlShiftAlt(Key key) => new KeyInput(key, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt);
 
-		public KeyInput(Key key, ModifierKeys modifiers) {
+		public KeyInput(Key key, KeyModifiers modifiers) {
 			Key = key;
 			Modifiers = modifiers;
 		}
 
 		public KeyInput(KeyEventArgs e) {
-			Key = e.Key == Key.System ? e.SystemKey : e.Key;
-			Modifiers = e.KeyboardDevice.Modifiers;
+			Key = e.Key;
+			Modifiers = e.KeyModifiers;
 		}
 
 		public static bool operator ==(KeyInput a, KeyInput b) => a.Equals(b);
@@ -52,18 +52,18 @@ namespace dnSpy.Contracts.Command {
 		public bool Equals(KeyInput other) => Key == other.Key && Modifiers == other.Modifiers;
 		public override bool Equals(object? obj) => obj is KeyInput && Equals((KeyInput)obj);
 		public override int GetHashCode() => ((int)Key).GetHashCode() ^ ((int)Modifiers).GetHashCode();
-		public override string ToString() => Modifiers == ModifierKeys.None ? GetKeyName() : $"{GetModifiers()}+{GetKeyName()}";
+		public override string ToString() => Modifiers == KeyModifiers.None ? GetKeyName() : $"{GetModifiers()}+{GetKeyName()}";
 
 		string GetModifiers() {
 			switch (Modifiers) {
-			case ModifierKeys.None: return string.Empty;
-			case ModifierKeys.Control: return "Ctrl";
-			case ModifierKeys.Shift: return "Shift";
-			case ModifierKeys.Alt: return "Alt";
-			case ModifierKeys.Control | ModifierKeys.Shift: return "Ctrl+Shift";
-			case ModifierKeys.Control | ModifierKeys.Alt: return "Ctrl+Alt";
-			case ModifierKeys.Shift | ModifierKeys.Alt: return "Shift+Alt";
-			case ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt: return "Ctrl+Shift+Alt";
+			case KeyModifiers.None: return string.Empty;
+			case KeyModifiers.Control: return "Ctrl";
+			case KeyModifiers.Shift: return "Shift";
+			case KeyModifiers.Alt: return "Alt";
+			case KeyModifiers.Control | KeyModifiers.Shift: return "Ctrl+Shift";
+			case KeyModifiers.Control | KeyModifiers.Alt: return "Ctrl+Alt";
+			case KeyModifiers.Shift | KeyModifiers.Alt: return "Shift+Alt";
+			case KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt: return "Ctrl+Shift+Alt";
 			default: return "???";
 			}
 		}

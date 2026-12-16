@@ -19,6 +19,7 @@
 
 using System;
 using System.Windows.Input;
+using dnSpy.Contracts.Command;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
@@ -42,8 +43,8 @@ namespace dnSpy.Contracts.MVVM {
 		bool ICommand.CanExecute(object? parameter) => canExec is null ? true : canExec(parameter);
 
 		event EventHandler? ICommand.CanExecuteChanged {
-			add => CommandManager.RequerySuggested += value;
-			remove => CommandManager.RequerySuggested -= value;
+			add => CommandRequery.Requested += value;
+			remove => CommandRequery.Requested -= value;
 		}
 
 		void ICommand.Execute(object? parameter) => exec(parameter);
