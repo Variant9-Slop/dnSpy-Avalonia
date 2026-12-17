@@ -1,0 +1,196 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<!--
+    dnSpy's own styles and templates. They work under any base theme and are never replaced:
+    - the resources hold the control themes that dnSpy needs to work (DsImage, TextControl, the sortable table header) and the
+      type-keyed data templates (copied to the app's data templates by ResourceDictionaryLoader);
+    - the styles below are dnSpy's style classes, which only set properties, and styles that give standard controls
+      dnSpy's behaviour.
+    The look of the standard controls is in StandardControls.xaml.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrls2="using:dnSpy.Contracts.Controls"
+        xmlns:img="using:dnSpy.Contracts.Images"
+        xmlns:img2="using:dnSpy.Images"
+        xmlns:mvvm="using:dnSpy.Contracts.MVVM">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <!-- Other units' theme files (merged when compiled, so their type-keyed templates are found) -->
+            <ResourceDictionary.MergedDictionaries>
+                <MergeResourceInclude Source="avares://dnSpy/Themes/ToolBar.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <img2:DsImageConverter x:Key="dsImageConverter" />
+
+            <ControlTheme x:Key="{x:Type img:DsImage}" TargetType="img:DsImage">
+                <Setter Property="Width" Value="16" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Source">
+                    <MultiBinding Mode="OneWay" Converter="{StaticResource dsImageConverter}">
+                        <Binding Mode="OneWay" Path="$self.Width" />
+                        <Binding Mode="OneWay" Path="$self.Height" />
+                        <Binding Mode="OneWay" Path="$self.ImageReference" />
+                        <Binding Mode="OneWay" Path="$self.(img:DsImage.BackgroundColor)" />
+                        <Binding Mode="OneWay" Path="$self.(img:DsImage.BackgroundBrush)" />
+                        <Binding Mode="OneWay" Path="$self.(img:DsImage.Zoom)" />
+                        <Binding Mode="OneWay" Path="$self.(img:DsImage.Dpi)" />
+                    </MultiBinding>
+                </Setter>
+            </ControlTheme>
+
+            <!-- Shows its content as text -->
+            <ControlTheme x:Key="{x:Type ctrls2:TextControl}" TargetType="ctrls2:TextControl">
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   TextWrapping="{TemplateBinding TextWrapping}"
+                                   TextTrimming="{TemplateBinding TextTrimming}" />
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+
+            <!-- A table column header is a button so GridViewColumnSorter sees its clicks (Button.ClickEvent) -->
+            <ControlTheme x:Key="TableViewColumnHeaderButton" TargetType="Button">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="ClickMode" Value="Release" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Background" Value="{DynamicResource HeaderDefault}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource HeaderSeparatorLine}" />
+                <Setter Property="Foreground" Value="{DynamicResource HeaderDefaultText}" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Name="HeaderBorder"
+                                BorderThickness="0,1,0,1"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource HeaderMouseOver}" />
+                    <Setter Property="Foreground" Value="{DynamicResource HeaderMouseOverText}" />
+                </Style>
+                <Style Selector="^:pressed">
+                    <Setter Property="Background" Value="{DynamicResource HeaderMouseDown}" />
+                    <Setter Property="Foreground" Value="{DynamicResource HeaderMouseDownText}" />
+                </Style>
+                <Style Selector="^:disabled">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+                </Style>
+            </ControlTheme>
+
+            <ControlTheme x:Key="{x:Type TableViewColumnHeader}" TargetType="TableViewColumnHeader">
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Padding" Value="6,0,6,0" />
+                <Setter Property="MinHeight" Value="20" />
+                <Setter Property="ClipToBounds" Value="False" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Panel>
+                            <Button Name="PART_HeaderButton"
+                                    Theme="{StaticResource TableViewColumnHeaderButton}"
+                                    Padding="{TemplateBinding Padding}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <ContentPresenter Name="HeaderContent"
+                                                      Margin="0,0,0,1"
+                                                      Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                      RecognizesAccessKey="True" />
+                                    <Path Name="ascendingArrow"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          Fill="{DynamicResource HeaderGlyph}"
+                                          Data="M0,5L4.5,0 9,5 0,5z"
+                                          IsVisible="{Binding Column.(mvvm:GridViewColumnSorter.GridViewSortDirection), RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static mvvm:GridViewSortDirection.Ascending}, FallbackValue=False}" />
+                                    <Path Name="descendingArrow"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          Fill="{DynamicResource HeaderGlyph}"
+                                          Data="M0,0L4.5,5 9,0 0,0z"
+                                          IsVisible="{Binding Column.(mvvm:GridViewColumnSorter.GridViewSortDirection), RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static mvvm:GridViewSortDirection.Descending}, FallbackValue=False}" />
+                                </Grid>
+                            </Button>
+                            <Thumb Name="PART_Resizer"
+                                   Width="18"
+                                   Margin="0,0,-9,0"
+                                   HorizontalAlignment="Right"
+                                   Cursor="SizeWestEast"
+                                   Background="{DynamicResource HeaderSeparatorLine}"
+                                   IsEnabled="{Binding Column.CanUserEffectivelyResize, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=False}">
+                                <Thumb.Template>
+                                    <ControlTemplate>
+                                        <Border Background="Transparent">
+                                            <Rectangle Width="1"
+                                                       HorizontalAlignment="Center"
+                                                       Fill="{TemplateBinding Background}" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Panel>
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- Lists scroll by item: wheel and touch scrolling end on an item boundary -->
+    <Style Selector="ListBox, TableView">
+        <Setter Property="ScrollViewer.VerticalSnapPointsType" Value="Mandatory" />
+    </Style>
+
+    <Style Selector="Border.DialogBorder">
+        <Setter Property="BorderBrush" Value="{DynamicResource TabItemSelectedBackground}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource SystemColorsControl}" />
+    </Style>
+    <Style Selector="Button.DialogButton">
+        <Setter Property="Padding" Value="10,1,10,1" />
+        <Setter Property="MinWidth" Value="75" />
+        <Setter Property="MinHeight" Value="23" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.OtherDialogButton">
+        <Setter Property="Height" Value="23" />
+        <Setter Property="MinHeight" Value="23" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.EllipsisButton">
+        <Setter Property="Padding" Value="7 0 7 0" />
+        <Setter Property="Content" Value="..." />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.TextEditorButton">
+        <Setter Property="Padding" Value="10,1,10,1" />
+        <Setter Property="MinWidth" Value="75" />
+        <Setter Property="MinHeight" Value="23" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+</Styles>

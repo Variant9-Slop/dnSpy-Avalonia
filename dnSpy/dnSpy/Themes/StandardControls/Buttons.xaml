@@ -1,0 +1,447 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Buttons, toggle buttons and repeat buttons -->
+    <ControlTheme x:Key="BaseButtonStyle" TargetType="Button">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource CommonControlsButton}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsButtonBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource CommonControlsButtonText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="1" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderThickness="{TemplateBinding BorderThickness}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      RecognizesAccessKey="True"
+                                      Focusable="False" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^[IsDefault=True]">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsButtonDefault}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsButtonDefaultText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsButtonBorderDefault}" />
+        </Style>
+        <Style Selector="^:focus">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsButtonFocused}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsButtonFocusedText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsButtonBorderFocused}" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsButtonHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsButtonHoverText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsButtonBorderHover}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsButtonPressed}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsButtonPressedText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsButtonBorderPressed}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsButtonDisabled}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsButtonDisabledText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsButtonBorderDisabled}" />
+        </Style>
+    </ControlTheme>
+
+    <!--
+        A toolbar button. The styles come after the base theme's styles so they replace the base look in every state.
+    -->
+    <ControlTemplate x:Key="ToolBarButtonTemplate" TargetType="Button">
+        <Border Name="Bd"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              RecognizesAccessKey="True" />
+        </Border>
+    </ControlTemplate>
+
+    <ControlTheme x:Key="{x:Type Button}" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+        <Style Selector="^.ToolBar">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsControlText}" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template" Value="{StaticResource ToolBarButtonTemplate}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonHover}" />
+        </Style>
+        <Style Selector="^.ToolBar:focus /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonHover}" />
+        </Style>
+        <Style Selector="^.ToolBar:pressed /template/ Border#Bd">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonPressedBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonPressed}" />
+        </Style>
+        <Style Selector="^.ToolBar:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type RepeatButton}" TargetType="RepeatButton" BasedOn="{StaticResource BaseButtonStyle}" />
+
+    <!--
+        A toolbar toggle button, also the look of toolbar check boxes and radio buttons. Their styles come after the
+        base theme's styles so they replace the base look in every state.
+    -->
+    <ControlTemplate x:Key="ToolBarToggleButtonTemplate" TargetType="ToggleButton">
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              RecognizesAccessKey="True" />
+        </Border>
+    </ControlTemplate>
+
+    <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton" BasedOn="{StaticResource BaseButtonStyle}">
+        <Style Selector="^.ToolBar">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsControlText}" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template" Value="{StaticResource ToolBarToggleButtonTemplate}" />
+        </Style>
+        <Style Selector="^.ToolBar:checked">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonChecked}" />
+            <Setter Property="Foreground" Value="{DynamicResource ToolBarButtonCheckedText}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover, ^.ToolBar:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonHover}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover:checked, ^.ToolBar:focus:checked, ^.ToolBar:pressed">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonPressedBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonPressed}" />
+        </Style>
+        <Style Selector="^.ToolBar:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Check boxes -->
+    <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+        <Setter Property="FocusAdorner" Value="{DynamicResource FocusVisual}" />
+        <Setter Property="Foreground" Value="{DynamicResource CommonControlsCheckBoxText}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="0,1,0,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Name="templateRoot" Background="{TemplateBinding Background}" ColumnDefinitions="Auto,Auto,*">
+                    <Grid Width="16"
+                          Height="16"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center">
+                        <Border Name="checkBoxBorder"
+                                BorderThickness="1"
+                                Background="{DynamicResource CommonControlsCheckBoxBackground}"
+                                BorderBrush="{DynamicResource CommonControlsCheckBoxBorder}" />
+                        <Grid Name="markGrid">
+                            <Path Name="optionMark"
+                                  Stretch="Uniform"
+                                  Margin="3,1,2,2"
+                                  Width="9"
+                                  Height="8"
+                                  Fill="{DynamicResource CommonControlsCheckBoxGlyph}"
+                                  Data="M6.22,11.02C6.22,11.02 2.5,7.24 2.5,7.24 2.5,7.24 4.05,5.71 4.05,5.71 4.05,5.71 5.97,7.65 5.97,7.65 5.97,7.65 10.52,1.38 10.52,1.38 10.52,1.38 13.19,1.38 13.19,1.38 13.19,1.38 6.22,11.02 6.22,11.02 6.22,11.02 6.22,11.02 6.22,11.02z"
+                                  IsVisible="False" />
+                            <Rectangle Name="indeterminateMark"
+                                       Margin="3"
+                                       Fill="{DynamicResource CommonControlsCheckBoxGlyph}"
+                                       IsVisible="False" />
+                        </Grid>
+                    </Grid>
+                    <Border Name="paddingBorder"
+                            Grid.Column="1"
+                            Background="Transparent"
+                            Width="6"
+                            IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Grid.Column="2"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                      RecognizesAccessKey="True"
+                                      Focusable="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Path#optionMark">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:indeterminate /template/ Rectangle#indeterminateMark">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsCheckBoxTextDisabled}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsCheckBoxBackgroundDisabled}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsCheckBoxBorderDisabled}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsCheckBoxGlyphDisabled}" />
+            </Style>
+        </Style>
+        <Style Selector="^:focus">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsCheckBoxTextFocused}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsCheckBoxBackgroundFocused}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsCheckBoxBorderFocused}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsCheckBoxGlyphFocused}" />
+            </Style>
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsCheckBoxTextHover}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsCheckBoxBackgroundHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsCheckBoxBorderHover}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsCheckBoxGlyphHover}" />
+            </Style>
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsCheckBoxTextPressed}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsCheckBoxBackgroundPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsCheckBoxBorderPressed}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsCheckBoxGlyphPressed}" />
+            </Style>
+        </Style>
+        <Style Selector="^.ToolBar">
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsControlText}" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template" Value="{StaticResource ToolBarToggleButtonTemplate}" />
+        </Style>
+        <Style Selector="^.ToolBar:checked">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonChecked}" />
+            <Setter Property="Foreground" Value="{DynamicResource ToolBarButtonCheckedText}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover, ^.ToolBar:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonHover}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover:checked, ^.ToolBar:focus:checked, ^.ToolBar:pressed">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonPressedBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonPressed}" />
+        </Style>
+        <Style Selector="^.ToolBar:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Radio buttons -->
+    <ControlTheme x:Key="{x:Type RadioButton}" TargetType="RadioButton">
+        <Setter Property="FocusAdorner" Value="{DynamicResource FocusVisual}" />
+        <Setter Property="Foreground" Value="{DynamicResource CommonControlsRadioButtonText}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="6,1,0,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Name="templateRoot" Background="{TemplateBinding Background}" ColumnDefinitions="Auto,*">
+                    <Border Name="radioButtonBorder"
+                            Margin="1,1,2,1"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            BorderThickness="1"
+                            Background="{DynamicResource CommonControlsRadioButtonBackground}"
+                            BorderBrush="{DynamicResource CommonControlsRadioButtonBorder}"
+                            CornerRadius="100">
+                        <Grid Name="markGrid" Margin="2">
+                            <Ellipse Name="optionMark"
+                                     Opacity="0"
+                                     MinWidth="6"
+                                     MinHeight="6"
+                                     Fill="{DynamicResource CommonControlsRadioButtonGlyph}" />
+                        </Grid>
+                    </Border>
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Grid.Column="1"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                      RecognizesAccessKey="True"
+                                      Focusable="False" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Ellipse#optionMark">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="^:indeterminate /template/ Ellipse#optionMark">
+            <Setter Property="Opacity" Value="0.56" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsRadioButtonTextDisabled}" />
+            <Style Selector="^ /template/ Border#radioButtonBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsRadioButtonBackgroundDisabled}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsRadioButtonBorderDisabled}" />
+            </Style>
+            <Style Selector="^ /template/ Ellipse#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsRadioButtonGlyphDisabled}" />
+            </Style>
+        </Style>
+        <Style Selector="^:focus">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsRadioButtonTextFocused}" />
+            <Style Selector="^ /template/ Border#radioButtonBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsRadioButtonBackgroundFocused}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsRadioButtonBorderFocused}" />
+            </Style>
+            <Style Selector="^ /template/ Ellipse#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsRadioButtonGlyphFocused}" />
+            </Style>
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsRadioButtonTextHover}" />
+            <Style Selector="^ /template/ Border#radioButtonBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsRadioButtonBackgroundHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsRadioButtonBorderHover}" />
+            </Style>
+            <Style Selector="^ /template/ Ellipse#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsRadioButtonGlyphHover}" />
+            </Style>
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsRadioButtonTextPressed}" />
+            <Style Selector="^ /template/ Border#radioButtonBorder">
+                <Setter Property="Background" Value="{DynamicResource CommonControlsRadioButtonBackgroundPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsRadioButtonBorderPressed}" />
+            </Style>
+            <Style Selector="^ /template/ Ellipse#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CommonControlsRadioButtonGlyphPressed}" />
+            </Style>
+        </Style>
+        <Style Selector="^.ToolBar">
+            <Setter Property="FocusAdorner" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsControlText}" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template" Value="{StaticResource ToolBarToggleButtonTemplate}" />
+        </Style>
+        <Style Selector="^.ToolBar:checked">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonChecked}" />
+            <Setter Property="Foreground" Value="{DynamicResource ToolBarButtonCheckedText}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover, ^.ToolBar:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonHover}" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover:checked, ^.ToolBar:focus:checked, ^.ToolBar:pressed">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonPressedBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarButtonPressed}" />
+        </Style>
+        <Style Selector="^.ToolBar:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Links -->
+    <ControlTheme x:Key="{x:Type HyperlinkButton}" TargetType="HyperlinkButton">
+        <Setter Property="Foreground" Value="{DynamicResource HyperlinkNormal}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="{TemplateBinding Background}"
+                                  Padding="{TemplateBinding Padding}"
+                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  RecognizesAccessKey="True" />
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource HyperlinkMouseOver}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource HyperlinkDisabled}" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+    </ControlTheme>
+
+</ResourceDictionary>

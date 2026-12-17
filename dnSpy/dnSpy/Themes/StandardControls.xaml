@@ -1,0 +1,36 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<!--
+    dnSpy's look of the standard controls: implicit control themes over the Simple theme, with dnSpy's variants of a
+    control as nested style classes (eg. Button.ToolBar). The app includes it after the base theme; another theme can
+    replace both as a whole. Colors are dnSpy's theme colors, always used as dynamic resources.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <MergeResourceInclude Source="avares://dnSpy/Themes/StandardControls/Common.xaml" />
+                <MergeResourceInclude Source="avares://dnSpy/Themes/StandardControls/Buttons.xaml" />
+                <MergeResourceInclude Source="avares://dnSpy/Themes/StandardControls/TextBox.xaml" />
+                <MergeResourceInclude Source="avares://dnSpy/Themes/StandardControls/ComboBox.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+</Styles>

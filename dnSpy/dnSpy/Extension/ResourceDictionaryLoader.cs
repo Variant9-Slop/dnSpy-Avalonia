@@ -23,23 +23,37 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 
 namespace dnSpy.Extension {
 	/// <summary>
-	/// Adds resource dictionaries to the app's resources. Data templates keyed by their data type are also added
+	/// Adds styles and resource dictionaries to the app. Data templates keyed by their data type are also added
 	/// to the app's data templates since data templates aren't looked up in resources.
 	/// </summary>
 	static class ResourceDictionaryLoader {
 		/// <summary>
-		/// Loads a compiled resource dictionary and adds it and its type-keyed data templates
+		/// Loads a compiled styles or resource dictionary file and adds it and its type-keyed data templates. A file
+		/// with a <see cref="Styles"/> root is added to the app's styles and its templates are read from
+		/// <see cref="Styles.Resources"/>; a file with a <see cref="ResourceDictionary"/> root is added to the app's
+		/// merged dictionaries.
 		/// </summary>
+		/// <param name="styles">The app's styles</param>
 		/// <param name="mergedDictionaries">Merged dictionaries of the app's resources</param>
 		/// <param name="dataTemplates">The app's data templates</param>
-		/// <param name="uri">URI of the resource dictionary, eg. avares://dnSpy/Themes/wpf.styles.templates.xaml</param>
-		public static void AddMergedDictionary(IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates, Uri uri) {
-			var resourceDictionary = (IResourceDictionary)AvaloniaXamlLoader.Load(uri);
-			mergedDictionaries.Add(resourceDictionary);
-			AddDataTemplates(dataTemplates, resourceDictionary);
+		/// <param name="uri">URI of the file, eg. avares://dnSpy/Themes/styles.templates.xaml</param>
+		public static void AddResourceFile(IList<IStyle> styles, IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates, Uri uri) {
+			switch (AvaloniaXamlLoader.Load(uri)) {
+			case Styles loadedStyles:
+				styles.Add(loadedStyles);
+				AddDataTemplates(dataTemplates, loadedStyles.Resources);
+				break;
+			case IResourceDictionary resourceDictionary:
+				mergedDictionaries.Add(resourceDictionary);
+				AddDataTemplates(dataTemplates, resourceDictionary);
+				break;
+			case var other:
+				throw new InvalidOperationException($"{uri} must have a Styles or ResourceDictionary root, not {other.GetType()}");
+			}
 		}
 
 		/// <summary>

@@ -1,0 +1,187 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- A text box's context menu -->
+    <MenuFlyout x:Key="TextBoxContextFlyout" Placement="Pointer">
+        <MenuItem Header="{DynamicResource StringTextFlyoutCutText}"
+                  Command="{Binding $parent[TextBox].Cut}"
+                  IsEnabled="{Binding $parent[TextBox].CanCut}"
+                  InputGesture="{x:Static TextBox.CutGesture}" />
+        <MenuItem Header="{DynamicResource StringTextFlyoutCopyText}"
+                  Command="{Binding $parent[TextBox].Copy}"
+                  IsEnabled="{Binding $parent[TextBox].CanCopy}"
+                  InputGesture="{x:Static TextBox.CopyGesture}" />
+        <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+                  Command="{Binding $parent[TextBox].Paste}"
+                  IsEnabled="{Binding $parent[TextBox].CanPaste}"
+                  InputGesture="{x:Static TextBox.PasteGesture}" />
+    </MenuFlyout>
+
+    <ControlTemplate x:Key="TextBoxTemplate" TargetType="TextBox">
+        <Border Name="border"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}">
+            <Grid Margin="{TemplateBinding Padding}"
+                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                  ColumnDefinitions="Auto,*,Auto">
+                <ContentPresenter Grid.Column="0" Content="{TemplateBinding InnerLeftContent}" />
+                <ScrollViewer Name="PART_ScrollViewer"
+                              Grid.Column="1"
+                              AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
+                              BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}"
+                              HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                              IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}"
+                              VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+                    <Panel>
+                        <TextBlock Name="placeholder"
+                                   Foreground="{TemplateBinding PlaceholderForeground}"
+                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                   Opacity="0.5"
+                                   Text="{TemplateBinding PlaceholderText}"
+                                   TextAlignment="{TemplateBinding TextAlignment}"
+                                   TextWrapping="{TemplateBinding TextWrapping}">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding ElementName="PART_TextPresenter" Path="PreeditText" Converter="{x:Static StringConverters.IsNullOrEmpty}" />
+                                    <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Text" Converter="{x:Static StringConverters.IsNullOrEmpty}" />
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                        <TextPresenter Name="PART_TextPresenter"
+                                       CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                       CaretBrush="{TemplateBinding CaretBrush}"
+                                       CaretIndex="{TemplateBinding CaretIndex}"
+                                       LineHeight="{TemplateBinding LineHeight}"
+                                       LetterSpacing="{TemplateBinding LetterSpacing}"
+                                       PasswordChar="{TemplateBinding PasswordChar}"
+                                       RevealPassword="{TemplateBinding RevealPassword}"
+                                       SelectionBrush="{TemplateBinding SelectionBrush}"
+                                       SelectionEnd="{TemplateBinding SelectionEnd}"
+                                       SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                       SelectionStart="{TemplateBinding SelectionStart}"
+                                       Text="{TemplateBinding Text, Mode=TwoWay}"
+                                       TextAlignment="{TemplateBinding TextAlignment}"
+                                       TextWrapping="{TemplateBinding TextWrapping}" />
+                    </Panel>
+                    <ScrollViewer.Styles>
+                        <Style Selector="ScrollContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Cursor" Value="IBeam" />
+                        </Style>
+                    </ScrollViewer.Styles>
+                </ScrollViewer>
+                <ContentPresenter Grid.Column="2" Content="{TemplateBinding InnerRightContent}" />
+            </Grid>
+        </Border>
+    </ControlTemplate>
+
+    <!--
+        Text boxes. An input error (data validation) shows as an error background and foreground, an error border and
+        the error as the tool tip.
+    -->
+    <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource CommonControlsTextBoxBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource CommonControlsTextBoxText}" />
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource CommonControlsTextBoxText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="CaretBrush" Value="{Binding $self.Foreground}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource CommonControlsTextBoxSelection}" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="ContextFlyout" Value="{StaticResource TextBoxContextFlyout}" />
+        <Setter Property="Template" Value="{StaticResource TextBoxTemplate}" />
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsTextBoxBackgroundDisabled}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsTextBoxTextDisabled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorderDisabled}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxMouseOverBorder}" />
+        </Style>
+        <Style Selector="^:focus">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsTextBoxBackgroundFocused}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsTextBoxTextFocused}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorderFocused}" />
+        </Style>
+        <Style Selector="^:error">
+            <Setter Property="Background" Value="{DynamicResource CommonControlsTextBoxErrorBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsTextBoxErrorForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorderError}" />
+            <Setter Property="ToolTip.Tip">
+                <Template>
+                    <ItemsControl ItemsSource="{Binding $parent[TextBox].(DataValidationErrors.Errors)}" />
+                </Template>
+            </Setter>
+            <Style Selector="^ /template/ Border#border">
+                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorderError}" />
+            </Style>
+        </Style>
+
+        <!-- A text box in a toolbar. Its styles come after the base styles so they replace the base look. -->
+        <Style Selector="^.ToolBar">
+            <Setter Property="Foreground" Value="{DynamicResource CommonControlsTextBoxText}" />
+            <Setter Property="Background" Value="{DynamicResource CommonControlsTextBoxBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="18" />
+        </Style>
+        <Style Selector="^.ToolBar:pointerover /template/ Border#border, ^.ToolBar:focus-within /template/ Border#border">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+        </Style>
+        <Style Selector="^.ToolBar:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+            <Style Selector="^ /template/ Border#border">
+                <Setter Property="Background" Value="{DynamicResource ToolBarDisabledFill}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ToolBarDisabledBorder}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- The text box of an editable combo box -->
+    <ControlTheme x:Key="ComboBoxEditableTextBox" TargetType="TextBox">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource CommonControlsComboBoxTextInputSelection}" />
+        <Setter Property="CaretBrush" Value="{Binding $self.Foreground}" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="ContextFlyout" Value="{StaticResource TextBoxContextFlyout}" />
+        <Setter Property="Template" Value="{StaticResource TextBoxTemplate}" />
+    </ControlTheme>
+
+</ResourceDictionary>

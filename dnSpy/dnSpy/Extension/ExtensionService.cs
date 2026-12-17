@@ -25,6 +25,7 @@ using System.Linq;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Styling;
 using dnSpy.Contracts.Extension;
 
 namespace dnSpy.Extension {
@@ -60,15 +61,15 @@ namespace dnSpy.Extension {
 			this.extensions = extensions.OrderBy(a => a.Metadata.Order).ToArray();
 		}
 
-		public void LoadExtensions(IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates) {
+		public void LoadExtensions(IList<IStyle> styles, IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates) {
 			LoadAutoLoaded(AutoLoadedLoadType.BeforeExtensions);
 			// It's not an extension but it needs to show stuff in the options dialog box
-			AddMergedDictionary(mergedDictionaries, dataTemplates, typeof(Roslyn.Text.Classification.RoslynClassifier).Assembly.GetName(), "Themes/wpf.styles.templates.xaml");
+			AddResourceFile(styles, mergedDictionaries, dataTemplates, typeof(Roslyn.Text.Classification.RoslynClassifier).Assembly.GetName(), "Themes/wpf.styles.templates.xaml");
 			foreach (var m in extensions) {
 				var extension = m.Value;
 				foreach (var rsrc in extension.MergedResourceDictionaries) {
 					var asm = extension.GetType().Assembly.GetName();
-					AddMergedDictionary(mergedDictionaries, dataTemplates, asm, rsrc);
+					AddResourceFile(styles, mergedDictionaries, dataTemplates, asm, rsrc);
 				}
 			}
 			LoadAutoLoaded(AutoLoadedLoadType.AfterExtensions);
@@ -76,9 +77,9 @@ namespace dnSpy.Extension {
 			LoadAutoLoaded(AutoLoadedLoadType.AfterExtensionsLoaded);
 		}
 
-		void AddMergedDictionary(IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates, AssemblyName asm, string rsrc) {
+		void AddResourceFile(IList<IStyle> styles, IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates, AssemblyName asm, string rsrc) {
 			var uri = new Uri("avares://" + asm.Name + "/" + rsrc, UriKind.Absolute);
-			ResourceDictionaryLoader.AddMergedDictionary(mergedDictionaries, dataTemplates, uri);
+			ResourceDictionaryLoader.AddResourceFile(styles, mergedDictionaries, dataTemplates, uri);
 		}
 
 		void LoadAutoLoaded(AutoLoadedLoadType loadType) {
