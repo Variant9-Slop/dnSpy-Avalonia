@@ -21,9 +21,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.WPF;
@@ -64,11 +65,11 @@ namespace dnSpy.Text.Editor {
 		}
 	}
 
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Analyzable)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
-	sealed class TextMarkerServiceWpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class TextMarkerServiceWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly IViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 		readonly IEditorFormatMapService editorFormatMapService;
 
@@ -78,7 +79,7 @@ namespace dnSpy.Text.Editor {
 			this.editorFormatMapService = editorFormatMapService;
 		}
 
-		public void TextViewCreated(IWpfTextView textView) =>
+		public void TextViewCreated(IAvaloniaTextView textView) =>
 			new TextMarkerService(textView, viewTagAggregatorFactoryService.CreateTagAggregator<ITextMarkerTag>(textView), editorFormatMapService.GetEditorFormatMap(textView));
 	}
 
@@ -99,7 +100,7 @@ namespace dnSpy.Text.Editor {
 		static AdornmentLayerDefinition? textMarkerAdornmentLayerDefinition;
 #pragma warning restore CS0169
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly ITagAggregator<ITextMarkerTag> tagAggregator;
 		readonly IEditorFormatMap editorFormatMap;
 		readonly IAdornmentLayer textMarkerAdornmentLayer;
@@ -108,14 +109,14 @@ namespace dnSpy.Text.Editor {
 		bool useReducedOpacityForHighContrast;
 		bool isInContrastMode;
 
-		public TextMarkerService(IWpfTextView wpfTextView, ITagAggregator<ITextMarkerTag> tagAggregator, IEditorFormatMap editorFormatMap) {
+		public TextMarkerService(IAvaloniaTextView wpfTextView, ITagAggregator<ITextMarkerTag> tagAggregator, IEditorFormatMap editorFormatMap) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.tagAggregator = tagAggregator ?? throw new ArgumentNullException(nameof(tagAggregator));
 			this.editorFormatMap = editorFormatMap ?? throw new ArgumentNullException(nameof(editorFormatMap));
 			textMarkerAdornmentLayer = wpfTextView.GetAdornmentLayer(PredefinedAdornmentLayers.TextMarker);
 			negativeTextMarkerAdornmentLayer = wpfTextView.GetAdornmentLayer(PredefinedDsAdornmentLayers.NegativeTextMarkerLayer);
 			markerElements = new List<MarkerElement>();
-			useReducedOpacityForHighContrast = wpfTextView.Options.GetOptionValue(DefaultWpfViewOptions.UseReducedOpacityForHighContrastOptionId);
+			useReducedOpacityForHighContrast = wpfTextView.Options.GetOptionValue(DefaultAvaloniaViewOptions.UseReducedOpacityForHighContrastOptionId);
 			isInContrastMode = wpfTextView.Options.IsInContrastMode();
 			onRemovedDelegate = OnRemoved;
 			wpfTextView.Closed += WpfTextView_Closed;
@@ -126,9 +127,9 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void Options_OptionChanged(object? sender, EditorOptionChangedEventArgs e) {
-			if (e.OptionId == DefaultWpfViewOptions.UseReducedOpacityForHighContrastOptionName) {
+			if (e.OptionId == DefaultAvaloniaViewOptions.UseReducedOpacityForHighContrastOptionName) {
 				bool old = ShouldUseHighContrastOpacity;
-				useReducedOpacityForHighContrast = wpfTextView.Options.GetOptionValue(DefaultWpfViewOptions.UseReducedOpacityForHighContrastOptionId);
+				useReducedOpacityForHighContrast = wpfTextView.Options.GetOptionValue(DefaultAvaloniaViewOptions.UseReducedOpacityForHighContrastOptionId);
 				if (old != ShouldUseHighContrastOpacity)
 					RefreshExistingMarkers();
 			}
@@ -140,10 +141,10 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		sealed class MarkerElement : UIElement {
+		sealed class MarkerElement : Control {
 			readonly Geometry geometry;
 
-			public Brush? BackgroundBrush {
+			public IBrush? BackgroundBrush {
 				get => backgroundBrush;
 				set {
 					if (value is null)
@@ -154,9 +155,9 @@ namespace dnSpy.Text.Editor {
 					}
 				}
 			}
-			Brush? backgroundBrush;
+			IBrush? backgroundBrush;
 
-			public Pen? Pen {
+			public IPen? Pen {
 				get => pen;
 				set {
 					if (pen != value) {
@@ -165,11 +166,11 @@ namespace dnSpy.Text.Editor {
 					}
 				}
 			}
-			Pen? pen;
+			IPen? pen;
 
 			public SnapshotSpan Span { get; private set; }
 			public string Type { get; }
-			public int ZIndex { get; }
+			public new int ZIndex { get; }
 
 			public MarkerElement(SnapshotSpan span, string type, int zIndex, Geometry geometry) {
 				if (span.Snapshot is null)
@@ -178,14 +179,14 @@ namespace dnSpy.Text.Editor {
 				Type = type ?? throw new ArgumentNullException(nameof(type));
 				ZIndex = zIndex;
 				this.geometry = geometry ?? throw new ArgumentNullException(nameof(geometry));
-				Panel.SetZIndex(this, zIndex);
+				base.ZIndex = zIndex;
 			}
 
 			public void AdvanceSnapshot(ITextSnapshot snapshot) =>
 				Span = Span.TranslateTo(snapshot, SpanTrackingMode.EdgeExclusive);
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
 				drawingContext.DrawGeometry(BackgroundBrush, Pen, geometry);
 			}
 		}
@@ -229,7 +230,7 @@ namespace dnSpy.Text.Editor {
 		void TagAggregator_BatchedTagsChanged(object? sender, BatchedTagsChangedEventArgs e) {
 			if (wpfTextView.IsClosed)
 				return;
-			wpfTextView.VisualElement.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			List<SnapshotSpan>? intersectionSpans = null;
 			foreach (var mappingSpan in e.Spans) {
 				foreach (var span in mappingSpan.GetSpans(wpfTextView.TextSnapshot)) {
@@ -276,7 +277,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		readonly AdornmentRemovedCallback onRemovedDelegate;
-		void OnRemoved(object tag, UIElement element) => markerElements.Remove((MarkerElement)element);
+		void OnRemoved(object tag, Control element) => markerElements.Remove((MarkerElement)element);
 
 		void UpdateRange(NormalizedSnapshotSpanCollection spans) {
 			if (spans.Count == 1 && spans[0].Start.Position == 0 && spans[0].Length == spans[0].Snapshot.Length)
@@ -295,60 +296,35 @@ namespace dnSpy.Text.Editor {
 
 		bool ShouldUseHighContrastOpacity => useReducedOpacityForHighContrast && isInContrastMode;
 
-		Brush GetBackgroundBrush(ResourceDictionary props) {
+		IBrush GetBackgroundBrush(ResourceDictionary props) {
 			const double BG_BRUSH_OPACITY = 0.8;
 			const double BG_BRUSH_HIGHCONTRAST_OPACITY = 0.5;
-			Brush newBrush;
-			if (props[EditorFormatDefinition.BackgroundColorId] is Color color) {
-				newBrush = new SolidColorBrush(color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[EditorFormatDefinition.BackgroundBrushId] is SolidColorBrush scBrush) {
-				newBrush = new SolidColorBrush(scBrush.Color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[MarkerFormatDefinition.FillId] is Brush fillBrush) {
-				newBrush = fillBrush;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
-			else {
-				newBrush = new SolidColorBrush(Colors.DarkGray);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
+			IBrush newBrush;
+			if (props[EditorFormatDefinition.BackgroundColorId] is Color color)
+				newBrush = new ImmutableSolidColorBrush(color, BG_BRUSH_OPACITY);
+			else if (props[EditorFormatDefinition.BackgroundBrushId] is ISolidColorBrush scBrush)
+				newBrush = new ImmutableSolidColorBrush(scBrush.Color, BG_BRUSH_OPACITY);
+			else if (props[MarkerFormatDefinition.FillId] is IBrush fillBrush)
+				newBrush = fillBrush.ToImmutable();
+			else
+				newBrush = new ImmutableSolidColorBrush(Colors.DarkGray, BG_BRUSH_OPACITY);
 
-			if (ShouldUseHighContrastOpacity) {
-				newBrush = newBrush.Clone();
-				newBrush.Opacity = BG_BRUSH_HIGHCONTRAST_OPACITY;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
+			// Only solid colour brushes can get another opacity
+			if (ShouldUseHighContrastOpacity && newBrush is ISolidColorBrush solidBrush)
+				newBrush = new ImmutableSolidColorBrush(solidBrush.Color, BG_BRUSH_HIGHCONTRAST_OPACITY);
 
 			return newBrush;
 		}
 
-		Pen? GetPen(ResourceDictionary props) {
+		IPen? GetPen(ResourceDictionary props) {
 			const double PEN_THICKNESS = 0.5;
-			Pen? newPen;
-			if (props[EditorFormatDefinition.ForegroundColorId] is Color color) {
-				var brush = new SolidColorBrush(color);
-				brush.Freeze();
-				newPen = new Pen(brush, PEN_THICKNESS);
-				newPen.Freeze();
-			}
-			else if (props[EditorFormatDefinition.ForegroundBrushId] is SolidColorBrush scBrush) {
-				if (scBrush.CanFreeze)
-					scBrush.Freeze();
-				newPen = new Pen(scBrush, PEN_THICKNESS);
-				newPen.Freeze();
-			}
-			else if ((newPen = props[MarkerFormatDefinition.BorderId] as Pen) is not null) {
-				if (newPen.CanFreeze)
-					newPen.Freeze();
-			}
+			IPen? newPen;
+			if (props[EditorFormatDefinition.ForegroundColorId] is Color color)
+				newPen = new ImmutablePen(new ImmutableSolidColorBrush(color), PEN_THICKNESS);
+			else if (props[EditorFormatDefinition.ForegroundBrushId] is ISolidColorBrush scBrush)
+				newPen = new ImmutablePen(scBrush.ToImmutable(), PEN_THICKNESS);
+			else if ((newPen = props[MarkerFormatDefinition.BorderId] as IPen) is Pen pen)
+				newPen = pen.ToImmutable();
 
 			return newPen;
 		}

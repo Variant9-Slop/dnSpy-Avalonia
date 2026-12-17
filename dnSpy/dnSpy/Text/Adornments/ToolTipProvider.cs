@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Adornments;
@@ -29,7 +30,7 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Adornments {
 	sealed class ToolTipProvider : IToolTipProvider {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly ISpaceReservationManager spaceReservationManager;
 		ISpaceReservationAgent? toolTipAgent;
 
@@ -39,7 +40,7 @@ namespace dnSpy.Text.Adornments {
 		static readonly SpaceReservationManagerDefinition? toolTipSpaceReservationManagerDefinition;
 #pragma warning restore CS0169
 
-		public ToolTipProvider(IWpfTextView wpfTextView) {
+		public ToolTipProvider(IAvaloniaTextView wpfTextView) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			spaceReservationManager = wpfTextView.GetSpaceReservationManager(PredefinedSpaceReservationManagerNames.ToolTip);
 		}
@@ -83,15 +84,15 @@ namespace dnSpy.Text.Adornments {
 			}
 		}
 
-		UIElement? GetUIElement(object toolTipContent) {
-			if (toolTipContent is UIElement elem)
+		Control? GetUIElement(object toolTipContent) {
+			if (toolTipContent is Control elem)
 				return elem;
 			if (toolTipContent is string s)
 				return CreateUIElement(s);
 			return null;
 		}
 
-		UIElement CreateUIElement(string s) {
+		Control CreateUIElement(string s) {
 			var border = new Border {
 				Child = new TextBlock {
 					Text = s,
@@ -99,9 +100,9 @@ namespace dnSpy.Text.Adornments {
 				},
 				BorderThickness = new Thickness(1),
 			};
-			border.SetResourceReference(Control.BackgroundProperty, "ToolTipBackground");
-			border.SetResourceReference(Control.ForegroundProperty, "ToolTipForeground");
-			border.SetResourceReference(Border.BorderBrushProperty, "ToolTipBorderBrush");
+			border.Bind(Border.BackgroundProperty, border.GetResourceObservable("ToolTipBackground"));
+			border.Bind(TextElement.ForegroundProperty, border.GetResourceObservable("ToolTipForeground"));
+			border.Bind(Border.BorderBrushProperty, border.GetResourceObservable("ToolTipBorderBrush"));
 			return border;
 		}
 	}

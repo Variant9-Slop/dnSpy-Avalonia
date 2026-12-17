@@ -28,14 +28,14 @@ using Microsoft.VisualStudio.Text.Formatting;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.LeftSelection)]
 	[Name(PredefinedMarginNames.LineNumber)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Document)]
 	[TextViewRole(PredefinedDsTextViewRoles.CanHaveLineNumberMargin)]
 	[Order(Before = PredefinedMarginNames.Spacer)]
-	sealed class LineNumberMarginProvider : IWpfTextViewMarginProvider {
+	sealed class LineNumberMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IClassificationFormatMapService classificationFormatMapService;
 		readonly IThemeClassificationTypeService themeClassificationTypeService;
 		readonly ITextFormatterProvider textFormatterProvider;
@@ -47,7 +47,7 @@ namespace dnSpy.Text.Editor {
 			this.textFormatterProvider = textFormatterProvider;
 		}
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) {
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) {
 			if (wpfTextViewHost.TextView.Roles.Contains(PredefinedDsTextViewRoles.CustomLineNumberMargin))
 				return null;
 			return new LineNumberMargin(wpfTextViewHost, classificationFormatMapService, themeClassificationTypeService, textFormatterProvider);
@@ -58,7 +58,7 @@ namespace dnSpy.Text.Editor {
 		readonly IClassificationType lineNumberClassificationType;
 		TextFormattingRunProperties? lineNumberTextFormattingRunProperties;
 
-		public LineNumberMargin(IWpfTextViewHost wpfTextViewHost, IClassificationFormatMapService classificationFormatMapService, IThemeClassificationTypeService themeClassificationTypeService, ITextFormatterProvider textFormatterProvider)
+		public LineNumberMargin(IAvaloniaTextViewHost wpfTextViewHost, IClassificationFormatMapService classificationFormatMapService, IThemeClassificationTypeService themeClassificationTypeService, ITextFormatterProvider textFormatterProvider)
 			: base(PredefinedMarginNames.LineNumber, wpfTextViewHost, classificationFormatMapService, textFormatterProvider) => lineNumberClassificationType = themeClassificationTypeService.GetClassificationType(TextColor.LineNumber);
 
 		protected override int? GetLineNumber(ITextViewLine viewLine, ref LineNumberState? state) {

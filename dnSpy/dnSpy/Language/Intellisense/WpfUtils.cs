@@ -18,18 +18,20 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 
 namespace dnSpy.Language.Intellisense {
+	// The list boxes scroll by pixel; item counts and positions are converted with the height of a realized item
 	static class WpfUtils {
 		public static void ScrollSelectedItemIntoView(ListBox lb, bool center) {
 			var item = lb.SelectedItem;
 			if (item is null)
 				return;
 			lb.ScrollIntoView(item);
-			var lbItem = lb.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
+			var lbItem = lb.ContainerFromItem(item) as ListBoxItem;
 			if (lbItem is null)
 				return;
 			lbItem.Focus();
@@ -37,17 +39,15 @@ namespace dnSpy.Language.Intellisense {
 			if (!center)
 				return;
 			var scrollViewer = TryGetScrollViewer(lb);
-			if (scrollViewer is not null) {
+			if (scrollViewer is not null && GetItemHeight(lb) is double itemHeight) {
 				int index = lb.Items.IndexOf(item);
-				int itemsPerPage = (int)Math.Max(1, Math.Floor(scrollViewer.ViewportHeight));
-				scrollViewer.ScrollToVerticalOffset(Math.Max(0, index - itemsPerPage / 2));
+				int itemsPerPage = (int)Math.Max(1, Math.Floor(scrollViewer.Viewport.Height / itemHeight));
+				scrollViewer.Offset = scrollViewer.Offset.WithY(Math.Max(0, index - itemsPerPage / 2) * itemHeight);
 			}
 		}
 
-		static T? FindVisualChild<T>(DependencyObject obj) where T : DependencyObject {
-			int childrenCount = VisualTreeHelper.GetChildrenCount(obj);
-			for (int i = 0; i < childrenCount; i++) {
-				var child = VisualTreeHelper.GetChild(obj, i);
+		static T? FindVisualChild<T>(Visual obj) where T : Visual {
+			foreach (var child in obj.GetVisualChildren()) {
 				if (child is T res)
 					return res;
 
@@ -61,32 +61,31 @@ namespace dnSpy.Language.Intellisense {
 
 		public static ScrollViewer? TryGetScrollViewer(ListBox lb)=> FindVisualChild<ScrollViewer>(lb);
 
+		static double? GetItemHeight(ListBox lb) {
+			var height = lb.GetRealizedContainers().FirstOrDefault()?.Bounds.Height ?? 0;
+			return height > 0 ? height : null;
+		}
+
 		public static int GetItemsPerPage(ListBox lb, int defaultValue) {
 			var scrollViewer = TryGetScrollViewer(lb);
-			if (scrollViewer is null)
+			if (scrollViewer is null || GetItemHeight(lb) is not double itemHeight)
 				return defaultValue;
-			return (int)Math.Max(1, Math.Floor(scrollViewer.ViewportHeight));
+			return (int)Math.Max(1, Math.Floor(scrollViewer.Viewport.Height / itemHeight));
 		}
 
 		public static void Scroll(ListBox lb, int lines) {
 			var scrollViewer = TryGetScrollViewer(lb);
-			if (scrollViewer is null)
+			if (scrollViewer is null || GetItemHeight(lb) is not double itemHeight)
 				return;
-			if (lines > 0) {
-				while (lines-- > 0)
-					scrollViewer.LineUp();
-			}
-			else {
-				while (lines++ < 0)
-					scrollViewer.LineDown();
-			}
+			// Positive values scroll up
+			scrollViewer.Offset = scrollViewer.Offset.WithY(Math.Max(0, scrollViewer.Offset.Y - lines * itemHeight));
 		}
 
 		public static void ScrollToTop(ListBox lb) {
 			var scrollViewer = TryGetScrollViewer(lb);
 			if (scrollViewer is null)
 				return;
-			scrollViewer.ScrollToTop();
+			scrollViewer.ScrollToHome();
 			if (lb.Items.Count != 0)
 				lb.SelectedItem = lb.Items[0];
 		}
@@ -95,7 +94,7 @@ namespace dnSpy.Language.Intellisense {
 			var scrollViewer = TryGetScrollViewer(lb);
 			if (scrollViewer is null)
 				return;
-			scrollViewer.ScrollToBottom();
+			scrollViewer.ScrollToEnd();
 			if (lb.Items.Count != 0)
 				lb.SelectedItem = lb.Items[lb.Items.Count - 1];
 		}

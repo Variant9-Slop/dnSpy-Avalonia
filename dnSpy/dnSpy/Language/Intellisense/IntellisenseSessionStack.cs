@@ -22,8 +22,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Microsoft.VisualStudio.Language.Intellisense;
 using Microsoft.VisualStudio.Text.Adornments;
 using Microsoft.VisualStudio.Text.Editor;
@@ -33,7 +33,7 @@ namespace dnSpy.Language.Intellisense {
 		public ReadOnlyObservableCollection<IIntellisenseSession> Sessions { get; }
 		public IIntellisenseSession? TopSession => sessions.Count == 0 ? null : sessions[0];
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly ObservableCollection<IIntellisenseSession> sessions;
 		readonly CommandTargetFilter commandTargetFilter;
 		readonly List<SessionState> sessionStates;
@@ -54,12 +54,12 @@ namespace dnSpy.Language.Intellisense {
 			}
 		}
 
-		public IntellisenseSessionStack(IWpfTextView wpfTextView) {
+		public IntellisenseSessionStack(IAvaloniaTextView wpfTextView) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			sessions = new ObservableCollection<IIntellisenseSession>();
 			commandTargetFilter = new CommandTargetFilter(this);
 			sessionStates = new List<SessionState>();
-			clearOpacityTimer = new DispatcherTimer(DispatcherPriority.Background, wpfTextView.VisualElement.Dispatcher);
+			clearOpacityTimer = new DispatcherTimer(DispatcherPriority.Background);
 			clearOpacityTimer.Interval = TimeSpan.FromMilliseconds(clearOpacityIntervalMilliSecs);
 			clearOpacityTimer.Tick += ClearOpacityTimer_Tick;
 			Sessions = new ReadOnlyObservableCollection<IIntellisenseSession>(sessions);
@@ -87,9 +87,10 @@ namespace dnSpy.Language.Intellisense {
 		void VisualElement_KeyDown(object? sender, KeyEventArgs e) {
 			if (wpfTextView.IsClosed)
 				return;
-			var key = e.Key == Key.System ? e.SystemKey : e.Key;
+			var key = e.Key;
 			bool isCtrl = key == Key.LeftCtrl || key == Key.RightCtrl;
-			if (isCtrl && e.KeyboardDevice.Modifiers == ModifierKeys.Control) {
+			// Some platforms (X11) report the modifiers as they were before the event, without the Ctrl key that was pressed
+			if (isCtrl && (e.KeyModifiers & ~KeyModifiers.Control) == KeyModifiers.None) {
 				if (!clearOpacityTimer.IsEnabled)
 					clearOpacityTimer.Start();
 			}

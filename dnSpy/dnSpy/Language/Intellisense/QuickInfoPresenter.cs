@@ -18,9 +18,13 @@
 */
 
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using dnSpy.Text.Editor;
 using Microsoft.VisualStudio.Language.Intellisense;
 using Microsoft.VisualStudio.Text.Editor;
@@ -29,20 +33,24 @@ using Microsoft.VisualStudio.Text.Formatting;
 namespace dnSpy.Language.Intellisense {
 	sealed class QuickInfoPresenter : QuickInfoPresenterBase, ICustomIntellisensePresenter {
 		readonly Popup popup;
-		readonly IWpfTextView? wpfTextView;
+		// Scales the control like the text view
+		readonly LayoutTransformControl popupChild;
+		readonly IAvaloniaTextView? wpfTextView;
 
 		public QuickInfoPresenter(IQuickInfoSession session)
 			: base(session) {
-			wpfTextView = session.TextView as IWpfTextView;
+			wpfTextView = session.TextView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
+			popupChild = new LayoutTransformControl();
 			popup = new Popup {
 				PlacementTarget = wpfTextView?.VisualElement,
-				Placement = PlacementMode.Relative,
-				Visibility = Visibility.Collapsed,
+				// Offsets are relative to the top left corner of the text view
+				Placement = PlacementMode.AnchorAndGravity,
+				PlacementAnchor = PopupAnchor.TopLeft,
+				PlacementGravity = PopupGravity.BottomRight,
+				IsVisible = false,
 				IsOpen = false,
-				AllowsTransparency = true,
 				UseLayoutRounding = true,
-				SnapsToDevicePixels = true,
 			};
 		}
 
@@ -72,56 +80,59 @@ namespace dnSpy.Language.Intellisense {
 			if (line is null || line.VisibilityState == VisibilityState.Unattached)
 				return false;
 
+			// Popup offsets are in window units, so the view's zoom is applied to them
 			var bounds = line.GetExtendedCharacterBounds(point.Value);
-			popup.HorizontalOffset = bounds.Left - wpfTextView.ViewportLeft;
-			popup.VerticalOffset = bounds.TextBottom - session.TextView.ViewportTop;
+			var zoom = wpfTextView.ZoomLevel / 100;
+			popup.HorizontalOffset = (bounds.Left - wpfTextView.ViewportLeft) * zoom;
+			popup.VerticalOffset = (bounds.TextBottom - session.TextView.ViewportTop) * zoom;
 
-			PopupHelper.SetScaleTransform(wpfTextView, popup);
-			popup.Child = control;
-			popup.Visibility = Visibility.Visible;
+			PopupHelper.SetScaleTransform(wpfTextView, popupChild);
+			// Avalonia styles the popup's content only when the popup is in the logical tree
+			((ISetLogicalParent)popup).SetParent(wpfTextView.VisualElement);
+			popupChild.Child = control;
+			popup.Child = popupChild;
+			popup.IsVisible = true;
 			popup.IsOpen = true;
 
-			wpfTextView.VisualElement.MouseLeave += VisualElement_MouseLeave;
-			wpfTextView.VisualElement.MouseMove += VisualElement_MouseMove;
-			popup.AddHandler(UIElement.MouseLeaveEvent, new MouseEventHandler(Popup_MouseLeave), handledEventsToo: true);
+			wpfTextView.VisualElement.PointerExited += VisualElement_MouseLeave;
+			wpfTextView.VisualElement.PointerMoved += VisualElement_MouseMove;
+			popupChild.AddHandler(InputElement.PointerExitedEvent, Popup_MouseLeave, RoutingStrategies.Direct, handledEventsToo: true);
 			wpfTextView.Caret.PositionChanged += Caret_PositionChanged;
 			wpfTextView.LayoutChanged += TextView_LayoutChanged;
 			return true;
 		}
 
-		void Popup_MouseLeave(object? sender, MouseEventArgs e) => DismissIfNeeded(e);
-		void VisualElement_MouseLeave(object? sender, MouseEventArgs e) => DismissIfNeeded(e);
+		void Popup_MouseLeave(object? sender, PointerEventArgs e) => DismissIfNeeded(e);
+		void VisualElement_MouseLeave(object? sender, PointerEventArgs e) => DismissIfNeeded(e);
 		void TextView_LayoutChanged(object? sender, TextViewLayoutChangedEventArgs e) => session.Dismiss();
 		void Caret_PositionChanged(object? sender, CaretPositionChangedEventArgs e) => session.Dismiss();
-		void VisualElement_MouseMove(object? sender, MouseEventArgs e) => DismissIfNeeded(e);
+		void VisualElement_MouseMove(object? sender, PointerEventArgs e) => DismissIfNeeded(e);
 
-		void DismissIfNeeded(MouseEventArgs e) {
+		void DismissIfNeeded(PointerEventArgs e) {
 			if (session.IsDismissed)
 				return;
 			if (ShouldDismiss(e))
 				session.Dismiss();
 		}
 
-		bool ShouldDismiss(MouseEventArgs e) {
+		bool ShouldDismiss(PointerEventArgs e) {
 			Debug2.Assert(wpfTextView is not null);
-			var mousePos = GetMousePoint(e.MouseDevice);
+			var mousePos = GetMousePoint(e);
 			if (mousePos is null)
 				return true;
-			if (IsMouseWithinSpan(mousePos.Value) && wpfTextView.VisualElement.IsMouseOver)
+			if (IsMouseWithinSpan(mousePos.Value) && wpfTextView.VisualElement.IsPointerOver)
 				return false;
-			if (popup.IsMouseOver)
+			if (popupChild.IsPointerOver)
 				return false;
 			// Not over popup or applicable-to-span
 			return true;
 		}
 
-		Point? GetMousePoint(MouseDevice device) {
+		Point? GetMousePoint(PointerEventArgs e) {
 			if (wpfTextView is null)
 				return null;
-			var mousePos = device.GetPosition(wpfTextView.VisualElement);
-			mousePos.X += wpfTextView.ViewportLeft;
-			mousePos.Y += wpfTextView.ViewportTop;
-			return mousePos;
+			var mousePos = e.GetPosition(wpfTextView.VisualElement);
+			return new Point(mousePos.X + wpfTextView.ViewportLeft, mousePos.Y + wpfTextView.ViewportTop);
 		}
 
 		bool IsMouseWithinSpan(Point mousePos) {
@@ -141,16 +152,18 @@ namespace dnSpy.Language.Intellisense {
 
 		void ClosePopup() {
 			popup.IsOpen = false;
-			popup.Visibility = Visibility.Collapsed;
+			popup.IsVisible = false;
 			popup.Child = null;
+			popupChild.Child = null;
+			((ISetLogicalParent)popup).SetParent(null);
 		}
 
 		protected override void OnSessionDismissed() {
 			ClosePopup();
 			if (wpfTextView is not null) {
-				wpfTextView.VisualElement.MouseLeave -= VisualElement_MouseLeave;
-				wpfTextView.VisualElement.MouseMove -= VisualElement_MouseMove;
-				popup.RemoveHandler(UIElement.MouseLeaveEvent, new MouseEventHandler(Popup_MouseLeave));
+				wpfTextView.VisualElement.PointerExited -= VisualElement_MouseLeave;
+				wpfTextView.VisualElement.PointerMoved -= VisualElement_MouseMove;
+				popupChild.RemoveHandler(InputElement.PointerExitedEvent, Popup_MouseLeave);
 				wpfTextView.Caret.PositionChanged -= Caret_PositionChanged;
 				wpfTextView.LayoutChanged -= TextView_LayoutChanged;
 			}

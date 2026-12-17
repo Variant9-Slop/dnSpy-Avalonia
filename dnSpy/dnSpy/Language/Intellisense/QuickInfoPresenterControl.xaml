@@ -18,13 +18,11 @@
 -->
 <UserControl x:Class="dnSpy.Language.Intellisense.QuickInfoPresenterControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:dnSpy.Language.Intellisense"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy">
+             xmlns:local="using:dnSpy.Language.Intellisense"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             x:DataType="local:QuickInfoPresenterBase">
     <!-- The scrollbars are disabled because it's not focusable and we want the content
          to wrap if it doesn't fit. -->
     <ListBox ItemsSource="{Binding QuickInfoContent}"
@@ -32,45 +30,36 @@
              Background="{DynamicResource QuickInfoBackground}"
              Foreground="{DynamicResource QuickInfoForeground}"
              BorderBrush="{DynamicResource QuickInfoBorder}"
-             mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
-             img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}"
-             SnapsToDevicePixels="True"
+             img:DsImage.BackgroundBrush="{Binding $self.Background}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              ScrollViewer.VerticalScrollBarVisibility="Disabled"
-             Padding="6 1 8 0"
-             HorizontalContentAlignment="Left">
-        <ListBox.Resources>
-            <Style TargetType="{x:Type ListBoxItem}">
-                <Setter Property="SnapsToDevicePixels" Value="True" />
+             Padding="6 1 8 0">
+        <ListBox.ItemContainerTheme>
+            <!-- Prevent the quick info control from getting focus. Ctrl+K, Ctrl+I then click on it and
+                 the ListBoxItem gets focus. We don't want that. -->
+            <ControlTheme TargetType="ListBoxItem">
                 <Setter Property="Padding" Value="4" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                <Setter Property="OverridesDefaultStyle" Value="True" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                            <Border x:Name="Bd"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Background="{TemplateBinding Background}"
-                                    Padding="{TemplateBinding Padding}"
-                                    SnapsToDevicePixels="True">
-                                <ContentPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" Focusable="False" Margin="0 3" />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-        </ListBox.Resources>
-        <ListBox.ItemContainerStyle>
-            <Style TargetType="{x:Type ListBoxItem}"
-                   BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                <!-- Prevent the quick info control from getting focus. Ctrl+K, Ctrl+I then click on it and
-                     the ListBoxItem gets focus. We don't want that. -->
+                <Setter Property="FocusAdorner" Value="{x:Null}" />
                 <Setter Property="Focusable" Value="False" />
-            </Style>
-        </ListBox.ItemContainerStyle>
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Name="Bd"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Focusable="False"
+                                              Margin="0 3" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
+        </ListBox.ItemContainerTheme>
     </ListBox>
 </UserControl>

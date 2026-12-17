@@ -25,18 +25,18 @@ using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[ContentType(ContentTypes.Text)]
-	sealed class UriWpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class UriWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		static readonly object textViewKey = new object();
 
-		public void TextViewCreated(IWpfTextView textView) => textView.TextBuffer.Properties.AddProperty(textViewKey, textView);
+		public void TextViewCreated(IAvaloniaTextView textView) => textView.TextBuffer.Properties.AddProperty(textViewKey, textView);
 
-		public static IWpfTextView? TryGetTextView(ITextBuffer textBuffer) {
+		public static IAvaloniaTextView? TryGetTextView(ITextBuffer textBuffer) {
 			if (textBuffer is null)
 				throw new ArgumentNullException(nameof(textBuffer));
-			if (textBuffer.Properties.TryGetProperty(textViewKey, out IWpfTextView wpfTextView))
+			if (textBuffer.Properties.TryGetProperty(textViewKey, out IAvaloniaTextView wpfTextView))
 				return wpfTextView;
 			return null;
 		}

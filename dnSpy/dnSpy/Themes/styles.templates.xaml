@@ -204,6 +204,13 @@
         <Setter Property="Content" Value="..." />
         <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
+    <!-- Glyph margin tool tips (GlyphTextMarkerToolTip without a style) -->
+    <Style Selector="ToolTip.GlyphTextMarkerToolTip">
+        <Setter Property="BorderBrush" Value="{DynamicResource ScreenTipBorder}" />
+        <Setter Property="Background" Value="{DynamicResource ScreenTipBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource ScreenTipText}" />
+        <Setter Property="Padding" Value="1,1,1,1" />
+    </Style>
     <Style Selector="Button.TextEditorButton">
         <Setter Property="Padding" Value="10,1,10,1" />
         <Setter Property="MinWidth" Value="75" />

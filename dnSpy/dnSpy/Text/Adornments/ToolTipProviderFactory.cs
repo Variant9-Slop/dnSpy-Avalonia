@@ -28,7 +28,7 @@ namespace dnSpy.Text.Adornments {
 		public IToolTipProvider GetToolTipProvider(ITextView textView) {
 			if (textView is null)
 				throw new ArgumentNullException(nameof(textView));
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			if (wpfTextView is null)
 				throw new ArgumentException();
 			return wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(ToolTipProvider), () => new ToolTipProvider(wpfTextView));

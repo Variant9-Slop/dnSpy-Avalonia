@@ -21,10 +21,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.WPF;
@@ -37,7 +37,7 @@ using Microsoft.VisualStudio.Text.Tagging;
 
 namespace dnSpy.Text.Editor {
 	interface IGlyphTextViewMarkerService {
-		IWpfTextView TextView { get; }
+		IAvaloniaTextView TextView { get; }
 		void SetDotNetSpanMap(IDotNetSpanMap? map);
 	}
 
@@ -47,7 +47,7 @@ namespace dnSpy.Text.Editor {
 	}
 
 	sealed class GlyphTextViewMarkerService : IGlyphTextViewMarkerService {
-		public IWpfTextView TextView { get; }
+		public IAvaloniaTextView TextView { get; }
 
 		readonly IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl;
 		readonly IAdornmentLayer markerLayer;
@@ -186,7 +186,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		GlyphTextViewMarkerService(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl, IWpfTextView wpfTextView) {
+		GlyphTextViewMarkerService(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl, IAvaloniaTextView wpfTextView) {
 			onRemovedDelegate = OnRemoved;
 			this.glyphTextMarkerServiceImpl = glyphTextMarkerServiceImpl ?? throw new ArgumentNullException(nameof(glyphTextMarkerServiceImpl));
 			TextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
@@ -197,7 +197,7 @@ namespace dnSpy.Text.Editor {
 			glyphTextViewMarkerGlyphTagTagger = GlyphTextViewMarkerGlyphTagger.GetOrCreate(this);
 			glyphTextViewMarkerGlyphTextMarkerTagTagger = GlyphTextViewMarkerGlyphTextMarkerTagger.GetOrCreate(this);
 			glyphTextViewMarkerClassificationTagTagger = GlyphTextViewMarkerClassificationTagger.GetOrCreate(this);
-			useReducedOpacityForHighContrast = wpfTextView.Options.GetOptionValue(DefaultWpfViewOptions.UseReducedOpacityForHighContrastOptionId);
+			useReducedOpacityForHighContrast = wpfTextView.Options.GetOptionValue(DefaultAvaloniaViewOptions.UseReducedOpacityForHighContrastOptionId);
 			isInContrastMode = wpfTextView.Options.IsInContrastMode();
 			wpfTextView.Closed += WpfTextView_Closed;
 			wpfTextView.LayoutChanged += WpfTextView_LayoutChanged;
@@ -215,7 +215,7 @@ namespace dnSpy.Text.Editor {
 
 			// Our constructor gets called early so we could've been called from the text view's ctor
 			if (TextView.Caret is null) {
-				TextView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(SelectedMarkersInDocumentCountChanged));
+				Dispatcher.UIThread.Post(SelectedMarkersInDocumentCountChanged, DispatcherPriority.Send);
 				return;
 			}
 
@@ -312,10 +312,10 @@ namespace dnSpy.Text.Editor {
 			glyphTextMarkerListener = null;
 		}
 
-		sealed class MarkerElement : UIElement {
+		sealed class MarkerElement : Control {
 			readonly Geometry geometry;
 
-			public Brush? BackgroundBrush {
+			public IBrush? BackgroundBrush {
 				get => backgroundBrush;
 				set {
 					if (!BrushComparer.Equals(value, backgroundBrush)) {
@@ -324,9 +324,9 @@ namespace dnSpy.Text.Editor {
 					}
 				}
 			}
-			Brush? backgroundBrush;
+			IBrush? backgroundBrush;
 
-			public Pen? Pen {
+			public IPen? Pen {
 				get => pen;
 				set {
 					if (pen != value) {
@@ -335,13 +335,13 @@ namespace dnSpy.Text.Editor {
 					}
 				}
 			}
-			Pen? pen;
+			IPen? pen;
 
 			public SnapshotSpan Span { get; }
 			public string FormatType { get; }
 			public string Type { get; }
 			public string? SelectedType { get; }
-			public int ZIndex { get; }
+			public new int ZIndex { get; }
 
 			public MarkerElement(SnapshotSpan span, string formatType, string type, string? selectedType, int zIndex, Geometry geometry) {
 				if (span.Snapshot is null)
@@ -352,11 +352,11 @@ namespace dnSpy.Text.Editor {
 				SelectedType = selectedType;
 				ZIndex = zIndex;
 				this.geometry = geometry ?? throw new ArgumentNullException(nameof(geometry));
-				Panel.SetZIndex(this, zIndex);
+				base.ZIndex = zIndex;
 			}
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
 				drawingContext.DrawGeometry(BackgroundBrush, Pen, geometry);
 			}
 		}
@@ -398,7 +398,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void GlyphTextMarkerTagAggregator_BatchedTagsChanged(object? sender, BatchedTagsChangedEventArgs e) {
-			TextView.VisualElement.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (TextView.IsClosed)
 				return;
 			List<SnapshotSpan>? intersectionSpans = null;
@@ -447,7 +447,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		readonly AdornmentRemovedCallback onRemovedDelegate;
-		void OnRemoved(object tag, UIElement element) => markerElements.Remove((MarkerElement)element);
+		void OnRemoved(object tag, Control element) => markerElements.Remove((MarkerElement)element);
 
 		void UpdateRange(NormalizedSnapshotSpanCollection spans) {
 			if (spans.Count == 1 && spans[0].Start.Position == 0 && spans[0].Length == spans[0].Snapshot.Length)
@@ -465,57 +465,35 @@ namespace dnSpy.Text.Editor {
 
 		bool ShouldUseHighContrastOpacity => useReducedOpacityForHighContrast && isInContrastMode;
 
-		Brush? GetBackgroundBrush(ResourceDictionary props) {
+		IBrush? GetBackgroundBrush(ResourceDictionary props) {
 			const double BG_BRUSH_OPACITY = 0.8;
 			const double BG_BRUSH_HIGHCONTRAST_OPACITY = 0.5;
-			Brush newBrush;
-			if (props[EditorFormatDefinition.BackgroundColorId] is Color color) {
-				newBrush = new SolidColorBrush(color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[EditorFormatDefinition.BackgroundBrushId] is SolidColorBrush scBrush) {
-				newBrush = new SolidColorBrush(scBrush.Color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[MarkerFormatDefinition.FillId] is Brush fillBrush) {
-				newBrush = fillBrush;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
+			IBrush newBrush;
+			if (props[EditorFormatDefinition.BackgroundColorId] is Color color)
+				newBrush = new ImmutableSolidColorBrush(color, BG_BRUSH_OPACITY);
+			else if (props[EditorFormatDefinition.BackgroundBrushId] is ISolidColorBrush scBrush)
+				newBrush = new ImmutableSolidColorBrush(scBrush.Color, BG_BRUSH_OPACITY);
+			else if (props[MarkerFormatDefinition.FillId] is IBrush fillBrush)
+				newBrush = fillBrush.ToImmutable();
 			else
 				return null;
 
-			if (ShouldUseHighContrastOpacity) {
-				newBrush = newBrush.Clone();
-				newBrush.Opacity = BG_BRUSH_HIGHCONTRAST_OPACITY;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
+			// Only solid colour brushes can get another opacity
+			if (ShouldUseHighContrastOpacity && newBrush is ISolidColorBrush solidBrush)
+				newBrush = new ImmutableSolidColorBrush(solidBrush.Color, BG_BRUSH_HIGHCONTRAST_OPACITY);
 
 			return newBrush;
 		}
 
-		Pen? GetPen(ResourceDictionary props) {
+		IPen? GetPen(ResourceDictionary props) {
 			const double PEN_THICKNESS = 1;
-			Pen? newPen;
-			if (props[EditorFormatDefinition.ForegroundColorId] is Color color) {
-				var brush = new SolidColorBrush(color);
-				brush.Freeze();
-				newPen = new Pen(brush, PEN_THICKNESS);
-				newPen.Freeze();
-			}
-			else if (props[EditorFormatDefinition.ForegroundBrushId] is SolidColorBrush scBrush) {
-				if (scBrush.CanFreeze)
-					scBrush.Freeze();
-				newPen = new Pen(scBrush, PEN_THICKNESS);
-				newPen.Freeze();
-			}
-			else if ((newPen = props[MarkerFormatDefinition.BorderId] as Pen) is not null) {
-				if (newPen.CanFreeze)
-					newPen.Freeze();
-			}
+			IPen? newPen;
+			if (props[EditorFormatDefinition.ForegroundColorId] is Color color)
+				newPen = new ImmutablePen(new ImmutableSolidColorBrush(color), PEN_THICKNESS);
+			else if (props[EditorFormatDefinition.ForegroundBrushId] is ISolidColorBrush scBrush)
+				newPen = new ImmutablePen(scBrush.ToImmutable(), PEN_THICKNESS);
+			else if ((newPen = props[MarkerFormatDefinition.BorderId] as IPen) is Pen pen)
+				newPen = pen.ToImmutable();
 
 			return newPen;
 		}
@@ -555,7 +533,7 @@ namespace dnSpy.Text.Editor {
 			UpdateRange(spans);
 		}
 
-		public static GlyphTextViewMarkerService GetOrCreate(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl, IWpfTextView wpfTextView) {
+		public static GlyphTextViewMarkerService GetOrCreate(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl, IAvaloniaTextView wpfTextView) {
 			if (glyphTextMarkerServiceImpl is null)
 				throw new ArgumentNullException(nameof(glyphTextMarkerServiceImpl));
 			if (wpfTextView is null)
@@ -634,9 +612,9 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void Options_OptionChanged(object? sender, EditorOptionChangedEventArgs e) {
-			if (e.OptionId == DefaultWpfViewOptions.UseReducedOpacityForHighContrastOptionName) {
+			if (e.OptionId == DefaultAvaloniaViewOptions.UseReducedOpacityForHighContrastOptionName) {
 				bool old = ShouldUseHighContrastOpacity;
-				useReducedOpacityForHighContrast = TextView.Options.GetOptionValue(DefaultWpfViewOptions.UseReducedOpacityForHighContrastOptionId);
+				useReducedOpacityForHighContrast = TextView.Options.GetOptionValue(DefaultAvaloniaViewOptions.UseReducedOpacityForHighContrastOptionId);
 				if (old != ShouldUseHighContrastOpacity)
 					RefreshExistingMarkers();
 			}
@@ -710,7 +688,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public UIElement? GenerateGlyph(IWpfTextViewLine line, GlyphTextMarkerGlyphTag glyphTag) {
+		public Control? GenerateGlyph(IAvaloniaTextViewLine line, GlyphTextMarkerGlyphTag glyphTag) {
 			if (line is null)
 				throw new ArgumentNullException(nameof(line));
 			if (glyphTag is null)
@@ -728,7 +706,7 @@ namespace dnSpy.Text.Editor {
 				Height = imageLength,
 				ImageReference = glyphTag.ImageReference,
 			};
-			Panel.SetZIndex(image, glyphTag.ZIndex);
+			image.ZIndex = glyphTag.ZIndex;
 			return image;
 		}
 
@@ -787,7 +765,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		internal IGlyphTextMarkerImpl[] GetSortedGlyphTextMarkers(IWpfTextViewLine line) {
+		internal IGlyphTextMarkerImpl[] GetSortedGlyphTextMarkers(IAvaloniaTextViewLine line) {
 			List<IGlyphTextMarkerImpl>? markers = null;
 
 			if (markerAndSpanCollection.CountInDocument != 0) {
@@ -820,7 +798,7 @@ namespace dnSpy.Text.Editor {
 			return new SnapshotSpan(snapshot, 0, 0);
 		}
 
-		internal IWpfTextViewLine? GetVisibleLine(IGlyphTextMarkerImpl marker) {
+		internal IAvaloniaTextViewLine? GetVisibleLine(IGlyphTextMarkerImpl marker) {
 			if (marker is null)
 				throw new ArgumentNullException(nameof(marker));
 
@@ -828,7 +806,7 @@ namespace dnSpy.Text.Editor {
 			if (span is null)
 				return null;
 			var line = TextView.TextViewLines.GetTextViewLineContainingBufferPosition(span.Value.Start);
-			var wpfLine = line as IWpfTextViewLine;
+			var wpfLine = line as IAvaloniaTextViewLine;
 			Debug2.Assert((line is not null) == (wpfLine is not null));
 			if (wpfLine is null || !wpfLine.IsVisible())
 				return null;

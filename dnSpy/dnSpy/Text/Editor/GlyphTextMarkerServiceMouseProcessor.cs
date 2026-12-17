@@ -21,11 +21,15 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
@@ -45,7 +49,7 @@ namespace dnSpy.Text.Editor {
 		[ImportingConstructor]
 		GlyphTextMarkerContextMenuHandlerProvider(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl) => this.glyphTextMarkerServiceImpl = glyphTextMarkerServiceImpl;
 
-		public IMarginContextMenuHandler? Create(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin) =>
+		public IMarginContextMenuHandler? Create(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin) =>
 			wpfTextViewHost.TextView.Properties.GetOrCreateSingletonProperty(typeof(GlyphTextMarkerServiceMouseProcessor), () => new GlyphTextMarkerServiceMouseProcessor(glyphTextMarkerServiceImpl, wpfTextViewHost, margin));
 	}
 
@@ -60,7 +64,7 @@ namespace dnSpy.Text.Editor {
 		[ImportingConstructor]
 		GlyphTextMarkerServiceMouseProcessorProvider(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl) => this.glyphTextMarkerServiceImpl = glyphTextMarkerServiceImpl;
 
-		public IMouseProcessor? GetAssociatedMouseProcessor(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin) {
+		public IMouseProcessor? GetAssociatedMouseProcessor(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin) {
 			if (margin.GetTextViewMargin(PredefinedMarginNames.Glyph) == margin)
 				return wpfTextViewHost.TextView.Properties.GetOrCreateSingletonProperty(typeof(GlyphTextMarkerServiceMouseProcessor), () => new GlyphTextMarkerServiceMouseProcessor(glyphTextMarkerServiceImpl, wpfTextViewHost, margin));
 			return null;
@@ -69,11 +73,13 @@ namespace dnSpy.Text.Editor {
 
 	sealed class GlyphTextMarkerServiceMouseProcessor : MouseProcessorBase, IGlyphTextMarkerListener, IMarginContextMenuHandler, IGlyphTextMarkerSpanProvider {
 		readonly GlyphTextViewMarkerService glyphTextViewMarkerService;
-		readonly IWpfTextViewHost wpfTextViewHost;
-		readonly IWpfTextViewMargin margin;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewMargin margin;
+		// The margin inside its zoom control: positions relative to it are in unzoomed units
+		readonly Control marginElement;
 		readonly IGlyphTextMarkerMouseProcessor[] glyphTextMarkerMouseProcessors;
 
-		public GlyphTextMarkerServiceMouseProcessor(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl, IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin) {
+		public GlyphTextMarkerServiceMouseProcessor(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl, IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin) {
 			if (glyphTextMarkerServiceImpl is null)
 				throw new ArgumentNullException(nameof(glyphTextMarkerServiceImpl));
 			if (wpfTextViewHost is null)
@@ -81,8 +87,12 @@ namespace dnSpy.Text.Editor {
 			glyphTextViewMarkerService = GlyphTextViewMarkerService.GetOrCreate(glyphTextMarkerServiceImpl, wpfTextViewHost.TextView);
 			this.wpfTextViewHost = wpfTextViewHost;
 			this.margin = margin ?? throw new ArgumentNullException(nameof(margin));
-			toolTipDispatcherTimer = new DispatcherTimer(DispatcherPriority.Normal, margin.VisualElement.Dispatcher);
-			popup = new Popup { AllowsTransparency = true };
+			marginElement = margin.GetContentElement();
+			toolTipDispatcherTimer = new DispatcherTimer(DispatcherPriority.Normal);
+			popupChild = new LayoutTransformControl();
+			popup = CreatePopup();
+			toolTipPopupChild = new LayoutTransformControl();
+			toolTipPopup = CreatePopup();
 
 			var list = new List<IGlyphTextMarkerMouseProcessor>();
 			foreach (var lazy in glyphTextMarkerServiceImpl.GlyphTextMarkerMouseProcessorProviders) {
@@ -100,14 +110,32 @@ namespace dnSpy.Text.Editor {
 			glyphTextViewMarkerService.AddGlyphTextMarkerListener(this);
 		}
 
+		// Offsets are relative to the top left corner of the margin
+		Popup CreatePopup() => new Popup {
+			Placement = PlacementMode.AnchorAndGravity,
+			PlacementAnchor = PopupAnchor.TopLeft,
+			PlacementGravity = PopupGravity.BottomRight,
+			IsVisible = false,
+		};
+
+		// Avalonia styles a popup's content only when the popup is in the logical tree, so the margin is its parent while it's open
+		void SetPopupParent(Popup popup, Control? parent) {
+			((ISetLogicalParent)popup).SetParent(null);
+			if (parent is not null)
+				((ISetLogicalParent)popup).SetParent(parent);
+		}
+
+		// Popup offsets are in window units, so offsets relative to the zoomed margin are scaled
+		double ZoomScale => wpfTextViewHost.TextView.ZoomLevel / 100;
+
 		SnapshotSpan IGlyphTextMarkerSpanProvider.GetSpan(IGlyphTextMarker marker) => glyphTextViewMarkerService.GetSpan(marker);
 
-		IWpfTextViewLine? GetLine(MouseEventArgs e) => GetLine(e.GetPosition(margin.VisualElement));
-		IWpfTextViewLine? GetLine(Point point) {
+		IAvaloniaTextViewLine? GetLine(PointerEventArgs e) => GetLine(e.GetPosition(marginElement));
+		IAvaloniaTextViewLine? GetLine(Point point) {
 			if (point.X < 0 || point.X >= margin.MarginSize)
 				return null;
 			var line = wpfTextViewHost.TextView.TextViewLines.GetTextViewLineContainingYCoordinate(point.Y + wpfTextViewHost.TextView.ViewportTop);
-			var wpfLine = line as IWpfTextViewLine;
+			var wpfLine = line as IAvaloniaTextViewLine;
 			Debug2.Assert((line is not null) == (wpfLine is not null));
 			if (wpfLine is null || !wpfLine.IsVisible())
 				return null;
@@ -115,12 +143,12 @@ namespace dnSpy.Text.Editor {
 		}
 
 		sealed class GlyphTextMarkerHandlerContext : IGlyphTextMarkerHandlerContext {
-			public IWpfTextViewHost Host { get; }
-			public IWpfTextView TextView => Host.TextView;
-			public IWpfTextViewMargin Margin { get; }
-			public IWpfTextViewLine Line { get; }
+			public IAvaloniaTextViewHost Host { get; }
+			public IAvaloniaTextView TextView => Host.TextView;
+			public IAvaloniaTextViewMargin Margin { get; }
+			public IAvaloniaTextViewLine Line { get; }
 			public IGlyphTextMarkerSpanProvider SpanProvider { get; }
-			public GlyphTextMarkerHandlerContext(IWpfTextViewHost host, IWpfTextViewMargin margin, IWpfTextViewLine line, IGlyphTextMarkerSpanProvider spanProvider) {
+			public GlyphTextMarkerHandlerContext(IAvaloniaTextViewHost host, IAvaloniaTextViewMargin margin, IAvaloniaTextViewLine line, IGlyphTextMarkerSpanProvider spanProvider) {
 				Host = host;
 				Margin = margin;
 				Line = line;
@@ -129,13 +157,13 @@ namespace dnSpy.Text.Editor {
 		}
 
 		sealed class GlyphTextMarkerMouseProcessorContext : IGlyphTextMarkerMouseProcessorContext {
-			public IWpfTextViewHost Host { get; }
-			public IWpfTextView TextView => Host.TextView;
-			public IWpfTextViewMargin Margin { get; }
-			public IWpfTextViewLine Line { get; }
+			public IAvaloniaTextViewHost Host { get; }
+			public IAvaloniaTextView TextView => Host.TextView;
+			public IAvaloniaTextViewMargin Margin { get; }
+			public IAvaloniaTextViewLine Line { get; }
 			public IGlyphTextMarker[] Markers { get; }
 			public IGlyphTextMarkerSpanProvider SpanProvider { get; }
-			public GlyphTextMarkerMouseProcessorContext(IWpfTextViewHost host, IWpfTextViewMargin margin, IWpfTextViewLine line, IGlyphTextMarker[] markers, IGlyphTextMarkerSpanProvider spanProvider) {
+			public GlyphTextMarkerMouseProcessorContext(IAvaloniaTextViewHost host, IAvaloniaTextViewMargin margin, IAvaloniaTextViewLine line, IGlyphTextMarker[] markers, IGlyphTextMarkerSpanProvider spanProvider) {
 				Host = host;
 				Margin = margin;
 				Line = line;
@@ -168,7 +196,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseDown(MouseButtonEventArgs e) {
+		public override void PostprocessMouseDown(PointerPressedEventArgs e) {
 			CloseToolTip();
 			var line = GetLine(e);
 			if (line is null)
@@ -197,7 +225,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseUp(MouseButtonEventArgs e) {
+		public override void PostprocessMouseUp(PointerEventArgs e) {
 			CloseToolTip();
 			var line = GetLine(e);
 			if (line is null)
@@ -226,7 +254,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseLeftButtonDown(MouseButtonEventArgs e) {
+		public override void PostprocessMouseLeftButtonDown(PointerPressedEventArgs e) {
 			CloseToolTip();
 			var line = GetLine(e);
 			if (line is null)
@@ -255,7 +283,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseLeftButtonUp(MouseButtonEventArgs e) {
+		public override void PostprocessMouseLeftButtonUp(PointerEventArgs e) {
 			CloseToolTip();
 			var line = GetLine(e);
 			if (line is null)
@@ -284,7 +312,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseRightButtonDown(MouseButtonEventArgs e) {
+		public override void PostprocessMouseRightButtonDown(PointerPressedEventArgs e) {
 			CloseToolTip();
 			var line = GetLine(e);
 			if (line is null)
@@ -313,7 +341,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseRightButtonUp(MouseButtonEventArgs e) {
+		public override void PostprocessMouseRightButtonUp(PointerEventArgs e) {
 			CloseToolTip();
 			var line = GetLine(e);
 			if (line is null)
@@ -342,7 +370,8 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseMove(MouseEventArgs e) {
+		public override void PostprocessMouseMove(PointerEventArgs e) {
+			pointerPosition = e.GetPosition(marginElement);
 			UpdateLine(e);
 			var line = GetLine(e);
 			if (line is null)
@@ -371,7 +400,8 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseEnter(MouseEventArgs e) {
+		public override void PostprocessMouseEnter(PointerEventArgs e) {
+			pointerPosition = e.GetPosition(marginElement);
 			if (glyphTextMarkerMouseProcessors.Length != 0) {
 				var line = GetLine(e);
 				if (line is null)
@@ -387,7 +417,8 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void PostprocessMouseLeave(MouseEventArgs e) {
+		public override void PostprocessMouseLeave(PointerEventArgs e) {
+			pointerPosition = null;
 			CloseToolTip();
 			if (glyphTextMarkerMouseProcessors.Length != 0) {
 				var line = GetLine(e);
@@ -404,9 +435,12 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void UpdateToolTipLine() => UpdateLine(new MouseEventArgs(Mouse.PrimaryDevice, 0));
-		void UpdateLine(MouseEventArgs e) {
-			var line = GetLine(e);
+		// Position of the pointer relative to the margin while it's over the margin
+		Point? pointerPosition;
+
+		void UpdateToolTipLine() => UpdateLine(pointerPosition is Point point ? GetLine(point) : null);
+		void UpdateLine(PointerEventArgs e) => UpdateLine(GetLine(e));
+		void UpdateLine(IAvaloniaTextViewLine? line) {
 			if (line is null) {
 				CloseToolTip();
 				return;
@@ -422,15 +456,22 @@ namespace dnSpy.Text.Editor {
 
 		void ClosePopup() {
 			popup.IsOpen = false;
-			popup.Visibility = Visibility.Collapsed;
+			popup.IsVisible = false;
 			popup.Child = null;
+			popupChild.Child = null;
+			SetPopupParent(popup, null);
 			popupMarker = null;
 			popupTopViewLinePosition = -1;
 		}
 
 		void CloseToolTip(bool clearLine = true) {
-			if (toolTip is not null)
-				toolTip.IsOpen = false;
+			if (toolTip is not null) {
+				toolTipPopup.IsOpen = false;
+				toolTipPopup.IsVisible = false;
+				toolTipPopup.Child = null;
+				toolTipPopupChild.Child = null;
+				SetPopupParent(toolTipPopup, null);
+			}
 			toolTip = null;
 			toolTipMarker = null;
 			if (clearLine)
@@ -438,11 +479,14 @@ namespace dnSpy.Text.Editor {
 			toolTipDispatcherTimer.Stop();
 		}
 		readonly Popup popup;
+		readonly LayoutTransformControl popupChild;
+		readonly Popup toolTipPopup;
+		readonly LayoutTransformControl toolTipPopupChild;
 		IGlyphTextMarker? popupMarker;
 		int popupTopViewLinePosition;
 		ToolTip? toolTip;
 		IGlyphTextMarker? toolTipMarker;
-		IWpfTextViewLine? toolTipLine;
+		IAvaloniaTextViewLine? toolTipLine;
 		readonly DispatcherTimer toolTipDispatcherTimer;
 		const int TOOLTIP_WAIT_MILLISECONDS = 150;
 
@@ -458,7 +502,7 @@ namespace dnSpy.Text.Editor {
 			UpdatePopupContent(toolTipLine);
 		}
 
-		void UpdateToolTipContent(IWpfTextViewLine line) {
+		void UpdateToolTipContent(IAvaloniaTextViewLine line) {
 			IGlyphTextMarkerHandlerContext? glyphTextMarkerHandlerContext = null;
 			foreach (var marker in glyphTextViewMarkerService.GetSortedGlyphTextMarkers(line)) {
 				if (glyphTextMarkerHandlerContext is null)
@@ -468,7 +512,10 @@ namespace dnSpy.Text.Editor {
 					Debug2.Assert(toolTip is null);
 					toolTipMarker = marker;
 					toolTip = new ToolTip();
-					PopupHelper.SetScaleTransform(wpfTextViewHost.TextView, toolTip);
+					SetPopupParent(toolTipPopup, margin.VisualElement);
+					toolTipPopupChild.Child = toolTip;
+					toolTipPopup.Child = toolTipPopupChild;
+					PopupHelper.SetScaleTransform(wpfTextViewHost.TextView, toolTipPopupChild);
 
 					if (toolTipInfo.Content is string toolTipContentString) {
 						toolTip.Content = new TextBlock {
@@ -479,22 +526,24 @@ namespace dnSpy.Text.Editor {
 					else
 						toolTip.Content = toolTipInfo.Content;
 
-					if (toolTipInfo.Style is Style toolTipStyle)
-						toolTip.Style = toolTipStyle;
-					else
-						toolTip.SetResourceReference(FrameworkElement.StyleProperty, toolTipInfo.Style ?? "GlyphTextMarkerToolTipStyle");
+					if (toolTipInfo.Style is ControlTheme toolTipTheme)
+						toolTip.Theme = toolTipTheme;
+					else if (toolTipInfo.Style is null)
+						toolTip.Classes.Add("GlyphTextMarkerToolTip");
+					else if (margin.VisualElement.TryFindResource(toolTipInfo.Style, out var toolTipThemeResource) && toolTipThemeResource is ControlTheme resourceTheme)
+						toolTip.Theme = resourceTheme;
 
-					toolTip.Placement = PlacementMode.Relative;
-					toolTip.PlacementTarget = margin.VisualElement;
-					toolTip.HorizontalOffset = 0;
-					toolTip.VerticalOffset = toolTipLine!.TextBottom - wpfTextViewHost.TextView.ViewportTop + 1;
-					toolTip.IsOpen = true;
+					toolTipPopup.PlacementTarget = margin.VisualElement;
+					toolTipPopup.HorizontalOffset = 0;
+					toolTipPopup.VerticalOffset = (toolTipLine!.TextBottom - wpfTextViewHost.TextView.ViewportTop + 1) * ZoomScale;
+					toolTipPopup.IsVisible = true;
+					toolTipPopup.IsOpen = true;
 					return;
 				}
 			}
 		}
 
-		void UpdatePopupContent(IWpfTextViewLine line) {
+		void UpdatePopupContent(IAvaloniaTextViewLine line) {
 			IGlyphTextMarkerHandlerContext? glyphTextMarkerHandlerContext = null;
 			foreach (var marker in glyphTextViewMarkerService.GetSortedGlyphTextMarkers(line)) {
 				if (glyphTextMarkerHandlerContext is null)
@@ -507,22 +556,23 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void AddPopupContent(IWpfTextViewLine line, IGlyphTextMarker marker, FrameworkElement popupContent) {
-			// We must close it or it refuses to use the new scale transform
+		void AddPopupContent(IAvaloniaTextViewLine line, IGlyphTextMarker marker, Control popupContent) {
+			// Closed so the new content is attached before the popup opens again
 			popup.IsOpen = false;
 			popupTopViewLinePosition = wpfTextViewHost.TextView.TextViewLines.FirstVisibleLine.Start.Position;
 			popupMarker = marker;
-			popup.Child = popupContent;
-			popup.Placement = PlacementMode.Relative;
+			SetPopupParent(popup, margin.VisualElement);
+			popupChild.Child = popupContent;
+			popup.Child = popupChild;
 			popup.PlacementTarget = margin.VisualElement;
-			popup.HorizontalOffset = margin.VisualElement.Width - 1;
+			popup.HorizontalOffset = (marginElement.Width - 1) * ZoomScale;
 			var popupContentHeight = popupContent.Height;
 			Debug.Assert(!double.IsNaN(popupContentHeight), "You must initialize the Height property of the popup content!");
 			if (double.IsNaN(popupContentHeight))
 				popupContentHeight = 0;
-			popup.VerticalOffset = line.TextTop - wpfTextViewHost.TextView.ViewportTop + 1 - popupContentHeight;
-			popup.Visibility = Visibility.Visible;
-			PopupHelper.SetScaleTransform(wpfTextViewHost.TextView, popup);
+			popup.VerticalOffset = (line.TextTop - wpfTextViewHost.TextView.ViewportTop + 1 - popupContentHeight) * ZoomScale;
+			popup.IsVisible = true;
+			PopupHelper.SetScaleTransform(wpfTextViewHost.TextView, popupChild);
 			popup.IsOpen = true;
 		}
 

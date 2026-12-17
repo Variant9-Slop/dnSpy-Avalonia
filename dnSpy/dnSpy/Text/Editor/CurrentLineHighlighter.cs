@@ -20,9 +20,10 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Text.Editor;
@@ -35,20 +36,20 @@ using Microsoft.VisualStudio.Text.Formatting;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedTextViewRoles.Document)]
 	[TextViewRole(PredefinedDsTextViewRoles.CanHaveCurrentLineHighlighter)]
 	[ContentType(ContentTypes.Any)]
-	sealed class CurrentLineHighlighterWpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class CurrentLineHighlighterWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly IEditorFormatMapService editorFormatMapService;
 
 		[ImportingConstructor]
 		CurrentLineHighlighterWpfTextViewCreationListener(IEditorFormatMapService editorFormatMapService) => this.editorFormatMapService = editorFormatMapService;
 
-		public void TextViewCreated(IWpfTextView textView) =>
+		public void TextViewCreated(IAvaloniaTextView textView) =>
 			textView.Properties.GetOrCreateSingletonProperty(() => new CurrentLineHighlighter(textView, editorFormatMapService.GetEditorFormatMap(textView)));
 
-		public static void RemoveFromProperties(IWpfTextView textView) =>
+		public static void RemoveFromProperties(IAvaloniaTextView textView) =>
 			textView.Properties.RemoveProperty(typeof(CurrentLineHighlighter));
 	}
 
@@ -66,7 +67,7 @@ namespace dnSpy.Text.Editor {
 		static AdornmentLayerDefinition? theAdornmentLayerDefinition;
 #pragma warning restore CS0169
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IEditorFormatMap editorFormatMap;
 		readonly CurrentLineHighlighterElement currentLineHighlighterElement;
 		IAdornmentLayer? adornmentLayer;
@@ -74,7 +75,7 @@ namespace dnSpy.Text.Editor {
 		bool selectionIsEmpty;
 		bool enabled;
 
-		public CurrentLineHighlighter(IWpfTextView wpfTextView, IEditorFormatMap editorFormatMap) {
+		public CurrentLineHighlighter(IAvaloniaTextView wpfTextView, IEditorFormatMap editorFormatMap) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.editorFormatMap = editorFormatMap ?? throw new ArgumentNullException(nameof(editorFormatMap));
 			currentLineHighlighterElement = new CurrentLineHighlighterElement();
@@ -84,7 +85,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void Options_OptionChanged(object? sender, EditorOptionChangedEventArgs e) {
-			if (e.OptionId == DefaultWpfViewOptions.EnableHighlightCurrentLineName)
+			if (e.OptionId == DefaultAvaloniaViewOptions.EnableHighlightCurrentLineName)
 				UpdateEnableState();
 		}
 
@@ -194,10 +195,10 @@ namespace dnSpy.Text.Editor {
 		}
 	}
 
-	sealed class CurrentLineHighlighterElement : UIElement {
+	sealed class CurrentLineHighlighterElement : Control {
 		const int PEN_THICKNESS = 2;
 
-		public Brush? BackgroundBrush {
+		public IBrush? BackgroundBrush {
 			get => backgroundBrush;
 			set {
 				if (!BrushComparer.Equals(backgroundBrush, value)) {
@@ -206,27 +207,23 @@ namespace dnSpy.Text.Editor {
 				}
 			}
 		}
-		Brush? backgroundBrush;
+		IBrush? backgroundBrush;
 
-		public Brush? ForegroundBrush {
+		public IBrush? ForegroundBrush {
 			get => foregroundBrush;
 			set {
 				if (!BrushComparer.Equals(foregroundBrush, value)) {
 					foregroundBrush = value;
 					if (foregroundBrush is null)
 						pen = null;
-					else {
-						pen = new Pen(foregroundBrush, PEN_THICKNESS);
-						pen.DashCap = PenLineCap.Flat;
-						if (pen.CanFreeze)
-							pen.Freeze();
-					}
+					else
+						pen = new ImmutablePen(foregroundBrush.ToImmutable(), PEN_THICKNESS);
 					InvalidateVisual();
 				}
 			}
 		}
-		Brush? foregroundBrush;
-		Pen? pen;
+		IBrush? foregroundBrush;
+		IPen? pen;
 
 		Rect geometryRect;
 		Geometry? geometry;
@@ -240,16 +237,13 @@ namespace dnSpy.Text.Editor {
 			geometryRect = newRect;
 			if (geometryRect.Height == 0 || geometryRect.Width == 0)
 				geometry = null;
-			else {
+			else
 				geometry = new RectangleGeometry(geometryRect);
-				if (geometry.CanFreeze)
-					geometry.Freeze();
-			}
 			InvalidateVisual();
 		}
 
-		protected override void OnRender(DrawingContext drawingContext) {
-			base.OnRender(drawingContext);
+		public override void Render(DrawingContext drawingContext) {
+			base.Render(drawingContext);
 			if (geometry is not null)
 				drawingContext.DrawGeometry(BackgroundBrush, pen, geometry);
 		}

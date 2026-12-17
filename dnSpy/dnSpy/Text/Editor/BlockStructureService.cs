@@ -23,9 +23,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Text.Editor;
@@ -44,7 +45,7 @@ namespace dnSpy.Text.Editor {
 		[ImportingConstructor]
 		BlockStructureServiceProvider(IEditorFormatMapService editorFormatMapService) => this.editorFormatMapService = editorFormatMapService;
 
-		public IBlockStructureService GetService(IWpfTextView wpfTextView) {
+		public IBlockStructureService GetService(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			return wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(BlockStructureService), () => new BlockStructureService(wpfTextView, editorFormatMapService));
@@ -61,7 +62,7 @@ namespace dnSpy.Text.Editor {
 		static AdornmentLayerDefinition? adornmentLayerDefinition;
 #pragma warning restore CS0169
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IEditorFormatMapService editorFormatMapService;
 		readonly List<LineElement> lineElements;
 		readonly LineColorInfo[] lineColorInfos;
@@ -75,7 +76,7 @@ namespace dnSpy.Text.Editor {
 			public void GetData(SnapshotSpan lineExtent, List<BlockStructureData> list) { }
 		}
 
-		public BlockStructureService(IWpfTextView wpfTextView, IEditorFormatMapService editorFormatMapService) {
+		public BlockStructureService(IAvaloniaTextView wpfTextView, IEditorFormatMapService editorFormatMapService) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.editorFormatMapService = editorFormatMapService ?? throw new ArgumentNullException(nameof(editorFormatMapService));
 			blockStructureServiceDataProvider = NullBlockStructureServiceDataProvider.Instance;
@@ -120,7 +121,7 @@ namespace dnSpy.Text.Editor {
 
 		sealed class LineColorInfo {
 			public string Type { get; }
-			public Pen? Pen { get; set; }
+			public IPen? Pen { get; set; }
 
 			public LineColorInfo(string type) => Type = type;
 		}
@@ -163,58 +164,46 @@ namespace dnSpy.Text.Editor {
 		}
 
 		const double PEN_THICKNESS = 1.0;
-		static Pen? GetPen(ResourceDictionary props, BlockStructureLineKind lineKind) {
-			Pen? newPen;
-			if (props[EditorFormatDefinition.ForegroundColorId] is Color color) {
-				var brush = new SolidColorBrush(color);
-				brush.Freeze();
-				newPen = InitializePen(new Pen(brush, PEN_THICKNESS), lineKind);
-				newPen.Freeze();
-			}
-			else if (props[EditorFormatDefinition.ForegroundBrushId] is SolidColorBrush scBrush) {
-				if (scBrush.CanFreeze)
-					scBrush.Freeze();
-				newPen = InitializePen(new Pen(scBrush, PEN_THICKNESS), lineKind);
-				newPen.Freeze();
-			}
-			else if ((newPen = props[MarkerFormatDefinition.BorderId] as Pen) is not null) {
-				if (newPen.CanFreeze)
-					newPen.Freeze();
-			}
+		static IPen? GetPen(ResourceDictionary props, BlockStructureLineKind lineKind) {
+			IPen? newPen;
+			if (props[EditorFormatDefinition.ForegroundColorId] is Color color)
+				newPen = InitializePen(new ImmutableSolidColorBrush(color), lineKind);
+			else if (props[EditorFormatDefinition.ForegroundBrushId] is ISolidColorBrush scBrush)
+				newPen = InitializePen(scBrush.ToImmutable(), lineKind);
+			else if ((newPen = props[MarkerFormatDefinition.BorderId] as IPen) is Pen pen)
+				newPen = pen.ToImmutable();
 
 			return newPen;
 		}
 
-		static Pen InitializePen(Pen pen, BlockStructureLineKind lineKind) {
+		// Dashes have flat caps (the pen's default line cap)
+		static IPen InitializePen(IImmutableBrush brush, BlockStructureLineKind lineKind) {
+			ImmutableDashStyle? dashStyle = null;
 			switch (lineKind) {
 			case BlockStructureLineKind.Solid:
 				break;
 
 			case BlockStructureLineKind.Dashed_1_1:
-				pen.DashStyle = new DashStyle(dashed_1_1_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_1_1_DashStyle, 1);
 				break;
 
 			case BlockStructureLineKind.Dashed_2_2:
-				pen.DashStyle = new DashStyle(dashed_2_2_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_2_2_DashStyle, 1);
 				break;
 
 			case BlockStructureLineKind.Dashed_3_3:
-				pen.DashStyle = new DashStyle(dashed_3_3_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_3_3_DashStyle, 1);
 				break;
 
 			case BlockStructureLineKind.Dashed_4_4:
-				pen.DashStyle = new DashStyle(dashed_4_4_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_4_4_DashStyle, 1);
 				break;
 
 			default:
 				Debug.Fail($"Unknown line kind: {lineKind}");
 				break;
 			}
-			return pen;
+			return new ImmutablePen(brush, PEN_THICKNESS, dashStyle);
 		}
 		static readonly IEnumerable<double> dashed_1_1_DashStyle = new ReadOnlyCollection<double>(new double[] { 1, 1 });
 		static readonly IEnumerable<double> dashed_2_2_DashStyle = new ReadOnlyCollection<double>(new double[] { 2, 2 });
@@ -365,7 +354,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		readonly AdornmentRemovedCallback onRemovedDelegate;
-		void OnRemoved(object tag, UIElement element) => lineElements.Remove((LineElement)element);
+		void OnRemoved(object tag, Control element) => lineElements.Remove((LineElement)element);
 
 		void UpdateRange(NormalizedSnapshotSpanCollection spans) => AddLineElements(spans);
 
@@ -374,7 +363,7 @@ namespace dnSpy.Text.Editor {
 			layer?.RemoveAllAdornments();
 		}
 
-		Pen? GetPen(BlockStructureKind blockKind) => GetLineColorInfo(GetColorInfoType(blockKind)).Pen;
+		IPen? GetPen(BlockStructureKind blockKind) => GetLineColorInfo(GetColorInfoType(blockKind)).Pen;
 
 		LineColorInfo GetLineColorInfo(string type) {
 			foreach (var info in lineColorInfos) {
@@ -427,12 +416,12 @@ namespace dnSpy.Text.Editor {
 		readonly XPosCache xPosCache;
 
 		sealed class XPosCache {
-			readonly IWpfTextView wpfTextView;
+			readonly IAvaloniaTextView wpfTextView;
 			readonly Dictionary<int, double> toXPosDict;
 			ITextSnapshot? toXPosDictSnapshot;
 			IFormattedLineSource? formattedLineSource;
 
-			public XPosCache(IWpfTextView wpfTextView) {
+			public XPosCache(IAvaloniaTextView wpfTextView) {
 				this.wpfTextView = wpfTextView;
 				toXPosDict = new Dictionary<int, double>();
 			}
@@ -516,22 +505,23 @@ done:
 			UpdateRange(spans);
 		}
 
-		sealed class LineElement : UIElement {
+		sealed class LineElement : Control {
 			public BlockStructureData BlockStructureData { get; }
 			public SnapshotSpan Span => new SnapshotSpan(BlockStructureData.Top.Start, BlockStructureData.Bottom.End);
 			double x;
 			double top;
 			double bottom;
-			Pen? pen;
+			IPen? pen;
 
 			public LineElement(BlockStructureData info) => BlockStructureData = info;
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
-				drawingContext.DrawLine(pen, new Point(x, 0), new Point(x, bottom - top));
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
+				if (pen is not null)
+					drawingContext.DrawLine(pen, new Point(x, 0), new Point(x, bottom - top));
 			}
 
-			public void Update(double x, double bottom, double top, Pen? pen) {
+			public void Update(double x, double bottom, double top, IPen? pen) {
 				Canvas.SetTop(this, top);
 				this.x = x;
 				this.bottom = bottom;

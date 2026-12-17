@@ -244,6 +244,9 @@ namespace dnSpy.Text.Editor {
 			else
 				RegisteredCommandElement = NullRegisteredCommandElement.Instance;
 
+			// The creation listeners use TextViewLines, which lays out the lines when a layout is pending
+			DelayLayoutLines(true);
+
 			wpfTextViewConnectionListenerServiceProvider.Create(this);
 			NotifyTextViewCreated(TextViewModel.DataModel.ContentType, null);
 		}

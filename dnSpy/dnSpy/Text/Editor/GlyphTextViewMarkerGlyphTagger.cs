@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text;
@@ -43,7 +43,7 @@ namespace dnSpy.Text.Editor {
 		GlyphTextViewMarkerGlyphTaggerProvider(IGlyphTextMarkerServiceImpl glyphTextMarkerServiceImpl) => this.glyphTextMarkerServiceImpl = glyphTextMarkerServiceImpl;
 
 		public ITagger<T>? CreateTagger<T>(ITextView textView, ITextBuffer buffer) where T : ITag {
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is null)
 				return null;
@@ -92,7 +92,7 @@ namespace dnSpy.Text.Editor {
 			PredefinedDsTextViewRoles.CanHaveGlyphTextMarkerService,
 		};
 
-		public IGlyphFactory? GetGlyphFactory(IWpfTextView view, IWpfTextViewMargin margin) {
+		public IGlyphFactory? GetGlyphFactory(IAvaloniaTextView view, IAvaloniaTextViewMargin margin) {
 			if (!view.Roles.ContainsAny(textViewRoles))
 				return null;
 			var service = GlyphTextViewMarkerService.GetOrCreate(glyphTextMarkerServiceImpl, view);
@@ -105,7 +105,7 @@ namespace dnSpy.Text.Editor {
 
 		public GlyphTextViewMarkerGlyphFactory(GlyphTextViewMarkerService service) => this.service = service;
 
-		public UIElement? GenerateGlyph(IWpfTextViewLine line, IGlyphTag tag) {
+		public Control? GenerateGlyph(IAvaloniaTextViewLine line, IGlyphTag tag) {
 			var glyphTag = tag as GlyphTextMarkerGlyphTag;
 			if (glyphTag is null)
 				return null;

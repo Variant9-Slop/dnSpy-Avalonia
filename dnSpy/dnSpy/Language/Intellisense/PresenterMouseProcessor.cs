@@ -19,8 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Language.Intellisense;
@@ -38,38 +37,37 @@ namespace dnSpy.Language.Intellisense {
 		[ImportingConstructor]
 		PresenterMouseProcessorProvider(IIntellisenseSessionStackMapService intellisenseSessionStackMapService) => this.intellisenseSessionStackMapService = intellisenseSessionStackMapService;
 
-		public IMouseProcessor GetAssociatedProcessor(IWpfTextView wpfTextView) =>
+		public IMouseProcessor GetAssociatedProcessor(IAvaloniaTextView wpfTextView) =>
 			wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(PresenterMouseProcessor), () => new PresenterMouseProcessor(intellisenseSessionStackMapService.GetStackForTextView(wpfTextView)));
 	}
 
-	sealed class PresenterMouseProcessor : IMouseProcessor2 {
+	sealed class PresenterMouseProcessor : IMouseProcessor {
 		readonly IIntellisenseSessionStack intellisenseSessionStack;
 
 		IMouseProcessor? MouseProcessor => intellisenseSessionStack.TopSession?.Presenter as IMouseProcessor;
-		IMouseProcessor2? MouseProcessor2 => intellisenseSessionStack.TopSession?.Presenter as IMouseProcessor2;
 
 		public PresenterMouseProcessor(IIntellisenseSessionStack intellisenseSessionStack) => this.intellisenseSessionStack = intellisenseSessionStack ?? throw new ArgumentNullException(nameof(intellisenseSessionStack));
 
-		void IMouseProcessor.PreprocessMouseLeftButtonDown(MouseButtonEventArgs e) => intellisenseSessionStack.CollapseAllSessions();
-		void IMouseProcessor.PostprocessMouseLeftButtonDown(MouseButtonEventArgs e) => MouseProcessor?.PostprocessMouseLeftButtonDown(e);
-		void IMouseProcessor.PreprocessMouseRightButtonDown(MouseButtonEventArgs e) => MouseProcessor?.PreprocessMouseRightButtonDown(e);
-		void IMouseProcessor.PostprocessMouseRightButtonDown(MouseButtonEventArgs e) => MouseProcessor?.PostprocessMouseRightButtonDown(e);
-		void IMouseProcessor.PreprocessMouseLeftButtonUp(MouseButtonEventArgs e) => MouseProcessor?.PreprocessMouseLeftButtonUp(e);
-		void IMouseProcessor.PostprocessMouseLeftButtonUp(MouseButtonEventArgs e) => MouseProcessor?.PostprocessMouseLeftButtonUp(e);
-		void IMouseProcessor.PreprocessMouseRightButtonUp(MouseButtonEventArgs e) => MouseProcessor?.PreprocessMouseRightButtonUp(e);
-		void IMouseProcessor.PostprocessMouseRightButtonUp(MouseButtonEventArgs e) => MouseProcessor?.PostprocessMouseRightButtonUp(e);
-		void IMouseProcessor.PreprocessMouseUp(MouseButtonEventArgs e) => MouseProcessor?.PreprocessMouseUp(e);
-		void IMouseProcessor.PostprocessMouseUp(MouseButtonEventArgs e) => MouseProcessor?.PostprocessMouseUp(e);
-		void IMouseProcessor.PreprocessMouseDown(MouseButtonEventArgs e) => MouseProcessor?.PreprocessMouseDown(e);
-		void IMouseProcessor.PostprocessMouseDown(MouseButtonEventArgs e) => MouseProcessor?.PostprocessMouseDown(e);
-		void IMouseProcessor.PreprocessMouseMove(MouseEventArgs e) => MouseProcessor?.PreprocessMouseMove(e);
-		void IMouseProcessor.PostprocessMouseMove(MouseEventArgs e) => MouseProcessor?.PostprocessMouseMove(e);
-		void IMouseProcessor.PreprocessMouseWheel(MouseWheelEventArgs e) => MouseProcessor?.PreprocessMouseWheel(e);
-		void IMouseProcessor.PostprocessMouseWheel(MouseWheelEventArgs e) => MouseProcessor?.PostprocessMouseWheel(e);
-		void IMouseProcessor.PreprocessMouseEnter(MouseEventArgs e) => MouseProcessor?.PreprocessMouseEnter(e);
-		void IMouseProcessor.PostprocessMouseEnter(MouseEventArgs e) => MouseProcessor?.PostprocessMouseEnter(e);
-		void IMouseProcessor.PreprocessMouseLeave(MouseEventArgs e) => MouseProcessor?.PreprocessMouseLeave(e);
-		void IMouseProcessor.PostprocessMouseLeave(MouseEventArgs e) => MouseProcessor?.PostprocessMouseLeave(e);
+		void IMouseProcessor.PreprocessMouseLeftButtonDown(PointerPressedEventArgs e) => intellisenseSessionStack.CollapseAllSessions();
+		void IMouseProcessor.PostprocessMouseLeftButtonDown(PointerPressedEventArgs e) => MouseProcessor?.PostprocessMouseLeftButtonDown(e);
+		void IMouseProcessor.PreprocessMouseRightButtonDown(PointerPressedEventArgs e) => MouseProcessor?.PreprocessMouseRightButtonDown(e);
+		void IMouseProcessor.PostprocessMouseRightButtonDown(PointerPressedEventArgs e) => MouseProcessor?.PostprocessMouseRightButtonDown(e);
+		void IMouseProcessor.PreprocessMouseLeftButtonUp(PointerEventArgs e) => MouseProcessor?.PreprocessMouseLeftButtonUp(e);
+		void IMouseProcessor.PostprocessMouseLeftButtonUp(PointerEventArgs e) => MouseProcessor?.PostprocessMouseLeftButtonUp(e);
+		void IMouseProcessor.PreprocessMouseRightButtonUp(PointerEventArgs e) => MouseProcessor?.PreprocessMouseRightButtonUp(e);
+		void IMouseProcessor.PostprocessMouseRightButtonUp(PointerEventArgs e) => MouseProcessor?.PostprocessMouseRightButtonUp(e);
+		void IMouseProcessor.PreprocessMouseUp(PointerEventArgs e) => MouseProcessor?.PreprocessMouseUp(e);
+		void IMouseProcessor.PostprocessMouseUp(PointerEventArgs e) => MouseProcessor?.PostprocessMouseUp(e);
+		void IMouseProcessor.PreprocessMouseDown(PointerPressedEventArgs e) => MouseProcessor?.PreprocessMouseDown(e);
+		void IMouseProcessor.PostprocessMouseDown(PointerPressedEventArgs e) => MouseProcessor?.PostprocessMouseDown(e);
+		void IMouseProcessor.PreprocessMouseMove(PointerEventArgs e) => MouseProcessor?.PreprocessMouseMove(e);
+		void IMouseProcessor.PostprocessMouseMove(PointerEventArgs e) => MouseProcessor?.PostprocessMouseMove(e);
+		void IMouseProcessor.PreprocessMouseWheel(PointerWheelEventArgs e) => MouseProcessor?.PreprocessMouseWheel(e);
+		void IMouseProcessor.PostprocessMouseWheel(PointerWheelEventArgs e) => MouseProcessor?.PostprocessMouseWheel(e);
+		void IMouseProcessor.PreprocessMouseEnter(PointerEventArgs e) => MouseProcessor?.PreprocessMouseEnter(e);
+		void IMouseProcessor.PostprocessMouseEnter(PointerEventArgs e) => MouseProcessor?.PostprocessMouseEnter(e);
+		void IMouseProcessor.PreprocessMouseLeave(PointerEventArgs e) => MouseProcessor?.PreprocessMouseLeave(e);
+		void IMouseProcessor.PostprocessMouseLeave(PointerEventArgs e) => MouseProcessor?.PostprocessMouseLeave(e);
 		void IMouseProcessor.PreprocessDragLeave(DragEventArgs e) => MouseProcessor?.PreprocessDragLeave(e);
 		void IMouseProcessor.PostprocessDragLeave(DragEventArgs e) => MouseProcessor?.PostprocessDragLeave(e);
 		void IMouseProcessor.PreprocessDragOver(DragEventArgs e) => MouseProcessor?.PreprocessDragOver(e);
@@ -78,23 +76,5 @@ namespace dnSpy.Language.Intellisense {
 		void IMouseProcessor.PostprocessDragEnter(DragEventArgs e) => MouseProcessor?.PostprocessDragEnter(e);
 		void IMouseProcessor.PreprocessDrop(DragEventArgs e) => MouseProcessor?.PreprocessDrop(e);
 		void IMouseProcessor.PostprocessDrop(DragEventArgs e) => MouseProcessor?.PostprocessDrop(e);
-		void IMouseProcessor.PreprocessQueryContinueDrag(QueryContinueDragEventArgs e) => MouseProcessor?.PreprocessQueryContinueDrag(e);
-		void IMouseProcessor.PostprocessQueryContinueDrag(QueryContinueDragEventArgs e) => MouseProcessor?.PostprocessQueryContinueDrag(e);
-		void IMouseProcessor.PreprocessGiveFeedback(GiveFeedbackEventArgs e) => MouseProcessor?.PreprocessGiveFeedback(e);
-		void IMouseProcessor.PostprocessGiveFeedback(GiveFeedbackEventArgs e) => MouseProcessor?.PostprocessGiveFeedback(e);
-		void IMouseProcessor2.PreprocessTouchDown(TouchEventArgs e) => MouseProcessor2?.PreprocessTouchDown(e);
-		void IMouseProcessor2.PostprocessTouchDown(TouchEventArgs e) => MouseProcessor2?.PostprocessTouchDown(e);
-		void IMouseProcessor2.PreprocessTouchUp(TouchEventArgs e) => MouseProcessor2?.PreprocessTouchUp(e);
-		void IMouseProcessor2.PostprocessTouchUp(TouchEventArgs e) => MouseProcessor2?.PostprocessTouchUp(e);
-		void IMouseProcessor2.PreprocessStylusSystemGesture(StylusSystemGestureEventArgs e) => MouseProcessor2?.PreprocessStylusSystemGesture(e);
-		void IMouseProcessor2.PostprocessStylusSystemGesture(StylusSystemGestureEventArgs e) => MouseProcessor2?.PostprocessStylusSystemGesture(e);
-		void IMouseProcessor2.PreprocessManipulationInertiaStarting(ManipulationInertiaStartingEventArgs e) => MouseProcessor2?.PreprocessManipulationInertiaStarting(e);
-		void IMouseProcessor2.PostprocessManipulationInertiaStarting(ManipulationInertiaStartingEventArgs e) => MouseProcessor2?.PostprocessManipulationInertiaStarting(e);
-		void IMouseProcessor2.PreprocessManipulationStarting(ManipulationStartingEventArgs e) => MouseProcessor2?.PreprocessManipulationStarting(e);
-		void IMouseProcessor2.PostprocessManipulationStarting(ManipulationStartingEventArgs e) => MouseProcessor2?.PostprocessManipulationStarting(e);
-		void IMouseProcessor2.PreprocessManipulationDelta(ManipulationDeltaEventArgs e) => MouseProcessor2?.PreprocessManipulationDelta(e);
-		void IMouseProcessor2.PostprocessManipulationDelta(ManipulationDeltaEventArgs e) => MouseProcessor2?.PostprocessManipulationDelta(e);
-		void IMouseProcessor2.PreprocessManipulationCompleted(ManipulationCompletedEventArgs e) => MouseProcessor2?.PreprocessManipulationCompleted(e);
-		void IMouseProcessor2.PostprocessManipulationCompleted(ManipulationCompletedEventArgs e) => MouseProcessor2?.PostprocessManipulationCompleted(e);
 	}
 }

@@ -28,7 +28,7 @@ namespace dnSpy.Language.Intellisense {
 		public IIntellisenseSessionStack GetStackForTextView(ITextView textView) {
 			if (textView is null)
 				throw new ArgumentNullException(nameof(textView));
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			if (wpfTextView is null)
 				throw new InvalidOperationException();
 			return textView.Properties.GetOrCreateSingletonProperty(typeof(IntellisenseSessionStack), () => new IntellisenseSessionStack(wpfTextView));

@@ -48,10 +48,10 @@ namespace dnSpy.Text.Editor {
 	}
 
 	sealed class UriQuickInfoSource : IQuickInfoSource {
-		readonly IWpfTextView textView;
+		readonly IAvaloniaTextView textView;
 		readonly IViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 
-		public UriQuickInfoSource(IWpfTextView textView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService) {
+		public UriQuickInfoSource(IAvaloniaTextView textView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService) {
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
 			this.viewTagAggregatorFactoryService = viewTagAggregatorFactoryService ?? throw new ArgumentNullException(nameof(viewTagAggregatorFactoryService));
 		}

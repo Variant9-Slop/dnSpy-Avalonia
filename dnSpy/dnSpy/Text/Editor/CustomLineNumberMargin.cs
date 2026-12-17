@@ -20,7 +20,6 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.Formatting;
@@ -30,13 +29,13 @@ using Microsoft.VisualStudio.Text.Formatting;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.LeftSelection)]
 	[Name(PredefinedDsMarginNames.CustomLineNumber)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedDsTextViewRoles.CustomLineNumberMargin)]
 	[Order(Before = PredefinedMarginNames.Spacer)]
-	sealed class CustomLineNumberMarginProvider : IWpfTextViewMarginProvider {
+	sealed class CustomLineNumberMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IClassificationFormatMapService classificationFormatMapService;
 		readonly ITextFormatterProvider textFormatterProvider;
 
@@ -46,21 +45,21 @@ namespace dnSpy.Text.Editor {
 			this.textFormatterProvider = textFormatterProvider;
 		}
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new CustomLineNumberMarginImpl(wpfTextViewHost, classificationFormatMapService, textFormatterProvider);
 	}
 
 	sealed class CustomLineNumberMarginImpl : LineNumberMarginBase, ICustomLineNumberMargin {
 		ICustomLineNumberMarginOwner? owner;
 
-		public CustomLineNumberMarginImpl(IWpfTextViewHost wpfTextViewHost, IClassificationFormatMapService classificationFormatMapService, ITextFormatterProvider textFormatterProvider)
+		public CustomLineNumberMarginImpl(IAvaloniaTextViewHost wpfTextViewHost, IClassificationFormatMapService classificationFormatMapService, ITextFormatterProvider textFormatterProvider)
 			: base(PredefinedDsMarginNames.CustomLineNumber, wpfTextViewHost, classificationFormatMapService, textFormatterProvider) => CustomLineNumberMargin.SetMargin(wpfTextViewHost.TextView, this);
 
 		void ICustomLineNumberMargin.SetOwner(ICustomLineNumberMarginOwner owner) {
 			if (this.owner is not null)
 				throw new InvalidOperationException();
 			this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
-			if (Visibility == Visibility.Visible)
+			if (IsVisible)
 				owner.OnVisible();
 			RefreshMargin();
 		}

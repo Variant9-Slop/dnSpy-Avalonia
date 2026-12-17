@@ -21,9 +21,11 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Text.Editor;
@@ -37,22 +39,22 @@ using Microsoft.VisualStudio.Text.Tagging;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedTextViewRoles.Document)]
 	[TextViewRole(PredefinedDsTextViewRoles.CanHaveLineSeparator)]
 	[ContentType(ContentTypes.Text)]
-	sealed class LineSeparatorWpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class LineSeparatorWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly ILineSeparatorServiceProvider lineSeparatorServiceProvider;
 
 		[ImportingConstructor]
 		LineSeparatorWpfTextViewCreationListener(ILineSeparatorServiceProvider lineSeparatorServiceProvider) => this.lineSeparatorServiceProvider = lineSeparatorServiceProvider;
 
-		public void TextViewCreated(IWpfTextView textView) =>
+		public void TextViewCreated(IAvaloniaTextView textView) =>
 			lineSeparatorServiceProvider.InstallLineSeparatorService(textView);
 	}
 
 	interface ILineSeparatorServiceProvider {
-		void InstallLineSeparatorService(IWpfTextView wpfTextView);
+		void InstallLineSeparatorService(IAvaloniaTextView wpfTextView);
 	}
 
 	[Export(typeof(ILineSeparatorServiceProvider))]
@@ -66,7 +68,7 @@ namespace dnSpy.Text.Editor {
 			this.editorFormatMapService = editorFormatMapService;
 		}
 
-		public void InstallLineSeparatorService(IWpfTextView wpfTextView) {
+		public void InstallLineSeparatorService(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(LineSeparatorService), () => new LineSeparatorService(wpfTextView, viewTagAggregatorFactoryService, editorFormatMapService));
@@ -82,7 +84,7 @@ namespace dnSpy.Text.Editor {
 		static AdornmentLayerDefinition? theAdornmentLayerDefinition;
 #pragma warning restore CS0169
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 		readonly IEditorFormatMapService editorFormatMapService;
 		readonly List<LineSeparatorElement> lineSeparatorElements;
@@ -90,9 +92,9 @@ namespace dnSpy.Text.Editor {
 		IEditorFormatMap? editorFormatMap;
 		IAdornmentLayer? adornmentLayer;
 		ITagAggregator<ILineSeparatorTag>? tagAggregator;
-		Brush? lineSeparatorBrush;
+		IBrush? lineSeparatorBrush;
 
-		public LineSeparatorService(IWpfTextView wpfTextView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService, IEditorFormatMapService editorFormatMapService) {
+		public LineSeparatorService(IAvaloniaTextView wpfTextView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService, IEditorFormatMapService editorFormatMapService) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.viewTagAggregatorFactoryService = viewTagAggregatorFactoryService ?? throw new ArgumentNullException(nameof(viewTagAggregatorFactoryService));
 			this.editorFormatMapService = editorFormatMapService ?? throw new ArgumentNullException(nameof(editorFormatMapService));
@@ -145,9 +147,8 @@ namespace dnSpy.Text.Editor {
 			var props = editorFormatMap.GetProperties(ThemeClassificationTypeNameKeys.LineSeparator);
 			var brush = ResourceDictionaryUtilities.GetForegroundBrush(props);
 			if (brush is null)
-				brush = new SolidColorBrush(Color.FromRgb(0xA5, 0xA5, 0xA5));
-			if (brush.CanFreeze)
-				brush.Freeze();
+				brush = new ImmutableSolidColorBrush(Color.FromRgb(0xA5, 0xA5, 0xA5));
+			brush = brush.ToImmutable();
 			if (!BrushComparer.Equals(lineSeparatorBrush, brush)) {
 				lineSeparatorBrush = brush;
 				UpdateLineSeparatorElementsForeground();
@@ -161,7 +162,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		sealed class LineSeparatorElement : Border {
-			public Brush? Brush {
+			public IBrush? Brush {
 				get => BorderBrush;
 				set => BorderBrush = value;
 			}
@@ -172,7 +173,7 @@ namespace dnSpy.Text.Editor {
 
 			const double HEIGHT = 1;
 
-			public LineSeparatorElement(SnapshotSpan span, double yBottom, double width, Brush? brush, object lineIdentityTag) {
+			public LineSeparatorElement(SnapshotSpan span, double yBottom, double width, IBrush? brush, object lineIdentityTag) {
 				if (span.Snapshot is null)
 					throw new ArgumentException();
 				Span = span;
@@ -185,7 +186,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void TagAggregator_BatchedTagsChanged(object? sender, BatchedTagsChangedEventArgs e) {
-			wpfTextView.VisualElement.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (wpfTextView.IsClosed || tagAggregator != sender)
 				return;
 			List<SnapshotSpan>? intersectionSpans = null;
@@ -289,7 +290,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		readonly AdornmentRemovedCallback onRemovedDelegate;
-		void OnRemoved(object tag, UIElement element) {
+		void OnRemoved(object tag, Control element) {
 			Debug.Assert(lineSeparatorElements.Count == usedLines.Count);
 			var lineSepElem = (LineSeparatorElement)element;
 			lineSeparatorElements.Remove(lineSepElem);

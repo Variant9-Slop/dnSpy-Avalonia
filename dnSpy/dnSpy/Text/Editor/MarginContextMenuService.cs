@@ -22,7 +22,9 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.MEF;
@@ -37,18 +39,26 @@ namespace dnSpy.Text.Editor {
 		MarginContextMenuService([ImportMany] IEnumerable<Lazy<IMarginContextMenuHandlerProvider, IMarginContextMenuHandlerProviderMetadata>> marginContextMenuHandlerProviders) => this.marginContextMenuHandlerProviders = marginContextMenuHandlerProviders.ToArray();
 
 		sealed class GuidObjectsProvider : IGuidObjectsProvider {
-			readonly IWpfTextViewHost wpfTextViewHost;
-			readonly IWpfTextViewMargin margin;
+			readonly IAvaloniaTextViewHost wpfTextViewHost;
+			readonly IAvaloniaTextViewMargin margin;
 			readonly string marginName;
 			readonly Lazy<IMarginContextMenuHandlerProvider, IMarginContextMenuHandlerProviderMetadata>[] marginContextMenuHandlerProviders;
 			IMarginContextMenuHandler[]? handlers;
+			// Pointer position of the last context menu request, relative to the margin
+			Point contextRequestedPosition;
 
-			public GuidObjectsProvider(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin, string marginName, Lazy<IMarginContextMenuHandlerProvider, IMarginContextMenuHandlerProviderMetadata>[] marginContextMenuHandlerProviders) {
+			public GuidObjectsProvider(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin, string marginName, Lazy<IMarginContextMenuHandlerProvider, IMarginContextMenuHandlerProviderMetadata>[] marginContextMenuHandlerProviders) {
 				this.wpfTextViewHost = wpfTextViewHost;
 				this.margin = margin;
 				this.marginName = marginName;
 				this.marginContextMenuHandlerProviders = marginContextMenuHandlerProviders;
+				// Added before the context menu provider's handler, which calls GetGuidObjects()
+				margin.VisualElement.ContextRequested += VisualElement_ContextRequested;
 			}
+
+			// A request from the keyboard has no position: the margin's top left corner is used
+			void VisualElement_ContextRequested(object? sender, ContextRequestedEventArgs e) =>
+				contextRequestedPosition = e.TryGetPosition(margin.GetContentElement(), out var position) ? position : default;
 
 			void InitializeHandlers() {
 				if (handlers is not null)
@@ -71,7 +81,7 @@ namespace dnSpy.Text.Editor {
 					InitializeHandlers();
 				Debug2.Assert(handlers is not null);
 
-				var point = Mouse.PrimaryDevice.GetPosition(margin.VisualElement);
+				var point = contextRequestedPosition;
 
 				yield return new GuidObject(MenuConstants.GUIDOBJ_WPF_TEXTVIEW_HOST_GUID, wpfTextViewHost);
 				yield return new GuidObject(MenuConstants.GUIDOBJ_WPF_TEXTVIEW_GUID, wpfTextViewHost.TextView);
@@ -85,7 +95,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public IGuidObjectsProvider Create(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin, string marginName) {
+		public IGuidObjectsProvider Create(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin, string marginName) {
 			if (wpfTextViewHost is null)
 				throw new ArgumentNullException(nameof(wpfTextViewHost));
 			if (margin is null)
@@ -96,5 +106,12 @@ namespace dnSpy.Text.Editor {
 				throw new ArgumentException();
 			return new GuidObjectsProvider(wpfTextViewHost, margin, marginName, marginContextMenuHandlerProviders);
 		}
+	}
+
+	static class TextViewMarginExtensions {
+		// Margins that zoom with the text view (glyph, left selection) are the child of a LayoutTransformControl, their
+		// VisualElement. Positions relative to the returned element are in the margin's own, unzoomed units.
+		public static Control GetContentElement(this IAvaloniaTextViewMargin margin) =>
+			margin.VisualElement is LayoutTransformControl { Child: Control child } ? child : margin.VisualElement;
 	}
 }

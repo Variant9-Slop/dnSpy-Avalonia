@@ -22,7 +22,8 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Metadata;
@@ -111,7 +112,7 @@ namespace dnSpy.Text.Editor {
 		sealed class NullGlyphTextMarkerHandler : IGlyphTextMarkerHandler {
 			public static readonly NullGlyphTextMarkerHandler Instance = new NullGlyphTextMarkerHandler();
 			IGlyphTextMarkerHandlerMouseProcessor? IGlyphTextMarkerHandler.MouseProcessor => null;
-			FrameworkElement? IGlyphTextMarkerHandler.GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) => null;
+			Control? IGlyphTextMarkerHandler.GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) => null;
 			GlyphTextMarkerToolTip? IGlyphTextMarkerHandler.GetToolTipContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) => null;
 			IEnumerable<GuidObject> IGlyphTextMarkerHandler.GetContextMenuObjects(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, Point marginRelativePoint) { yield break; }
 		}

@@ -19,8 +19,11 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Diagnostics;
-using System.Windows.Input;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
@@ -44,24 +47,25 @@ namespace dnSpy.Text.Editor {
 			this.messageBoxService = messageBoxService;
 		}
 
-		public IMouseProcessor GetAssociatedProcessor(IWpfTextView wpfTextView) =>
+		public IMouseProcessor GetAssociatedProcessor(IAvaloniaTextView wpfTextView) =>
 			wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(UriMouseProcessor), () => new UriMouseProcessor(wpfTextView, viewTagAggregatorFactoryService, messageBoxService));
 	}
 
 	sealed class UriMouseProcessor : MouseProcessorBase {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 		readonly IMessageBoxService messageBoxService;
-		readonly Cursor origCursor;
+		readonly Cursor? origCursor;
 		bool hasWrittenCursor;
+		static readonly Cursor handCursor = new Cursor(StandardCursorType.Hand);
 
-		public UriMouseProcessor(IWpfTextView wpfTextView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService, IMessageBoxService messageBoxService) {
+		public UriMouseProcessor(IAvaloniaTextView wpfTextView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService, IMessageBoxService messageBoxService) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.messageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
 			this.viewTagAggregatorFactoryService = viewTagAggregatorFactoryService ?? throw new ArgumentNullException(nameof(viewTagAggregatorFactoryService));
 			origCursor = wpfTextView.VisualElement.Cursor;
-			wpfTextView.VisualElement.PreviewKeyDown += VisualElement_PreviewKeyDown;
-			wpfTextView.VisualElement.PreviewKeyUp += VisualElement_PreviewKeyUp;
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown, RoutingStrategies.Tunnel);
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp, RoutingStrategies.Tunnel);
 			wpfTextView.Closed += WpfTextView_Closed;
 		}
 
@@ -70,28 +74,31 @@ namespace dnSpy.Text.Editor {
 			set {
 				if (isControlDown != value) {
 					isControlDown = value;
-					UpdateCursor(defaultMouseEventArgs);
+					UpdateCursor(pointerPosition);
 				}
 			}
 		}
 		bool isControlDown;
-		static readonly MouseEventArgs defaultMouseEventArgs = new MouseEventArgs(Mouse.PrimaryDevice, 0);
+		// Pointer position (view coordinates) while the pointer is over the view
+		Point? pointerPosition;
 
-		void UpdateIsControlDown(KeyEventArgs e) => IsControlDown = (e.KeyboardDevice.Modifiers & ModifierKeys.Control) != 0;
-		void VisualElement_PreviewKeyUp(object? sender, KeyEventArgs e) => UpdateIsControlDown(e);
-		void VisualElement_PreviewKeyDown(object? sender, KeyEventArgs e) => UpdateIsControlDown(e);
+		// Some platforms (X11) report the modifiers as they were before the event, so a Ctrl key event sets the state itself
+		void UpdateIsControlDown(KeyEventArgs e, bool isKeyDown) =>
+			IsControlDown = e.Key is Key.LeftCtrl or Key.RightCtrl ? isKeyDown : (e.KeyModifiers & KeyModifiers.Control) != 0;
+		void VisualElement_PreviewKeyUp(object? sender, KeyEventArgs e) => UpdateIsControlDown(e, false);
+		void VisualElement_PreviewKeyDown(object? sender, KeyEventArgs e) => UpdateIsControlDown(e, true);
 
-		IMappingTagSpan<IUrlTag>? GetUriSpan(MouseEventArgs e) {
-			if (!IsControlDown)
+		IMappingTagSpan<IUrlTag>? GetUriSpan(Point? pointerPosition) {
+			if (!IsControlDown || pointerPosition is null)
 				return null;
-			var loc = MouseLocation.Create(wpfTextView, e, insertionPosition: false);
+			var loc = MouseLocation.Create(wpfTextView, pointerPosition.Value, insertionPosition: false);
 			if (loc.Position.VirtualSpaces > 0)
 				return null;
 			return UriHelper.GetUri(viewTagAggregatorFactoryService, wpfTextView, loc.Position.Position);
 		}
 
-		void UpdateCursor(MouseEventArgs e) {
-			var tagSpan = GetUriSpan(e);
+		void UpdateCursor(Point? pointerPosition) {
+			var tagSpan = GetUriSpan(pointerPosition);
 			if (tagSpan is null) {
 				if (hasWrittenCursor) {
 					wpfTextView.VisualElement.Cursor = origCursor;
@@ -100,28 +107,36 @@ namespace dnSpy.Text.Editor {
 			}
 			else {
 				if (!hasWrittenCursor) {
-					wpfTextView.VisualElement.Cursor = Cursors.Hand;
+					wpfTextView.VisualElement.Cursor = handCursor;
 					hasWrittenCursor = true;
 				}
 			}
 		}
 
-		public override void PostprocessMouseMove(MouseEventArgs e) => UpdateCursor(e);
+		public override void PostprocessMouseMove(PointerEventArgs e) {
+			pointerPosition = e.GetPosition(wpfTextView.VisualElement);
+			UpdateCursor(pointerPosition);
+		}
 
-		public override void PreprocessMouseLeftButtonDown(MouseButtonEventArgs e) {
+		public override void PostprocessMouseLeave(PointerEventArgs e) => pointerPosition = null;
+
+		public override void PreprocessMouseLeftButtonDown(PointerPressedEventArgs e) {
 			if (e.Handled)
 				return;
-			var tagSpan = GetUriSpan(e);
+			var tagSpan = GetUriSpan(e.GetPosition(wpfTextView.VisualElement));
 			if (tagSpan is null)
 				return;
 			e.Handled = true;
-			StartBrowser(tagSpan.Tag.Url);
+			_ = StartBrowserAsync(tagSpan.Tag.Url);
 		}
 
-		void StartBrowser(Uri uri) {
+		async Task StartBrowserAsync(Uri uri) {
 			try {
-				if (uri.IsAbsoluteUri)
-					Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+				if (uri.IsAbsoluteUri) {
+					var launcher = TopLevel.GetTopLevel(wpfTextView.VisualElement)?.Launcher;
+					if (launcher is null || !await launcher.LaunchUriAsync(uri))
+						messageBoxService.Show(dnSpy_Resources.CouldNotStartBrowser);
+				}
 			}
 			catch {
 				messageBoxService.Show(dnSpy_Resources.CouldNotStartBrowser);
@@ -129,8 +144,8 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void WpfTextView_Closed(object? sender, EventArgs e) {
-			wpfTextView.VisualElement.PreviewKeyDown -= VisualElement_PreviewKeyDown;
-			wpfTextView.VisualElement.PreviewKeyUp -= VisualElement_PreviewKeyUp;
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp);
 			wpfTextView.Closed -= WpfTextView_Closed;
 		}
 	}

@@ -21,9 +21,9 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text;
@@ -45,7 +45,7 @@ namespace dnSpy.Text.Editor {
 		public ITagger<T>? CreateTagger<T>(ITextView textView, ITextBuffer buffer) where T : ITag {
 			if (textView.TextBuffer != buffer)
 				return null;
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is null)
 				return null;
@@ -76,7 +76,7 @@ namespace dnSpy.Text.Editor {
 	}
 
 	interface IIntraTextAdornmentServiceProvider {
-		IIntraTextAdornmentService Get(IWpfTextView wpfTextView);
+		IIntraTextAdornmentService Get(IAvaloniaTextView wpfTextView);
 	}
 
 	[Export(typeof(IIntraTextAdornmentServiceProvider))]
@@ -86,7 +86,7 @@ namespace dnSpy.Text.Editor {
 		[ImportingConstructor]
 		IntraTextAdornmentServiceProvider(IViewTagAggregatorFactoryService viewTagAggregatorFactoryService) => this.viewTagAggregatorFactoryService = viewTagAggregatorFactoryService;
 
-		public IIntraTextAdornmentService Get(IWpfTextView wpfTextView) {
+		public IIntraTextAdornmentService Get(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			return wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(IntraTextAdornmentService), () => new IntraTextAdornmentService(wpfTextView, viewTagAggregatorFactoryService));
@@ -107,7 +107,7 @@ namespace dnSpy.Text.Editor {
 		static AdornmentLayerDefinition? adornmentLayer;
 #pragma warning restore CS0169
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly ITagAggregator<IntraTextAdornmentTag> tagAggregator;
 		readonly List<AdornmentTagInfo> adornmentTagInfos;
 		readonly HashSet<object> currentLineIdentityTags;
@@ -115,7 +115,7 @@ namespace dnSpy.Text.Editor {
 		IIntraTextAdornmentServiceSpaceNegotiatingAdornmentTagger? tagger;
 		static readonly object providerTag = new object();
 
-		public IntraTextAdornmentService(IWpfTextView wpfTextView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService) {
+		public IntraTextAdornmentService(IAvaloniaTextView wpfTextView, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService) {
 			if (viewTagAggregatorFactoryService is null)
 				throw new ArgumentNullException(nameof(viewTagAggregatorFactoryService));
 			adornmentTagInfos = new List<AdornmentTagInfo>();
@@ -153,12 +153,12 @@ namespace dnSpy.Text.Editor {
 		sealed class AdornmentTagInfo {
 			public SpaceNegotiatingAdornmentTag? Tag;
 			public readonly SnapshotSpan Span;
-			public readonly UIElement UserUIElement;
+			public readonly Control UserUIElement;
 			public ZoomingUIElement? TopUIElement;
 			public readonly IMappingTagSpan<IntraTextAdornmentTag> TagSpan;
 			public object? LineIdentityTag;
 
-			public AdornmentTagInfo(SnapshotSpan span, UIElement element, IMappingTagSpan<IntraTextAdornmentTag> tagSpan) {
+			public AdornmentTagInfo(SnapshotSpan span, Control element, IMappingTagSpan<IntraTextAdornmentTag> tagSpan) {
 				Span = span;
 				UserUIElement = element;
 				TagSpan = tagSpan;
@@ -250,7 +250,7 @@ namespace dnSpy.Text.Editor {
 		bool AddAdornment(AdornmentTagInfo adornmentInfo, ITextViewLine line) {
 			Debug2.Assert(adornmentInfo.TopUIElement is not null);
 			Debug2.Assert(layer is not null);
-			SizeChangedEventHandler sizeChanged = (a, e) => {
+			EventHandler<SizeChangedEventArgs> sizeChanged = (a, e) => {
 				var bounds = line.GetAdornmentBounds(adornmentInfo);
 				if (bounds is null)
 					return;
@@ -279,14 +279,14 @@ namespace dnSpy.Text.Editor {
 			return added;
 		}
 
-		sealed class ZoomingUIElement : ContentControl {
-			readonly UIElement uiElem;
-			public ZoomingUIElement(UIElement uiElem) => this.uiElem = uiElem;
-			public void Initialize() => Content = uiElem;
+		sealed class ZoomingUIElement : LayoutTransformControl {
+			readonly Control uiElem;
+			public ZoomingUIElement(Control uiElem) => this.uiElem = uiElem;
+			public void Initialize() => Child = uiElem;
 			public void SetScale(double value) =>
-				LayoutTransform = value == 1 ? ScaleTransform.Identity : new ScaleTransform(1, value);
+				LayoutTransform = value == 1 ? null : new ScaleTransform(1, value);
 			// Make sure the UIElement can be cached and re-used
-			public void OnRemoved() => Content = null;
+			public void OnRemoved() => Child = null;
 		}
 
 		public void RegisterTagger(IIntraTextAdornmentServiceSpaceNegotiatingAdornmentTagger tagger) {

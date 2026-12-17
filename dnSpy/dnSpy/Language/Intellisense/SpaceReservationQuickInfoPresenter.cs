@@ -18,14 +18,14 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Language.Intellisense;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Adornments;
 
 namespace dnSpy.Language.Intellisense {
 	sealed class SpaceReservationQuickInfoPresenter : QuickInfoPresenterBase, IPopupIntellisensePresenter {
-		UIElement IPopupIntellisensePresenter.SurfaceElement => control;
+		Control IPopupIntellisensePresenter.SurfaceElement => control;
 		PopupStyles IPopupIntellisensePresenter.PopupStyles => PopupStyles.PositionClosest;
 		string IPopupIntellisensePresenter.SpaceReservationManagerName => IntellisenseSpaceReservationManagerNames.QuickInfoSpaceReservationManagerName;
 		event EventHandler? IPopupIntellisensePresenter.SurfaceElementChanged { add { } remove { } }

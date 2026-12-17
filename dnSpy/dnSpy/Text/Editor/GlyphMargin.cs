@@ -22,11 +22,10 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Text;
@@ -43,14 +42,14 @@ using Microsoft.VisualStudio.Text.Tagging;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.Left)]
 	[Name(PredefinedMarginNames.Glyph)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[TextViewRole(PredefinedDsTextViewRoles.CanHaveGlyphTextMarkerService)]
 	[Order(Before = PredefinedMarginNames.LeftSelection)]
-	sealed class GlyphMarginProvider : IWpfTextViewMarginProvider {
+	sealed class GlyphMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IMenuService menuService;
 		readonly IViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 		readonly IEditorFormatMapService editorFormatMapService;
@@ -68,16 +67,18 @@ namespace dnSpy.Text.Editor {
 			this.marginContextMenuHandlerProviderService = marginContextMenuHandlerProviderService;
 		}
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new GlyphMargin(menuService, wpfTextViewHost, viewTagAggregatorFactoryService, editorFormatMapService, glyphMouseProcessorProviders, glyphFactoryProviders, marginContextMenuHandlerProviderService);
 	}
 
-	sealed class GlyphMargin : Canvas, IWpfTextViewMargin {
+	sealed class GlyphMargin : Canvas, IAvaloniaTextViewMargin {
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsGlyphMarginEnabled();
-		public double MarginSize => ActualWidth;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Width : 0;
+		public Control VisualElement => zoomControl;
 
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
+		// Zooms the margin with the text view
+		readonly LayoutTransformControl zoomControl;
 		readonly IViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 		readonly IEditorFormatMapService editorFormatMapService;
 		readonly Lazy<IGlyphMouseProcessorProvider, IGlyphMouseProcessorProviderMetadata>[] lazyGlyphMouseProcessorProviders;
@@ -114,16 +115,16 @@ namespace dnSpy.Text.Editor {
 		}
 
 		readonly struct IconInfo {
-			public UIElement Element { get; }
+			public Control Element { get; }
 			public double BaseTopValue { get; }
 			public int Order { get; }
-			public IconInfo(int order, UIElement element) {
+			public IconInfo(int order, Control element) {
 				Element = element ?? throw new ArgumentNullException(nameof(element));
 				BaseTopValue = GetBaseTopValue(element);
 				Order = order;
 			}
 
-			static double GetBaseTopValue(UIElement element) {
+			static double GetBaseTopValue(Control element) {
 				double top = GetTop(element);
 				return double.IsNaN(top) ? 0 : top;
 			}
@@ -132,7 +133,7 @@ namespace dnSpy.Text.Editor {
 		// Need to make it a constant since ActualWidth isn't always valid when we need it
 		const double MARGIN_WIDTH = 17;
 
-		public GlyphMargin(IMenuService menuService, IWpfTextViewHost wpfTextViewHost, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService, IEditorFormatMapService editorFormatMapService, Lazy<IGlyphMouseProcessorProvider, IGlyphMouseProcessorProviderMetadata>[] glyphMouseProcessorProviders, Lazy<IGlyphFactoryProvider, IGlyphMetadata>[] glyphFactoryProviders, IMarginContextMenuService marginContextMenuHandlerProviderService) {
+		public GlyphMargin(IMenuService menuService, IAvaloniaTextViewHost wpfTextViewHost, IViewTagAggregatorFactoryService viewTagAggregatorFactoryService, IEditorFormatMapService editorFormatMapService, Lazy<IGlyphMouseProcessorProvider, IGlyphMouseProcessorProviderMetadata>[] glyphMouseProcessorProviders, Lazy<IGlyphFactoryProvider, IGlyphMetadata>[] glyphFactoryProviders, IMarginContextMenuService marginContextMenuHandlerProviderService) {
 			if (menuService is null)
 				throw new ArgumentNullException(nameof(menuService));
 			glyphFactories = new Dictionary<Type, GlyphFactoryInfo>();
@@ -143,24 +144,21 @@ namespace dnSpy.Text.Editor {
 			lazyGlyphMouseProcessorProviders = glyphMouseProcessorProviders ?? throw new ArgumentNullException(nameof(glyphMouseProcessorProviders));
 			lazyGlyphFactoryProviders = glyphFactoryProviders ?? throw new ArgumentNullException(nameof(glyphFactoryProviders));
 
-			var binding = new Binding {
-				Path = new PropertyPath(BackgroundProperty),
-				Source = this,
-			};
-			SetBinding(DsImage.BackgroundBrushProperty, binding);
+			Bind(DsImage.BackgroundBrushProperty, this.GetObservable(BackgroundProperty));
+			zoomControl = new LayoutTransformControl { Child = this };
 
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
 			wpfTextViewHost.TextView.ZoomLevelChanged += TextView_ZoomLevelChanged;
-			IsVisibleChanged += GlyphMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged += GlyphMargin_IsVisibleInWindowChanged;
 			UpdateVisibility();
 			Width = MARGIN_WIDTH;
 			ClipToBounds = true;
 			menuService.InitializeContextMenu(VisualElement, new Guid(MenuConstants.GUIDOBJ_GLYPHMARGIN_GUID), marginContextMenuHandlerProviderService.Create(wpfTextViewHost, this, PredefinedMarginNames.Glyph), null, new Guid(MenuConstants.GLYPHMARGIN_GUID));
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => IsVisible = Enabled;
 		void TextView_ZoomLevelChanged(object? sender, ZoomLevelChangedEventArgs e) {
-			LayoutTransform = e.ZoomTransform;
+			zoomControl.LayoutTransform = e.ZoomTransform;
 			DsImage.SetZoom(this, e.NewZoomLevel / 100);
 		}
 
@@ -248,7 +246,7 @@ namespace dnSpy.Text.Editor {
 				return;
 			iconCanvas = new Canvas { Background = Brushes.Transparent };
 			Children.Add(iconCanvas);
-			mouseProcessorCollection = new MouseProcessorCollection(VisualElement, null, new DefaultMouseProcessor(), CreateMouseProcessors(), null);
+			mouseProcessorCollection = new MouseProcessorCollection(VisualElement, new DefaultMouseProcessor(), CreateMouseProcessors(), null);
 			wpfTextViewHost.TextView.TextDataModel.ContentTypeChanged += TextDataModel_ContentTypeChanged;
 			lineInfos = new Dictionary<object, LineInfo>();
 			tagAggregator = viewTagAggregatorFactoryService.CreateTagAggregator<IGlyphTag>(wpfTextViewHost.TextView);
@@ -259,12 +257,12 @@ namespace dnSpy.Text.Editor {
 		void TextDataModel_ContentTypeChanged(object? sender, TextDataModelContentTypeChangedEventArgs e) =>
 			InitializeGlyphFactories(e.BeforeContentType, e.AfterContentType);
 
-		void GlyphMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (Visibility == Visibility.Visible && !wpfTextViewHost.IsClosed) {
+		void GlyphMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (IsVisible && !wpfTextViewHost.IsClosed) {
 				Initialize();
 				RegisterEvents();
 				UpdateBackground();
-				SetTop(iconCanvas, -wpfTextViewHost.TextView.ViewportTop);
+				SetTop(iconCanvas!, -wpfTextViewHost.TextView.ViewportTop);
 				RefreshEverything();
 			}
 			else {
@@ -273,6 +271,25 @@ namespace dnSpy.Text.Editor {
 				foreach (var c in childCanvases)
 					c.Children.Clear();
 			}
+		}
+
+		// Raised when the margin is added to or removed from a window, or when its own IsVisible changes
+		event EventHandler? IsVisibleInWindowChanged;
+
+		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnAttachedToVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnDetachedFromVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == IsVisibleProperty)
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		void RefreshEverything() {
@@ -284,7 +301,7 @@ namespace dnSpy.Text.Editor {
 
 		void TextView_LayoutChanged(object? sender, TextViewLayoutChangedEventArgs e) {
 			if (e.OldViewState.ViewportTop != e.NewViewState.ViewportTop)
-				SetTop(iconCanvas, -wpfTextViewHost.TextView.ViewportTop);
+				SetTop(iconCanvas!, -wpfTextViewHost.TextView.ViewportTop);
 			OnNewLayout(e.NewOrReformattedLines, e.TranslatedLines);
 		}
 
@@ -323,7 +340,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void AddLine(Dictionary<object, LineInfo> newInfos, ITextViewLine line) {
-			var wpfLine = line as IWpfTextViewLine;
+			var wpfLine = line as IAvaloniaTextViewLine;
 			Debug2.Assert(wpfLine is not null);
 			if (wpfLine is null)
 				return;
@@ -333,7 +350,7 @@ namespace dnSpy.Text.Editor {
 				childCanvases[iconInfo.Order].Children.Add(iconInfo.Element);
 		}
 
-		List<IconInfo> CreateIconInfos(IWpfTextViewLine line) {
+		List<IconInfo> CreateIconInfos(IAvaloniaTextViewLine line) {
 			Debug2.Assert(tagAggregator is not null);
 			var icons = new List<IconInfo>();
 			foreach (var mappingSpan in tagAggregator.GetTags(line.ExtentAsMappingSpan)) {
@@ -364,7 +381,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void TagAggregator_BatchedTagsChanged(object? sender, BatchedTagsChangedEventArgs e) {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			HashSet<ITextViewLine>? checkedLines = null;
 			foreach (var mappingSpan in e.Spans) {
 				foreach (var span in mappingSpan.GetSpans(wpfTextViewHost.TextView.TextSnapshot))
@@ -394,7 +411,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void Update(IWpfTextViewLine line) {
+		void Update(IAvaloniaTextViewLine line) {
 			Debug2.Assert(lineInfos is not null);
 			Debug.Assert(line.VisibilityState != VisibilityState.Unattached);
 			if (!lineInfos.TryGetValue(line.IdentityTag, out var info))
@@ -419,7 +436,7 @@ namespace dnSpy.Text.Editor {
 				Background = newBackground;
 				// The images could depend on the background color, so recreate every icon
 				if (childCanvases.Any(a => a.Children.Count > 0))
-					Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(RefreshEverything));
+					Dispatcher.UIThread.Post(RefreshEverything, DispatcherPriority.Background);
 			}
 		}
 
@@ -448,7 +465,7 @@ namespace dnSpy.Text.Editor {
 			wpfTextViewHost.TextView.Options.OptionChanged -= Options_OptionChanged;
 			wpfTextViewHost.TextView.ZoomLevelChanged -= TextView_ZoomLevelChanged;
 			wpfTextViewHost.TextView.TextDataModel.ContentTypeChanged -= TextDataModel_ContentTypeChanged;
-			IsVisibleChanged -= GlyphMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged -= GlyphMargin_IsVisibleInWindowChanged;
 			UnregisterEvents();
 			lineInfos?.Clear();
 			iconCanvas?.Children.Clear();
