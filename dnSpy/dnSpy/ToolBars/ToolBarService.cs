@@ -22,12 +22,14 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Layout;
 using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Resources;
@@ -70,8 +72,11 @@ namespace dnSpy.ToolBars {
 
 	[Export(typeof(IToolBarService))]
 	sealed class ToolBarService : IToolBarService {
+		readonly IWpfCommandService wpfCommandService;
+
 		[ImportingConstructor]
-		ToolBarService([ImportMany] IEnumerable<Lazy<IToolBarButton, IToolBarButtonMetadata>> tbButtonMef, [ImportMany] IEnumerable<Lazy<IToolBarObject, IToolBarObjectMetadata>> tbObjectMef) {
+		ToolBarService(IWpfCommandService wpfCommandService, [ImportMany] IEnumerable<Lazy<IToolBarButton, IToolBarButtonMetadata>> tbButtonMef, [ImportMany] IEnumerable<Lazy<IToolBarObject, IToolBarObjectMetadata>> tbObjectMef) {
+			this.wpfCommandService = wpfCommandService;
 			this.tbButtonMef = tbButtonMef;
 			this.tbObjectMef = tbObjectMef;
 		}
@@ -126,13 +131,11 @@ namespace dnSpy.ToolBars {
 		readonly IEnumerable<Lazy<IToolBarButton, IToolBarButtonMetadata>> tbButtonMef;
 		readonly IEnumerable<Lazy<IToolBarObject, IToolBarObjectMetadata>> tbObjectMef;
 
-		public ToolBar InitializeToolBar(ToolBar? toolBar, Guid toolBarGuid, IInputElement? commandTarget) {
+		public ItemsControl InitializeToolBar(ItemsControl? toolBar, Guid toolBarGuid, Control? commandTarget) {
 			InitializeToolBarItems();
 			Debug2.Assert(guidToGroups is not null);
-			if (toolBar is null) {
-				toolBar = new ToolBar();
-				toolBar.FocusVisualStyle = null;
-			}
+			if (toolBar is null)
+				toolBar = new DsToolBar();
 
 			toolBar.Items.Clear();
 
@@ -163,11 +166,11 @@ namespace dnSpy.ToolBars {
 				}
 			}
 
-			CommandManager.InvalidateRequerySuggested();
+			CommandRequery.Raise();
 			return toolBar;
 		}
 
-		object? Create(ToolBarItemMD md, IToolBarItemContext ctx, IInputElement? commandTarget) {
+		object? Create(ToolBarItemMD md, IToolBarItemContext ctx, Control? commandTarget) {
 			if (md is ToolBarButtonMD mdButton)
 				return Create(mdButton, ctx, commandTarget);
 
@@ -178,12 +181,12 @@ namespace dnSpy.ToolBars {
 			return null;
 		}
 
-		object Create(ToolBarButtonMD md, IToolBarItemContext ctx, IInputElement? commandTarget) {
+		object Create(ToolBarButtonMD md, IToolBarItemContext ctx, Control? commandTarget) {
 			var item = (IToolBarButton)md.ToolBarItem;
 			var md2 = (IToolBarButtonMetadata)md.Metadata;
 
 			var cmdHolder = item as ICommandHolder;
-			var cmd = cmdHolder is not null ? cmdHolder.Command : new RelayCommand(a => item.Execute(ctx), a => item.IsEnabled(ctx));
+			var cmd = cmdHolder is not null ? cmdHolder.Command ?? CreateFocusCommand(cmdHolder.FocusCommand!.Value, commandTarget) : new RelayCommand(a => item.Execute(ctx), a => item.IsEnabled(ctx));
 
 			var header = ResourceHelper.GetStringOrNull(item, md2.Header);
 			var icon = md2.Icon;
@@ -196,10 +199,13 @@ namespace dnSpy.ToolBars {
 			Debug2.Assert(md2.IsToggleButton == (toggleButtonCmd is not null), "Implement IToolBarToggleButton if IsToggleButton is true");
 			if (toggleButtonCmd is not null)
 				return CreateToggleButton(toggleButtonCmd.GetBinding(ctx), cmd, commandTarget, header, toolTip, imgRef);
-			return new ToolBarButtonVM(cmd, commandTarget, header, toolTip, imgRef);
+			return new ToolBarButtonVM(cmd, header, toolTip, imgRef);
 		}
 
-		object CreateToggleButton(Binding binding, ICommand command, IInputElement? commandTarget, string? header, string? toolTip, ImageReference imgRef) {
+		ICommand CreateFocusCommand(FocusCommandId focusCommand, Control? commandTarget) =>
+			new RelayCommand(a => wpfCommandService.Execute(focusCommand, commandTarget), a => wpfCommandService.CanExecute(focusCommand, commandTarget));
+
+		object CreateToggleButton(BindingBase binding, ICommand command, Control? commandTarget, string? header, string? toolTip, ImageReference imgRef) {
 			var sp = new StackPanel();
 			sp.Orientation = Orientation.Horizontal;
 			if (!imgRef.IsDefault)
@@ -213,14 +219,13 @@ namespace dnSpy.ToolBars {
 			var checkBox = new CheckBox { Content = sp };
 			Debug2.Assert(binding is not null);
 			if (binding is not null)
-				checkBox.SetBinding(ToggleButton.IsCheckedProperty, binding);
+				checkBox.Bind(ToggleButton.IsCheckedProperty, binding);
 			if (!string.IsNullOrEmpty(toolTip))
-				checkBox.ToolTip = toolTip;
-			checkBox.FocusVisualStyle = null;
+				ToolTip.SetTip(checkBox, toolTip);
 			return checkBox;
 		}
 
-		object Create(ToolBarObjectMD md, IToolBarItemContext ctx, IInputElement? commandTarget) {
+		object Create(ToolBarObjectMD md, IToolBarItemContext ctx, Control? commandTarget) {
 			var item = (IToolBarObject)md.ToolBarItem;
 			return item.GetUIObject(ctx, commandTarget);
 		}

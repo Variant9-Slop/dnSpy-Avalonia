@@ -22,15 +22,15 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Resources;
+using dnSpy.Controls;
 using dnSpy.Images;
 
 namespace dnSpy.Menus {
@@ -64,7 +64,7 @@ namespace dnSpy.Menus {
 
 	[Export(typeof(IWpfFocusChecker))]
 	sealed class MenuWpfFocusChecker : IWpfFocusChecker {
-		public bool CanFocus => !InputManager.Current.IsInMenuMode;
+		public bool CanFocus => !CommandInputTracker.IsInMenuMode;
 
 		readonly MenuService menuService;
 
@@ -74,19 +74,22 @@ namespace dnSpy.Menus {
 
 	[Export, Export(typeof(IMenuService))]
 	sealed class MenuService : IMenuService {
+		readonly IWpfCommandService wpfCommandService;
+
 		[ImportingConstructor]
-		MenuService([ImportMany] IEnumerable<Lazy<IMenu, IMenuMetadata>> mefMenus, [ImportMany] IEnumerable<Lazy<IMenuItem, IMenuItemMetadata>> mefMenuItems) {
+		MenuService(IWpfCommandService wpfCommandService, [ImportMany] IEnumerable<Lazy<IMenu, IMenuMetadata>> mefMenus, [ImportMany] IEnumerable<Lazy<IMenuItem, IMenuItemMetadata>> mefMenuItems) {
+			this.wpfCommandService = wpfCommandService;
 			guidToGroups = null;
 			this.mefMenus = mefMenus;
 			this.mefMenuItems = mefMenuItems;
 		}
 
-		public IContextMenuProvider InitializeContextMenu(FrameworkElement elem, Guid guid, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, Guid? ctxMenuGuid) {
+		public IContextMenuProvider InitializeContextMenu(Control elem, Guid guid, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, Guid? ctxMenuGuid) {
 			Debug.Assert(guid != Guid.Empty);
 			return new ContextMenuProvider(this, elem, guid, provider, initCtxMenu, ctxMenuGuid);
 		}
 
-		public IContextMenuProvider InitializeContextMenu(FrameworkElement elem, string guid, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, string? ctxMenuGuid) =>
+		public IContextMenuProvider InitializeContextMenu(Control elem, string guid, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, string? ctxMenuGuid) =>
 			InitializeContextMenu(elem, new Guid(guid), provider, initCtxMenu, ctxMenuGuid is null ? (Guid?)null : new Guid(ctxMenuGuid));
 
 		void InitializeMenuItemObjects() {
@@ -200,7 +203,7 @@ namespace dnSpy.Menus {
 		}
 
 		WeakReference prevEventArgs = new WeakReference(null);
-		internal bool? ShowContextMenu(object evArgs, FrameworkElement ctxMenuElem, Guid topLevelMenuGuid, Guid ownerMenuGuid, GuidObject creatorObject, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, bool openedFromKeyboard) {
+		internal bool? ShowContextMenu(object evArgs, Control ctxMenuElem, Guid topLevelMenuGuid, Guid ownerMenuGuid, GuidObject creatorObject, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, bool openedFromKeyboard) {
 			InitializeMenuItemObjects();
 			Debug2.Assert(guidToGroups is not null);
 
@@ -223,9 +226,6 @@ namespace dnSpy.Menus {
 			// sure we use 100% zoom here (same as the context menu).
 			double defaultZoom = 1.0;
 			DsImage.SetZoom(menu, defaultZoom);
-			// Also make sure we use Display mode. Let MetroWindow handle it since it has some extra checks
-			var window = Window.GetWindow(ctxMenuElem) as MetroWindow;
-			window?.SetScaleTransform(menu, defaultZoom);
 
 			var allItems = CreateMenuItems(ctx, groups, null, null, true);
 			if (allItems.Count == 0)
@@ -245,9 +245,9 @@ namespace dnSpy.Menus {
 		}
 
 		static void BindBackgroundBrush(Control elem, bool isCtxMenu) =>
-			elem.SetResourceReference(DsImage.BackgroundBrushProperty, isCtxMenu ? "ContextMenuRectangleFill" : "ToolBarIconVerticalBackground");
+			elem.Bind(DsImage.BackgroundBrushProperty, elem.GetResourceObservable(isCtxMenu ? "ContextMenuRectangleFill" : "ToolBarIconVerticalBackground"));
 
-		List<object> CreateMenuItems(MenuItemContext ctx, List<MenuItemGroupMD> groups, IInputElement? commandTarget, MenuItem? firstMenuItem, bool isCtxMenu) {
+		List<object> CreateMenuItems(MenuItemContext ctx, List<MenuItemGroupMD> groups, Control? commandTarget, MenuItem? firstMenuItem, bool isCtxMenu) {
 			var allItems = new List<object>();
 
 			var items = new List<MenuItemMD>();
@@ -283,11 +283,10 @@ namespace dnSpy.Menus {
 			return allItems;
 		}
 
-		MenuItem Create(IMenuItem item, IMenuItemMetadata metadata, MenuItemContext ctx, IInputElement? commandTarget, MenuItem? menuItem, bool isCtxMenu) {
+		MenuItem Create(IMenuItem item, IMenuItemMetadata metadata, MenuItemContext ctx, Control? commandTarget, MenuItem? menuItem, bool isCtxMenu) {
 			Debug2.Assert(guidToGroups is not null);
 			if (menuItem is null)
 				menuItem = new MenuItem();
-			menuItem.CommandTarget = commandTarget;
 
 			var header = ResourceHelper.GetStringOrNull(item, metadata.Header);
 			var inputGestureText = ResourceHelper.GetStringOrNull(item, metadata.InputGestureText);
@@ -299,7 +298,7 @@ namespace dnSpy.Menus {
 			menuItem.IsChecked = item.IsChecked(ctx);
 
 			menuItem.Header = header;
-			menuItem.InputGestureText = inputGestureText;
+			InputGestureTextAP.SetInputGestureText(menuItem, inputGestureText);
 
 			var cmdHolder = item as ICommandHolder;
 			bool lastIsEnabledCallValue = false;
@@ -307,8 +306,8 @@ namespace dnSpy.Menus {
 				if (cmdHolder is null)
 					lastIsEnabledCallValue = item.IsEnabled(ctx);
 				else {
-					var routedCommand = cmdHolder.Command as RoutedCommand;
-					lastIsEnabledCallValue = commandTarget is null || routedCommand is null || routedCommand.CanExecute(ctx, commandTarget);
+					var focusCommand = cmdHolder.FocusCommand;
+					lastIsEnabledCallValue = commandTarget is null || (focusCommand is not null ? wpfCommandService.CanExecute(focusCommand.Value, commandTarget) : cmdHolder.Command!.CanExecute(null));
 				}
 				Add16x16Image(menuItem, iconImgRef.Value, lastIsEnabledCallValue);
 			}
@@ -321,8 +320,8 @@ namespace dnSpy.Menus {
 						if (e.Source == menuItem)
 							InitializeSubMenu(menuItem, ctx, itemGuid, commandTarget, isCtxMenu);
 					};
-					menuItem.SubmenuClosed += (s, e) => {
-						if (e.Source == menuItem) {
+					menuItem.PropertyChanged += (s, e) => {
+						if (s == menuItem && e.Property == MenuItem.IsSubMenuOpenProperty && e.NewValue is false) {
 							menuItem.Items.Clear();
 							menuItem.Items.Add(new MenuItem());
 						}
@@ -339,7 +338,7 @@ namespace dnSpy.Menus {
 				iconImgRef = null;
 			};
 
-			menuItem.Command = cmdHolder is not null ? cmdHolder.Command : new RelayCommand(a => {
+			menuItem.Command = cmdHolder is not null ? cmdHolder.Command ?? CreateFocusCommand(cmdHolder.FocusCommand!.Value, commandTarget) : new RelayCommand(a => {
 				Debug.Assert(!ctx.IsDisposed);
 				if (ctx?.IsDisposed == false) {
 					item.Execute(ctx);
@@ -357,6 +356,9 @@ namespace dnSpy.Menus {
 			return menuItem;
 		}
 
+		ICommand CreateFocusCommand(FocusCommandId focusCommand, Control? commandTarget) =>
+			new RelayCommand(a => wpfCommandService.Execute(focusCommand, commandTarget), a => wpfCommandService.CanExecute(focusCommand, commandTarget));
+
 		static void Add16x16Image(MenuItem menuItem, ImageReference imageReference, bool? enable = null) {
 			var image = new DsImage { ImageReference = imageReference };
 			menuItem.Icon = image;
@@ -372,7 +374,7 @@ namespace dnSpy.Menus {
 			}
 		}
 
-		void InitializeSubMenu(MenuItem menuItem, MenuItemContext ctx, Guid ownerMenuGuid, IInputElement? commandTarget, bool isCtxMenu) {
+		void InitializeSubMenu(MenuItem menuItem, MenuItemContext ctx, Guid ownerMenuGuid, Control? commandTarget, bool isCtxMenu) {
 			Reinitialize(menuItem);
 			Debug2.Assert(guidToGroups is not null);
 
@@ -390,7 +392,7 @@ namespace dnSpy.Menus {
 			}
 		}
 
-		MenuItemContext? InitializeMainSubMenu(MenuItem menuItem, MenuMD md, IInputElement? commandTarget) {
+		MenuItemContext? InitializeMainSubMenu(MenuItem menuItem, MenuMD md, Control? commandTarget) {
 			Reinitialize(menuItem);
 			Debug2.Assert(guidToGroups is not null);
 
@@ -413,7 +415,7 @@ namespace dnSpy.Menus {
 			return null;
 		}
 
-		public Menu CreateMenu(Guid menuGuid, IInputElement? commandTarget) {
+		public Menu CreateMenu(Guid menuGuid, Control? commandTarget) {
 			InitializeMenuItemObjects();
 			Debug2.Assert(guidToGroups is not null);
 			Debug2.Assert(guidToMenu is not null);
@@ -438,8 +440,8 @@ namespace dnSpy.Menus {
 						ctxTmp = InitializeMainSubMenu(topMenuItem, mdTmp, commandTarget);
 					}
 				};
-				topMenuItem.SubmenuClosed += (s, e) => {
-					if (e.Source == topMenuItem) {
+				topMenuItem.PropertyChanged += (s, e) => {
+					if (e.Property == MenuItem.IsSubMenuOpenProperty && !topMenuItem.IsSubMenuOpen) {
 						Debug2.Assert(ctxTmp is not null);
 						ctxTmp?.Dispose();
 						ctxTmp = null;

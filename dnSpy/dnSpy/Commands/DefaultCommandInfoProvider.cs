@@ -18,7 +18,7 @@
 */
 
 using System.Collections.Generic;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Command;
 
 namespace dnSpy.Commands {

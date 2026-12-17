@@ -18,37 +18,40 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Menus {
 	sealed class ContextMenuProvider : IContextMenuProvider {
 		readonly MenuService menuService;
-		readonly FrameworkElement element;
+		readonly Control element;
 		readonly Guid guid;
 		readonly IGuidObjectsProvider? provider;
 		readonly IContextMenuInitializer? initCtxMenu;
 		readonly Guid ctxMenuGuid;
 
-		public ContextMenuProvider(MenuService menuService, FrameworkElement elem, Guid guid, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, Guid? ctxMenuGuid) {
+		public ContextMenuProvider(MenuService menuService, Control elem, Guid guid, IGuidObjectsProvider? provider, IContextMenuInitializer? initCtxMenu, Guid? ctxMenuGuid) {
 			this.menuService = menuService;
 			element = elem;
 			this.guid = guid;
 			this.provider = provider;
 			this.initCtxMenu = initCtxMenu;
 			this.ctxMenuGuid = ctxMenuGuid ?? new Guid(MenuConstants.CTX_MENU_GUID);
+			// Added before the context menu so it runs before the context menu's own handler, which opens the
+			// context menu that this handler sets
+			elem.ContextRequested += FrameworkElement_ContextMenuOpening;
 			elem.ContextMenu = new ContextMenu();
-			elem.ContextMenuOpening += FrameworkElement_ContextMenuOpening;
 		}
 
-		bool IsIgnored(object? sender, ContextMenuEventArgs e) {
+		bool IsIgnored(object? sender, ContextRequestedEventArgs e) {
 			if (!(element is ListBox))
 				return false;
 
-			var o = e.OriginalSource as DependencyObject;
+			var o = e.Source as Visual;
 			while (o is not null) {
 				if (o == element)
 					return false;
@@ -63,23 +66,23 @@ namespace dnSpy.Menus {
 			return true;
 		}
 
-		void FrameworkElement_ContextMenuOpening(object? sender, ContextMenuEventArgs e) {
+		void FrameworkElement_ContextMenuOpening(object? sender, ContextRequestedEventArgs e) {
 			if (IsIgnored(sender, e))
 				return;
 
-			bool? b = menuService.ShowContextMenu(e, element, ctxMenuGuid, ctxMenuGuid, new GuidObject(guid, element), provider, initCtxMenu, e.CursorLeft == -1 && e.CursorTop == -1);
+			bool? b = menuService.ShowContextMenu(e, element, ctxMenuGuid, ctxMenuGuid, new GuidObject(guid, element), provider, initCtxMenu, !e.TryGetPosition(null, out _));
 			if (b is null)
 				return;
 			if (!b.Value)
 				e.Handled = true;
 		}
 
-		public void Show(FrameworkElement elem) {
+		public void Show(Control elem) {
 			bool? b = menuService.ShowContextMenu(0, elem, ctxMenuGuid, ctxMenuGuid, new GuidObject(guid, element), provider, initCtxMenu, false);
-			if (b == true) {
-				elem.ContextMenu.Placement = PlacementMode.Bottom;
-				elem.ContextMenu.PlacementTarget = elem;
-				elem.ContextMenu.IsOpen = true;
+			if (b == true && elem.ContextMenu is ContextMenu contextMenu) {
+				contextMenu.Placement = PlacementMode.Bottom;
+				contextMenu.PlacementTarget = elem;
+				contextMenu.Open(elem);
 			}
 		}
 	}

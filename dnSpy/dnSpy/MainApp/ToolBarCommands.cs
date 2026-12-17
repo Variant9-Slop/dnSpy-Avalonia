@@ -23,10 +23,9 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
@@ -42,7 +41,7 @@ namespace dnSpy.MainApp {
 		[ImportingConstructor]
 		MainMenuToolbarCommand(IMenuService menuService) => this.menuService = menuService;
 
-		public override object GetUIObject(IToolBarItemContext context, IInputElement? commandTarget) {
+		public override object GetUIObject(IToolBarItemContext context, Control? commandTarget) {
 			if (menu is null)
 				menu = menuService.CreateMenu(new Guid(MenuConstants.APP_MENU_GUID), commandTarget);
 			return menu;
@@ -82,19 +81,17 @@ namespace dnSpy.MainApp {
 			infos = decompilerService.AllDecompilers.OrderBy(a => a.OrderUI).Select(a => new LanguageInfo(a)).ToList();
 			UpdateSelectedItem();
 			comboBox = new ComboBox {
-				DisplayMemberPath = "Name",
+				DisplayMemberBinding = CompiledBinding.Create<LanguageInfo, string>(a => a.Name),
 				Width = 90,
 				ItemsSource = infos,
 			};
-			comboBox.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(SelectedItem)) {
-				Source = this,
-			});
+			comboBox.Bind(SelectingItemsControl.SelectedItemProperty, CompiledBinding.Create<LanguageComboBoxToolbarCommand, object?>(a => a.SelectedItem, source: this));
 			decompilerService.DecompilerChanged += DecompilerService_DecompilerChanged;
 		}
 
 		void UpdateSelectedItem() => SelectedItem = infos.First(a => a.Decompiler == decompilerService.Decompiler);
 		void DecompilerService_DecompilerChanged(object? sender, EventArgs e) => UpdateSelectedItem();
-		public override object GetUIObject(IToolBarItemContext context, IInputElement? commandTarget) => comboBox;
+		public override object GetUIObject(IToolBarItemContext context, Control? commandTarget) => comboBox;
 	}
 
 	[ExportToolBarButton(OwnerGuid = ToolBarConstants.APP_TB_GUID, Icon = DsImagesAttribute.AutoSizeOptimize, Header = "res:FullScreenToolBarCommand", IsToggleButton = true, Group = ToolBarConstants.GROUP_APP_TB_MAIN_FULLSCREEN, Order = 0)]
@@ -102,11 +99,9 @@ namespace dnSpy.MainApp {
 		[Import]
 		AppWindow? appWindow = null;
 
-		public Binding GetBinding(IToolBarItemContext context) {
+		public BindingBase GetBinding(IToolBarItemContext context) {
 			Debug2.Assert(appWindow is not null && appWindow.MainWindow is not null);
-			return new Binding(nameof(appWindow.MainWindow.IsFullScreen)) {
-				Source = appWindow.MainWindow,
-			};
+			return CompiledBinding.Create<MainWindow, bool>(a => a.IsFullScreen, source: appWindow.MainWindow);
 		}
 
 		public override void Execute(IToolBarItemContext context) {

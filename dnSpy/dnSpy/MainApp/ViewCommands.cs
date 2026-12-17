@@ -19,23 +19,26 @@
 
 using System.ComponentModel.Composition;
 using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.MainApp {
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class FullScreenInit : IAutoLoaded {
-		static readonly RoutedCommand CollapseUnusedNodesCommand = new RoutedCommand("CollapseUnusedNodesCommand", typeof(FullScreenInit));
+		public ICommand FullScreenCommand { get; }
 
 		[ImportingConstructor]
 		FullScreenInit(IAppWindow appWindow, IDocumentTreeView documentTreeView) {
-			var fullScreenCommand = new FullScreenCommand(appWindow);
-			appWindow.MainWindowCommands.Add(MetroWindow.FullScreenCommand, (s, e) => fullScreenCommand.FullScreen(), (s, e) => e.CanExecute = true, ModifierKeys.Shift | ModifierKeys.Alt, Key.Enter);
-			appWindow.MainWindowCommands.Add(CollapseUnusedNodesCommand, (s, e) => documentTreeView.TreeView.CollapseUnusedNodes(), (s, e) => e.CanExecute = true, ModifierKeys.Control | ModifierKeys.Shift, Key.P);
+			var window = (MetroWindow)appWindow.MainWindow;
+			FullScreenCommand = new RelayCommand(a => window.IsFullScreen = !window.IsFullScreen);
+			appWindow.MainWindowCommands.Add(FullScreenCommand, KeyModifiers.Shift | KeyModifiers.Alt, Key.Enter);
+			appWindow.MainWindowCommands.Add(new RelayCommand(a => documentTreeView.TreeView.CollapseUnusedNodes()), KeyModifiers.Control | KeyModifiers.Shift, Key.P);
 		}
 	}
 
@@ -44,17 +47,16 @@ namespace dnSpy.MainApp {
 		readonly MetroWindow window;
 
 		[ImportingConstructor]
-		public FullScreenCommand(IAppWindow appWindow)
-			: base(MetroWindow.FullScreenCommand) => window = (MetroWindow)appWindow.MainWindow;
+		public FullScreenCommand(IAppWindow appWindow, FullScreenInit fullScreenInit)
+			: base(fullScreenInit.FullScreenCommand) => window = (MetroWindow)appWindow.MainWindow;
 
 		public override bool IsChecked(IMenuItemContext context) => window.IsFullScreen;
-		public void FullScreen() => window.IsFullScreen = !window.IsFullScreen;
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:ExitAppCommand", Icon = DsImagesAttribute.CloseSolution, InputGestureText = "res:ExitAppKey", Group = MenuConstants.GROUP_APP_MENU_FILE_EXIT, Order = 1000000)]
 	sealed class MenuFileExitCommand : MenuItemCommand {
 		public MenuFileExitCommand()
-			: base(ApplicationCommands.Close) {
+			: base(FocusCommandId.Close) {
 		}
 	}
 

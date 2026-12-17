@@ -1,0 +1,59 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:img="using:dnSpy.Contracts.Images"
+                    xmlns:tb="using:dnSpy.ToolBars">
+
+    <ControlTheme x:Key="{x:Type tb:DsToolBar}" TargetType="tb:DsToolBar">
+        <Setter Property="Background" Value="{DynamicResource ToolBarHorizontalBackground}" />
+        <Setter Property="img:DsImage.BackgroundBrush" Value="{DynamicResource ToolBarIconBackground}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                    Margin="0,0,0,2"
+                                    KeyboardNavigation.TabNavigation="Local" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
+    <DataTemplate x:Key="{x:Type tb:ToolBarButtonVM}" x:DataType="tb:ToolBarButtonVM">
+        <Button Classes="ToolBar" ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding ToolTip}" Command="{Binding Command}" Focusable="False">
+            <Button.Styles>
+                <Style Selector="Button:disabled img|DsImage">
+                    <Setter Property="Opacity" Value="0.30" />
+                </Style>
+            </Button.Styles>
+            <StackPanel Orientation="Horizontal">
+                <img:DsImage ImageReference="{Binding ImageReference}" />
+                <TextBlock Margin="5 0 5 0" Text="{Binding Header}" IsVisible="{Binding HasHeader}" />
+            </StackPanel>
+        </Button>
+    </DataTemplate>
+
+</ResourceDictionary>

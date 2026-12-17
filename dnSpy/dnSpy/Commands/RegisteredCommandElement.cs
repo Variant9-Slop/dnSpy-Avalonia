@@ -21,8 +21,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Command;
 
 namespace dnSpy.Commands {
@@ -103,7 +104,7 @@ namespace dnSpy.Commands {
 			}
 		}
 
-		public RegisteredCommandElement(CommandService commandService, UIElement sourceElement, KeyShortcutCollection keyShortcutCollection, object target) {
+		public RegisteredCommandElement(CommandService commandService, Control sourceElement, KeyShortcutCollection keyShortcutCollection, object target) {
 			if (sourceElement is null)
 				throw new ArgumentNullException(nameof(sourceElement));
 			if (target is null)
@@ -114,11 +115,11 @@ namespace dnSpy.Commands {
 			this.keyShortcutCollection = keyShortcutCollection ?? throw new ArgumentNullException(nameof(keyShortcutCollection));
 			commandTargetInfos = new List<CommandTargetFilterInfo>();
 			CommandTarget = new CommandTargetCollection(this);
-			sourceElement.PreviewKeyDown += SourceElement_PreviewKeyDown;
-			sourceElement.PreviewTextInput += SourceElement_PreviewTextInput;
+			sourceElement.AddHandler(InputElement.KeyDownEvent, SourceElement_PreviewKeyDown, RoutingStrategies.Tunnel);
+			sourceElement.AddHandler(InputElement.TextInputEvent, SourceElement_PreviewTextInput, RoutingStrategies.Tunnel);
 		}
 
-		UIElement? TryGetSourceElement() => weakSourceElement.Target as UIElement;
+		Control? TryGetSourceElement() => weakSourceElement.Target as Control;
 		object? TryGetTarget() => weakTarget.Target as object;
 
 		object? TryGetTargetOrUnregister() {
@@ -177,11 +178,11 @@ namespace dnSpy.Commands {
 				e.Handled = true;
 		}
 
-		void SourceElement_PreviewTextInput(object? sender, TextCompositionEventArgs e) {
+		void SourceElement_PreviewTextInput(object? sender, TextInputEventArgs e) {
 			Debug2.Assert(prevKey is null);
 			prevKey = null;
 			var target = TryGetTargetOrUnregister();
-			if (target is null)
+			if (target is null || e.Text is null)
 				return;
 
 			var cmd = commandService.CreateCommandInfo(target, e.Text);
@@ -277,9 +278,9 @@ namespace dnSpy.Commands {
 		}
 
 		public void Unregister() {
-			if (TryGetSourceElement() is UIElement sourceElement) {
-				sourceElement.PreviewKeyDown -= SourceElement_PreviewKeyDown;
-				sourceElement.PreviewTextInput -= SourceElement_PreviewTextInput;
+			if (TryGetSourceElement() is Control sourceElement) {
+				sourceElement.RemoveHandler(InputElement.KeyDownEvent, SourceElement_PreviewKeyDown);
+				sourceElement.RemoveHandler(InputElement.TextInputEvent, SourceElement_PreviewTextInput);
 			}
 			weakSourceElement = new WeakReference(null);
 			weakTarget = new WeakReference(null);

@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Command;
 
 namespace dnSpy.Commands {
@@ -36,7 +36,7 @@ namespace dnSpy.Commands {
 			this.commandTargetFilterProviders = commandTargetFilterProviders.OrderBy(a => a.Metadata.Order).ToArray();
 		}
 
-		public IRegisteredCommandElement Register(UIElement sourceElement, object target) {
+		public IRegisteredCommandElement Register(Control sourceElement, object target) {
 			if (sourceElement is null)
 				throw new ArgumentNullException(nameof(sourceElement));
 			if (target is null)
