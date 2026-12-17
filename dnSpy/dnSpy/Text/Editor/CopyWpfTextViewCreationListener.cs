@@ -18,26 +18,27 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows.Input;
 using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
-	sealed class CopyWpfTextViewCreationListener : IWpfTextViewCreationListener {
-		public void TextViewCreated(IWpfTextView textView) {
+	sealed class CopyWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
+		public void TextViewCreated(IAvaloniaTextView textView) {
 			var dsTextView = textView as IDsWpfTextView;
 			if (dsTextView is null)
 				return;
-			textView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Cut, (s, e) => dsTextView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Cut), (s, e) => e.CanExecute = dsTextView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Cut) == CommandTargetStatus.Handled));
-			textView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (s, e) => dsTextView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Copy), (s, e) => e.CanExecute = dsTextView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Copy) == CommandTargetStatus.Handled));
-			textView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Paste, (s, e) => dsTextView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Paste), (s, e) => e.CanExecute = dsTextView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Paste) == CommandTargetStatus.Handled));
-			textView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.SelectAll, (s, e) => dsTextView.CommandTarget.Execute(CommandConstants.TextEditorGroup, (int)TextEditorIds.SELECTALL), (s, e) => e.CanExecute = dsTextView.CommandTarget.CanExecute(CommandConstants.TextEditorGroup, (int)TextEditorIds.SELECTALL) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(textView.VisualElement, FocusCommandId.Cut, new RelayCommand(a => dsTextView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Cut), a => dsTextView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Cut) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(textView.VisualElement, FocusCommandId.Copy, new RelayCommand(a => dsTextView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Copy), a => dsTextView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Copy) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(textView.VisualElement, FocusCommandId.Paste, new RelayCommand(a => dsTextView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Paste), a => dsTextView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Paste) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(textView.VisualElement, FocusCommandId.SelectAll, new RelayCommand(a => dsTextView.CommandTarget.Execute(CommandConstants.TextEditorGroup, (int)TextEditorIds.SELECTALL), a => dsTextView.CommandTarget.CanExecute(CommandConstants.TextEditorGroup, (int)TextEditorIds.SELECTALL) == CommandTargetStatus.Handled));
 		}
 	}
 }

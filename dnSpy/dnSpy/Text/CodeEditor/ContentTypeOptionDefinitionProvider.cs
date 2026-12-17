@@ -49,7 +49,7 @@ namespace dnSpy.Text.CodeEditor {
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewOptions.UseVirtualSpaceId, md.UseVirtualSpace);
 				yield return new OptionDefinition<WordWrapStyles>(md.ContentType, DefaultTextViewOptions.WordWrapStyleId, md.WordWrapStyle);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewHostOptions.LineNumberMarginId, md.ShowLineNumbers);
-				yield return new OptionDefinition<bool>(md.ContentType, DefaultWpfViewOptions.EnableHighlightCurrentLineId, md.HighlightCurrentLine);
+				yield return new OptionDefinition<bool>(md.ContentType, DefaultAvaloniaViewOptions.EnableHighlightCurrentLineId, md.HighlightCurrentLine);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewOptions.CutOrCopyBlankLineIfNoSelectionId, md.CutOrCopyBlankLineIfNoSelection);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewOptions.DisplayUrlsAsHyperlinksId, md.DisplayUrlsAsHyperlinks);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultDsWpfViewOptions.ForceClearTypeIfNeededId, md.ForceClearTypeIfNeeded);
@@ -69,9 +69,9 @@ namespace dnSpy.Text.CodeEditor {
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultDsTextViewOptions.RemoveExtraTextLineVerticalPixelsId, md.RemoveExtraTextLineVerticalPixels);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewHostOptions.SelectionMarginId, md.SelectionMargin);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewHostOptions.GlyphMarginId, md.GlyphMargin);
-				yield return new OptionDefinition<bool>(md.ContentType, DefaultWpfViewOptions.EnableMouseWheelZoomId, md.MouseWheelZoom);
+				yield return new OptionDefinition<bool>(md.ContentType, DefaultAvaloniaViewOptions.EnableMouseWheelZoomId, md.MouseWheelZoom);
 				yield return new OptionDefinition<bool>(md.ContentType, DefaultTextViewHostOptions.ZoomControlId, md.ZoomControl);
-				yield return new OptionDefinition<double>(md.ContentType, DefaultWpfViewOptions.ZoomLevelId, md.ZoomLevel);
+				yield return new OptionDefinition<double>(md.ContentType, DefaultAvaloniaViewOptions.ZoomLevelId, md.ZoomLevel);
 			}
 		}
 

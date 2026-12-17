@@ -25,7 +25,7 @@ namespace dnSpy.Text.Editor.Search {
 	sealed class CommandTargetFilter : ICommandTargetFilter {
 		readonly ISearchService searchService;
 
-		public CommandTargetFilter(ISearchServiceProvider searchServiceProvider, IWpfTextView wpfTextView) => searchService = searchServiceProvider.Get(wpfTextView);
+		public CommandTargetFilter(ISearchServiceProvider searchServiceProvider, IAvaloniaTextView wpfTextView) => searchService = searchServiceProvider.Get(wpfTextView);
 
 		public CommandTargetStatus CanExecute(Guid group, int cmdId) {
 			if (group == CommandConstants.StandardGroup) {
@@ -95,7 +95,7 @@ namespace dnSpy.Text.Editor.Search {
 	sealed class CommandTargetFilterFocus : ICommandTargetFilter {
 		readonly ISearchService searchService;
 
-		public CommandTargetFilterFocus(ISearchServiceProvider searchServiceProvider, IWpfTextView wpfTextView) => searchService = searchServiceProvider.Get(wpfTextView);
+		public CommandTargetFilterFocus(ISearchServiceProvider searchServiceProvider, IAvaloniaTextView wpfTextView) => searchService = searchServiceProvider.Get(wpfTextView);
 
 		public CommandTargetStatus CanExecute(Guid group, int cmdId) => searchService.CanExecuteSearchControl(group, cmdId);
 

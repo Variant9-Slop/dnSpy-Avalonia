@@ -22,8 +22,8 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.Editor;
 using Microsoft.VisualStudio.Language.Intellisense;
@@ -41,7 +41,7 @@ namespace dnSpy.Language.Intellisense {
 				throw new ArgumentNullException(nameof(session));
 			if (!CurrentLineSpaceReservationAgent.IsSupportedSession(session))
 				return;
-			var wpfTextView = session.TextView as IWpfTextView;
+			var wpfTextView = session.TextView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is null)
 				return;
@@ -55,7 +55,7 @@ namespace dnSpy.Language.Intellisense {
 		bool ISpaceReservationAgent.IsMouseOver => false;
 		event EventHandler? ISpaceReservationAgent.GotFocus { add { } remove { } }
 		event EventHandler? ISpaceReservationAgent.LostFocus { add { } remove { } }
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		ISpaceReservationManager? spaceReservationManager;
 
 		int ActiveSessions {
@@ -86,7 +86,7 @@ namespace dnSpy.Language.Intellisense {
 		}
 		int activeSessions;
 
-		public CurrentLineSpaceReservationAgent(IWpfTextView wpfTextView) {
+		public CurrentLineSpaceReservationAgent(IAvaloniaTextView wpfTextView) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			wpfTextView.Closed += WpfTextView_Closed;
 		}
@@ -94,14 +94,14 @@ namespace dnSpy.Language.Intellisense {
 		void ISpaceReservationAgent.Hide() => wpfTextView.Caret.PositionChanged -= Caret_PositionChanged;
 		void Caret_PositionChanged(object? sender, CaretPositionChangedEventArgs e) => wpfTextView.QueueSpaceReservationStackRefresh();
 
-		Rect WpfTextViewRectToScreenRect(Rect wpfTextViewRect) {
-			wpfTextViewRect.X -= wpfTextView.ViewportLeft;
-			wpfTextViewRect.Y -= wpfTextView.ViewportTop;
-			return ToScreenRect(wpfTextViewRect);
-		}
+		Rect WpfTextViewRectToScreenRect(Rect wpfTextViewRect) =>
+			ToScreenRect(wpfTextViewRect.Translate(new Vector(-wpfTextView.ViewportLeft, -wpfTextView.ViewportTop)));
 
 		Rect ToScreenRect(Rect wpfRect) => new Rect(ToScreenPoint(wpfRect.TopLeft), ToScreenPoint(wpfRect.BottomRight));
-		Point ToScreenPoint(Point point) => wpfTextView.VisualElement.PointToScreen(point);
+		Point ToScreenPoint(Point point) {
+			var screenPoint = wpfTextView.VisualElement.PointToScreen(point);
+			return new Point(screenPoint.X, screenPoint.Y);
+		}
 
 		Geometry? ISpaceReservationAgent.PositionAndDisplay(Geometry reservedSpace) {
 			if (wpfTextView.IsClosed)
@@ -109,7 +109,7 @@ namespace dnSpy.Language.Intellisense {
 
 			var line = wpfTextView.Caret.ContainingTextViewLine;
 			if (!line.IsVisible())
-				return Geometry.Empty;
+				return new RectangleGeometry();
 
 			var wpfLineRect = new Rect(wpfTextView.ViewportLeft, line.TextTop, wpfTextView.ViewportWidth, line.TextHeight);
 			var screenLineRect = WpfTextViewRectToScreenRect(wpfLineRect);

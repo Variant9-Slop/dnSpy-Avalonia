@@ -19,7 +19,7 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Language.Intellisense;
 using dnSpy.Contracts.Language.Intellisense.Classification;
 using dnSpy.Contracts.Text;
@@ -40,7 +40,7 @@ namespace dnSpy.Language.Intellisense {
 			this.textElementProvider = textElementProvider ?? throw new ArgumentNullException(nameof(textElementProvider));
 		}
 
-		public FrameworkElement Create(CompletionSet completionSet, Completion completion, CompletionClassifierKind kind, bool colorize) {
+		public Control Create(CompletionSet completionSet, Completion completion, CompletionClassifierKind kind, bool colorize) {
 			if (completionSet is null)
 				throw new ArgumentNullException(nameof(completionSet));
 			if (completion is null)

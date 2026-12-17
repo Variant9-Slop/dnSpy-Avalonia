@@ -86,7 +86,7 @@ namespace dnSpy.Text.Groups {
 		}
 
 		void ITextViewOptionsGroupServiceImpl.TextViewCreated(ITextView textView) {
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is null)
 				return;

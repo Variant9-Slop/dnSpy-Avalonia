@@ -39,7 +39,7 @@ namespace dnSpy.Text.Editor.Search {
 		TextMarkerTaggerProvider(ISearchServiceProvider searchServiceProvider) => this.searchServiceProvider = searchServiceProvider;
 
 		public ITagger<T>? CreateTagger<T>(ITextView textView, ITextBuffer buffer) where T : ITag {
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			if (wpfTextView is null)
 				return null;
 			if (textView.TextBuffer != buffer)
@@ -51,7 +51,7 @@ namespace dnSpy.Text.Editor.Search {
 	sealed class TextMarkerTagger : ITagger<ITextMarkerTag>, ITextMarkerListener {
 		readonly ISearchService searchService;
 
-		public TextMarkerTagger(ISearchServiceProvider searchServiceProvider, IWpfTextView wpfTextView) {
+		public TextMarkerTagger(ISearchServiceProvider searchServiceProvider, IAvaloniaTextView wpfTextView) {
 			if (searchServiceProvider is null)
 				throw new ArgumentNullException(nameof(searchServiceProvider));
 			if (wpfTextView is null)

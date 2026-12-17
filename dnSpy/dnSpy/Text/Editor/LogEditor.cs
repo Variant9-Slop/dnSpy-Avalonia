@@ -22,8 +22,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
@@ -36,7 +37,7 @@ namespace dnSpy.Text.Editor {
 	sealed class LogEditor : ILogEditor {
 		public object? UIObject => wpfTextViewHost.HostControl;
 		public IInputElement? FocusedElement => wpfTextView.VisualElement;
-		public FrameworkElement? ZoomElement => wpfTextView.VisualElement;
+		public Control? ZoomElement => wpfTextView.VisualElement;
 		public object? Tag { get; set; }
 		public IDsWpfTextView TextView => wpfTextViewHost.TextView;
 		public IDsWpfTextViewHost TextViewHost => wpfTextViewHost;
@@ -77,7 +78,7 @@ namespace dnSpy.Text.Editor {
 		};
 
 		public LogEditor(LogEditorOptions? options, IDsTextEditorFactoryService dsTextEditorFactoryService, IContentTypeRegistryService contentTypeRegistryService, ITextBufferFactoryService textBufferFactoryService, IEditorOptionsFactoryService editorOptionsFactoryService) {
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 			cachedColorsList = new CachedColorsList();
 			options = options?.Clone() ?? new LogEditorOptions();
 			options.CreateGuidObjects = CommonGuidObjectsProvider.Create(options.CreateGuidObjects, new GuidObjectsProvider(this));
@@ -200,7 +201,7 @@ namespace dnSpy.Text.Editor {
 						return;
 					pendingOutput_dispatching = true;
 					try {
-						dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(FlushOutputUIThread));
+						dispatcher.Post(FlushOutputUIThread, DispatcherPriority.Send);
 					}
 					catch {
 						pendingOutput_dispatching = false;

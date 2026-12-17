@@ -18,19 +18,18 @@
 */
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.Language.Intellisense {
 	sealed class FilterToolTipConverter : IMultiValueConverter {
-		public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture) {
-			var filterVM = (FilterVM)values[0];
-			var presenter = (CompletionPresenter)values[1];
+		public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) {
+			var filterVM = values[0] as FilterVM;
+			var presenter = values[1] as CompletionPresenter;
 			if (filterVM is null || presenter is null)
 				return null;
 			return presenter.GetToolTip(filterVM);
 		}
-
-		public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 	}
 }

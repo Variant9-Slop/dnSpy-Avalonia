@@ -22,11 +22,15 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Threading;
 using dnSpy.Contracts.Language.Intellisense;
 using dnSpy.Contracts.Language.Intellisense.Classification;
 using dnSpy.Controls;
@@ -41,7 +45,7 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Language.Intellisense {
 	sealed class CompletionPresenter : IPopupIntellisensePresenter, IIntellisenseCommandTarget, IMouseProcessor, INotifyPropertyChanged {
-		UIElement IPopupIntellisensePresenter.SurfaceElement => control;
+		Control IPopupIntellisensePresenter.SurfaceElement => control;
 		PopupStyles IPopupIntellisensePresenter.PopupStyles => PopupStyles.None;
 		string IPopupIntellisensePresenter.SpaceReservationManagerName => IntellisenseSpaceReservationManagerNames.CompletionSpaceReservationManagerName;
 		IIntellisenseSession IIntellisensePresenter.Session => session;
@@ -76,8 +80,10 @@ namespace dnSpy.Language.Intellisense {
 		readonly Lazy<IUIElementProvider<Completion, ICompletionSession>, IOrderableContentTypeMetadata>[] completionUIElementProviders;
 		readonly CompletionPresenterControl control;
 		readonly List<FilterVM> filters;
-		readonly IWpfTextView? wpfTextView;
+		readonly IAvaloniaTextView? wpfTextView;
 		readonly DispatcherTimer toolTipTimer;
+		readonly Popup toolTipPopup;
+		readonly LayoutTransformControl toolTipPopupChild;
 		ToolTip? toolTip;
 		CompletionVM? toolTipCompletionVM;
 		double oldZoomLevel = double.NaN;
@@ -102,21 +108,30 @@ namespace dnSpy.Language.Intellisense {
 			session.Dismissed += CompletionSession_Dismissed;
 			session.TextView.LostAggregateFocus += TextView_LostAggregateFocus;
 			session.TextView.TextBuffer.ChangedLowPriority += TextBuffer_ChangedLowPriority;
-			wpfTextView = session.TextView as IWpfTextView;
+			wpfTextView = session.TextView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is not null)
-				wpfTextView.VisualElement.PreviewKeyDown += VisualElement_PreviewKeyDown;
+				wpfTextView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown, RoutingStrategies.Tunnel);
 			session.TextView.LayoutChanged += TextView_LayoutChanged;
 			control.completionsListBox.SelectionChanged += CompletionsListBox_SelectionChanged;
 			control.completionsListBox.Loaded += CompletionsListBox_Loaded;
-			control.completionsListBox.PreviewMouseDown += CompletionsListBox_PreviewMouseDown;
-			control.completionsListBox.PreviewMouseUp += CompletionsListBox_PreviewMouseUp;
-			control.completionsListBox.MouseLeave += CompletionsListBox_MouseLeave;
-			control.completionsListBox.MouseDoubleClick += CompletionsListBox_MouseDoubleClick;
+			control.completionsListBox.AddHandler(InputElement.PointerPressedEvent, CompletionsListBox_PreviewMouseDown, RoutingStrategies.Tunnel);
+			control.completionsListBox.AddHandler(InputElement.PointerReleasedEvent, CompletionsListBox_PreviewMouseUp, RoutingStrategies.Tunnel);
+			control.completionsListBox.PointerExited += CompletionsListBox_MouseLeave;
+			control.completionsListBox.DoubleTapped += CompletionsListBox_MouseDoubleClick;
 			control.SizeChanged += Control_SizeChanged;
-			control.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(Control_GotKeyboardFocus), true);
+			control.AddHandler(InputElement.GotFocusEvent, Control_GotKeyboardFocus, RoutingStrategies.Bubble, true);
 
-			toolTipTimer = new DispatcherTimer(DispatcherPriority.Background, control.Dispatcher);
+			// Offsets are relative to the top right corner of the control
+			toolTipPopup = new Popup {
+				Placement = PlacementMode.AnchorAndGravity,
+				PlacementAnchor = PopupAnchor.TopRight,
+				PlacementGravity = PopupGravity.BottomRight,
+				IsVisible = false,
+			};
+			toolTipPopupChild = new LayoutTransformControl();
+
+			toolTipTimer = new DispatcherTimer(DispatcherPriority.Background);
 			toolTipTimer.Tick += ToolTipTimer_Tick;
 			toolTipTimer.Interval = TimeSpan.FromMilliseconds(toolTipDelayMilliSeconds);
 
@@ -124,14 +139,14 @@ namespace dnSpy.Language.Intellisense {
 			UpdateFilterCollection();
 		}
 
-		void CompletionsListBox_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
+		void CompletionsListBox_MouseDoubleClick(object? sender, TappedEventArgs e) {
 			var item = control.completionsListBox.SelectedItem as CompletionVM;
 			if (item is null)
 				return;
-			var listboxItem = control.completionsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
-			if (listboxItem is null || !listboxItem.IsVisible)
+			var listboxItem = control.completionsListBox.ContainerFromItem(item) as ListBoxItem;
+			if (listboxItem is null || !listboxItem.IsEffectivelyVisible)
 				return;
-			if (!listboxItem.IsMouseOver)
+			if (!listboxItem.IsPointerOver)
 				return;
 			if (item.Completion != session.SelectedCompletionSet?.SelectionStatus.Completion)
 				return;
@@ -171,34 +186,42 @@ namespace dnSpy.Language.Intellisense {
 			HideToolTip();
 			if (completionVM is null)
 				return;
-			var container = control.completionsListBox.ItemContainerGenerator.ContainerFromItem(completionVM) as ListBoxItem;
-			if (container is null || !container.IsVisible)
+			var container = control.completionsListBox.ContainerFromItem(completionVM) as ListBoxItem;
+			if (container is null || !container.IsEffectivelyVisible)
 				return;
 			var toolTipElem = TryGetToolTipUIElement(completionVM);
 			if (toolTipElem is null)
 				return;
 
 			// When the tooltip was reused, it was empty every other time, so always create a new one.
-			toolTip = new ToolTip {
-				Placement = PlacementMode.Right,
-				Visibility = Visibility.Collapsed,
-				IsOpen = false,
-			};
-			toolTip.SetResourceReference(FrameworkElement.StyleProperty, "CompletionToolTipStyle");
+			toolTip = new ToolTip();
+			toolTip.Classes.Add("CompletionToolTip");
 
-			// There's a scrollbar; place the tooltip to the right of the main control and not the ListBoxItem
-			var pointRelativeToControl = container.TranslatePoint(new Point(0, 0), control);
-			toolTip.VerticalOffset = pointRelativeToControl.Y;
-			toolTip.PlacementTarget = control;
+			// There's a scrollbar; place the tooltip to the right of the main control and not the ListBoxItem.
+			// Popup offsets are in window units and the control is zoomed like the text view.
+			var pointRelativeToControl = container.TranslatePoint(new Point(0, 0), control) ?? default;
+			SetToolTipPopupParent(control);
+			toolTipPopup.VerticalOffset = pointRelativeToControl.Y * ZoomScale;
+			toolTipPopup.PlacementTarget = control;
 			toolTip.Content = toolTipElem;
-			toolTip.Visibility = Visibility.Visible;
-			Debug.Assert(!toolTip.IsOpen, "Can't set the tool tip's LayoutTransform if it's open");
-			PopupHelper.SetScaleTransform(wpfTextView, toolTip);
+			toolTipPopupChild.Child = toolTip;
+			toolTipPopup.Child = toolTipPopupChild;
+			PopupHelper.SetScaleTransform(wpfTextView, toolTipPopupChild);
 			toolTipCompletionVM = completionVM;
-			toolTip.IsOpen = true;
+			toolTipPopup.IsVisible = true;
+			toolTipPopup.IsOpen = true;
 		}
 
-		UIElement? TryGetToolTipUIElement(CompletionVM completionVM) {
+		double ZoomScale => (wpfTextView?.ZoomLevel ?? 100) / 100;
+
+		// Avalonia styles a popup's content only when the popup is in the logical tree, so the control is its parent while it's open
+		void SetToolTipPopupParent(Control? parent) {
+			((ISetLogicalParent)toolTipPopup).SetParent(null);
+			if (parent is not null)
+				((ISetLogicalParent)toolTipPopup).SetParent(parent);
+		}
+
+		Control? TryGetToolTipUIElement(CompletionVM completionVM) {
 			if (completionVM is null)
 				return null;
 
@@ -218,13 +241,13 @@ namespace dnSpy.Language.Intellisense {
 			return CreateDefaultToolTipUIElement(description);
 		}
 
-		UIElement? CreateDefaultToolTipUIElement(string description) {
+		Control? CreateDefaultToolTipUIElement(string description) {
 			Debug.Assert(!string2.IsNullOrEmpty(description));
 			if (string2.IsNullOrEmpty(description))
 				return null;
 
 			var screen = new Screen(wpfTextView?.VisualElement);
-			var screenWidth = screen.IsValid ? screen.DisplayRect.Width : SystemParameters.WorkArea.Width;
+			var screenWidth = screen.IsValid ? screen.DisplayRect.Width : double.PositiveInfinity;
 			var maxWidth = screenWidth * 0.4;
 
 			return new TextBlock {
@@ -237,10 +260,13 @@ namespace dnSpy.Language.Intellisense {
 		void HideToolTip() {
 			if (toolTip is null)
 				return;
-			toolTip.IsOpen = false;
-			toolTip.Visibility = Visibility.Collapsed;
+			toolTipPopup.IsOpen = false;
+			toolTipPopup.IsVisible = false;
 			toolTip.Content = null;
-			toolTip.PlacementTarget = null;
+			toolTipPopupChild.Child = null;
+			toolTipPopup.Child = null;
+			toolTipPopup.PlacementTarget = null;
+			SetToolTipPopupParent(null);
 			toolTip = null;
 			toolTipCompletionVM = null;
 		}
@@ -249,21 +275,24 @@ namespace dnSpy.Language.Intellisense {
 		// this if the user uses the mouse, else we do it immediately. If we don't do it immediately,
 		// we'll miss typed characters if the user types fast (the listbox gets the typed chars).
 		bool isMouseSelection;
-		void CompletionsListBox_PreviewMouseDown(object? sender, MouseButtonEventArgs e) => isMouseSelection = true;
-		void CompletionsListBox_PreviewMouseUp(object? sender, MouseButtonEventArgs e) => isMouseSelection = false;
-		void CompletionsListBox_MouseLeave(object? sender, MouseEventArgs e) => isMouseSelection = false;
+		void CompletionsListBox_PreviewMouseDown(object? sender, PointerPressedEventArgs e) => isMouseSelection = true;
+		void CompletionsListBox_PreviewMouseUp(object? sender, PointerReleasedEventArgs e) => isMouseSelection = false;
+		void CompletionsListBox_MouseLeave(object? sender, PointerEventArgs e) => isMouseSelection = false;
 
 		void CompletionsListBox_Loaded(object? sender, RoutedEventArgs e) {
 			control.completionsListBox.Loaded -= CompletionsListBox_Loaded;
-			if (control.completionsListBox.ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated)
+			if (AreContainersGenerated)
 				InitializeLoaded();
 			else
-				control.completionsListBox.ItemContainerGenerator.StatusChanged += ItemContainerGenerator_StatusChanged;
+				control.completionsListBox.LayoutUpdated += CompletionsListBox_LayoutUpdated;
 		}
 
-		void ItemContainerGenerator_StatusChanged(object? sender, EventArgs e) {
-			if (control.completionsListBox.ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated) {
-				control.completionsListBox.ItemContainerGenerator.StatusChanged -= ItemContainerGenerator_StatusChanged;
+		// The list box creates the containers of the visible items when it's measured
+		bool AreContainersGenerated => control.completionsListBox.ItemCount == 0 || control.completionsListBox.GetRealizedContainers().Any();
+
+		void CompletionsListBox_LayoutUpdated(object? sender, EventArgs e) {
+			if (AreContainersGenerated) {
+				control.completionsListBox.LayoutUpdated -= CompletionsListBox_LayoutUpdated;
 				InitializeLoaded();
 			}
 		}
@@ -275,9 +304,9 @@ namespace dnSpy.Language.Intellisense {
 				item = control.completionsListBox.Items[0];
 			var scrollViewer = WpfUtils.TryGetScrollViewer(control.completionsListBox);
 			if (item is not null && scrollViewer is not null) {
-				var lbItem = control.completionsListBox.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
+				var lbItem = control.completionsListBox.ContainerFromItem(item) as ListBoxItem;
 				Debug2.Assert(lbItem is not null);
-				lbItem.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+				lbItem.Measure(Size.Infinity);
 				var itemHeight = lbItem.DesiredSize.Height;
 				double maxHeight = itemHeight * 9;
 				var borderThickness = control.completionsListBox.BorderThickness;
@@ -287,22 +316,22 @@ namespace dnSpy.Language.Intellisense {
 			}
 
 			if (scrollViewer is not null) {
-				if (scrollViewer.ViewportHeight != 0)
+				if (scrollViewer.Viewport.Height != 0)
 					UpdateSelectedItem();
 				else {
-					control.completionsListBox.Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() => {
+					Dispatcher.UIThread.Post(() => {
 						UpdateSelectedItem(true);
-					}));
+					}, DispatcherPriority.Render);
 				}
 			}
 		}
 
 		// Make sure the text view gets focus again whenever the listbox gets focus
-		void Control_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		void Control_GotKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			if (!isMouseSelection)
-				(session.TextView as IWpfTextView)?.VisualElement.Focus();
+				(session.TextView as IAvaloniaTextView)?.VisualElement.Focus();
 			else
-				control.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => (session.TextView as IWpfTextView)?.VisualElement.Focus()));
+				Dispatcher.UIThread.Post(() => (session.TextView as IAvaloniaTextView)?.VisualElement.Focus(), DispatcherPriority.Background);
 		}
 
 		void Control_SizeChanged(object? sender, SizeChangedEventArgs e) {
@@ -316,9 +345,9 @@ namespace dnSpy.Language.Intellisense {
 		void VisualElement_PreviewKeyDown(object? sender, KeyEventArgs e) {
 			if (e.Handled)
 				return;
-			if (e.KeyboardDevice.Modifiers != ModifierKeys.Alt)
+			if (e.KeyModifiers != KeyModifiers.Alt)
 				return;
-			var accessKey = GetAccessKey(e.SystemKey);
+			var accessKey = GetAccessKey(e.Key);
 			if (accessKey is null)
 				return;
 			foreach (var filter in filters) {
@@ -512,7 +541,7 @@ namespace dnSpy.Language.Intellisense {
 			// Prevent the control from shrinking in size. That will make clicking with
 			// the mouse much more difficult.
 			if (filters.Any(a => a.IsChecked))
-				control.MinHeight = control.ActualHeight;
+				control.MinHeight = control.Bounds.Height;
 			else
 				control.MinHeight = 0;
 			Refilter();
@@ -589,15 +618,15 @@ namespace dnSpy.Language.Intellisense {
 			session.TextView.TextBuffer.ChangedLowPriority -= TextBuffer_ChangedLowPriority;
 			control.completionsListBox.SelectionChanged -= CompletionsListBox_SelectionChanged;
 			control.completionsListBox.Loaded -= CompletionsListBox_Loaded;
-			control.completionsListBox.PreviewMouseDown -= CompletionsListBox_PreviewMouseDown;
-			control.completionsListBox.PreviewMouseUp -= CompletionsListBox_PreviewMouseUp;
-			control.completionsListBox.MouseLeave -= CompletionsListBox_MouseLeave;
-			control.completionsListBox.MouseDoubleClick -= CompletionsListBox_MouseDoubleClick;
-			control.completionsListBox.ItemContainerGenerator.StatusChanged -= ItemContainerGenerator_StatusChanged;
+			control.completionsListBox.RemoveHandler(InputElement.PointerPressedEvent, CompletionsListBox_PreviewMouseDown);
+			control.completionsListBox.RemoveHandler(InputElement.PointerReleasedEvent, CompletionsListBox_PreviewMouseUp);
+			control.completionsListBox.PointerExited -= CompletionsListBox_MouseLeave;
+			control.completionsListBox.DoubleTapped -= CompletionsListBox_MouseDoubleClick;
+			control.completionsListBox.LayoutUpdated -= CompletionsListBox_LayoutUpdated;
 			control.SizeChanged -= Control_SizeChanged;
-			control.GotKeyboardFocus -= Control_GotKeyboardFocus;
+			control.RemoveHandler(InputElement.GotFocusEvent, Control_GotKeyboardFocus);
 			if (wpfTextView is not null)
-				wpfTextView.VisualElement.PreviewKeyDown -= VisualElement_PreviewKeyDown;
+				wpfTextView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown);
 			session.TextView.LayoutChanged -= TextView_LayoutChanged;
 			completionTextElementProvider.Dispose();
 			control.completionsListBox.ItemsSource = null;
@@ -605,9 +634,9 @@ namespace dnSpy.Language.Intellisense {
 			completionCollectionVM = null;
 		}
 
-		public FrameworkElement? GetDisplayText(CompletionVM vm) => CreateFrameworkElement(vm.Completion, CompletionClassifierKind.DisplayText);
+		public Control? GetDisplayText(CompletionVM vm) => CreateFrameworkElement(vm.Completion, CompletionClassifierKind.DisplayText);
 
-		public FrameworkElement? GetSuffix(CompletionVM vm) {
+		public Control? GetSuffix(CompletionVM vm) {
 			var completion = vm.Completion;
 			if (string2.IsNullOrEmpty((completion as DsCompletion)?.Suffix))
 				return null;
@@ -617,7 +646,7 @@ namespace dnSpy.Language.Intellisense {
 			return elem;
 		}
 
-		FrameworkElement? CreateFrameworkElement(Completion completion, CompletionClassifierKind kind) {
+		Control? CreateFrameworkElement(Completion completion, CompletionClassifierKind kind) {
 			if (completion is null)
 				throw new ArgumentNullException(nameof(completion));
 			if (session.IsDismissed)
@@ -644,46 +673,49 @@ namespace dnSpy.Language.Intellisense {
 			return toolTip;
 		}
 
-		static int GetScrollWheelLines() {
-			if (!SystemParameters.IsMouseWheelPresent)
-				return 1;
-			return SystemParameters.WheelScrollLines;
-		}
+		// Windows' default number of lines per wheel notch; Avalonia doesn't expose the system setting
+		static int GetScrollWheelLines() => 3;
 
-		void IMouseProcessor.PostprocessMouseWheel(MouseWheelEventArgs e) {
+		// Delta is 1.0 per wheel notch. Touchpads and smooth scrolling wheels send fractions of a notch: they're
+		// added up until there's a whole line.
+		void IMouseProcessor.PostprocessMouseWheel(PointerWheelEventArgs e) {
 			if (e.Handled)
 				return;
-			if (Keyboard.Modifiers != ModifierKeys.None)
+			if (e.KeyModifiers != KeyModifiers.None)
 				return;
-			if (e.Delta == 0)
+			if (e.Delta.Y == 0)
 				return;
 
-			int lines = GetScrollWheelLines();
-			if (e.Delta < 0)
-				lines = -lines;
-			WpfUtils.Scroll(control.completionsListBox, lines);
+			if ((wheelScrollLines < 0) != (e.Delta.Y < 0))
+				wheelScrollLines = 0;
+			wheelScrollLines += e.Delta.Y * GetScrollWheelLines();
+			int lines = (int)wheelScrollLines;
+			wheelScrollLines -= lines;
+			if (lines != 0)
+				WpfUtils.Scroll(control.completionsListBox, lines);
 			e.Handled = true;
 		}
+		double wheelScrollLines;
 
-		void IMouseProcessor.PreprocessMouseLeftButtonDown(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseLeftButtonDown(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseRightButtonDown(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseRightButtonDown(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseLeftButtonUp(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseLeftButtonUp(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseRightButtonUp(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseRightButtonUp(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseUp(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseUp(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseDown(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseDown(MouseButtonEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseMove(MouseEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseMove(MouseEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseWheel(MouseWheelEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseEnter(MouseEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseEnter(MouseEventArgs e) { }
-		void IMouseProcessor.PreprocessMouseLeave(MouseEventArgs e) { }
-		void IMouseProcessor.PostprocessMouseLeave(MouseEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseLeftButtonDown(PointerPressedEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseLeftButtonDown(PointerPressedEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseRightButtonDown(PointerPressedEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseRightButtonDown(PointerPressedEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseLeftButtonUp(PointerEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseLeftButtonUp(PointerEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseRightButtonUp(PointerEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseRightButtonUp(PointerEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseUp(PointerEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseUp(PointerEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseDown(PointerPressedEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseDown(PointerPressedEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseMove(PointerEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseMove(PointerEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseWheel(PointerWheelEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseEnter(PointerEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseEnter(PointerEventArgs e) { }
+		void IMouseProcessor.PreprocessMouseLeave(PointerEventArgs e) { }
+		void IMouseProcessor.PostprocessMouseLeave(PointerEventArgs e) { }
 		void IMouseProcessor.PreprocessDragLeave(DragEventArgs e) { }
 		void IMouseProcessor.PostprocessDragLeave(DragEventArgs e) { }
 		void IMouseProcessor.PreprocessDragOver(DragEventArgs e) { }
@@ -692,9 +724,5 @@ namespace dnSpy.Language.Intellisense {
 		void IMouseProcessor.PostprocessDragEnter(DragEventArgs e) { }
 		void IMouseProcessor.PreprocessDrop(DragEventArgs e) { }
 		void IMouseProcessor.PostprocessDrop(DragEventArgs e) { }
-		void IMouseProcessor.PreprocessQueryContinueDrag(QueryContinueDragEventArgs e) { }
-		void IMouseProcessor.PostprocessQueryContinueDrag(QueryContinueDragEventArgs e) { }
-		void IMouseProcessor.PreprocessGiveFeedback(GiveFeedbackEventArgs e) { }
-		void IMouseProcessor.PostprocessGiveFeedback(GiveFeedbackEventArgs e) { }
 	}
 }

@@ -28,10 +28,10 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Groups {
 	sealed class TextViewOptionsGroup : ITextViewOptionsGroup {
-		IEnumerable<IWpfTextView> ITextViewOptionsGroup.TextViews => textViews.ToArray();
+		IEnumerable<IAvaloniaTextView> ITextViewOptionsGroup.TextViews => textViews.ToArray();
 		public event EventHandler<TextViewOptionChangedEventArgs>? TextViewOptionChanged;
 
-		readonly List<IWpfTextView> textViews;
+		readonly List<IAvaloniaTextView> textViews;
 		readonly Dictionary<IContentType, TextViewGroupOptionCollection> toOptions;
 		readonly IContentTypeRegistryService contentTypeRegistryService;
 		readonly OptionsStorage optionsStorage;
@@ -43,7 +43,7 @@ namespace dnSpy.Text.Groups {
 			if (optionsStorage is null)
 				throw new ArgumentNullException(nameof(optionsStorage));
 			this.contentTypeRegistryService = contentTypeRegistryService ?? throw new ArgumentNullException(nameof(contentTypeRegistryService));
-			textViews = new List<IWpfTextView>();
+			textViews = new List<IAvaloniaTextView>();
 			toOptions = new Dictionary<IContentType, TextViewGroupOptionCollection>();
 			this.groupName = groupName ?? throw new ArgumentNullException(nameof(groupName));
 
@@ -129,7 +129,7 @@ namespace dnSpy.Text.Groups {
 			GetCollection(contentType).SetOptionValue(optionId, value);
 		}
 
-		internal void TextViewCreated(IWpfTextView textView) {
+		internal void TextViewCreated(IAvaloniaTextView textView) {
 			if (textView is null)
 				throw new ArgumentNullException(nameof(textView));
 			Debug.Assert(!textView.IsClosed);
@@ -141,9 +141,9 @@ namespace dnSpy.Text.Groups {
 
 		sealed class TextViewListener {
 			readonly TextViewOptionsGroup owner;
-			readonly IWpfTextView textView;
+			readonly IAvaloniaTextView textView;
 
-			public TextViewListener(TextViewOptionsGroup owner, IWpfTextView textView) {
+			public TextViewListener(TextViewOptionsGroup owner, IAvaloniaTextView textView) {
 				this.owner = owner;
 				this.textView = textView;
 				textView.Closed += TextView_Closed;
@@ -199,14 +199,14 @@ namespace dnSpy.Text.Groups {
 			}
 		}
 
-		void OptionChanged(IWpfTextView textView, EditorOptionChangedEventArgs e) {
+		void OptionChanged(IAvaloniaTextView textView, EditorOptionChangedEventArgs e) {
 			var coll = GetCollection(textView.TextDataModel.ContentType);
 			if (!coll.HasOption(e.OptionId))
 				return;
 			coll.SetOptionValue(e.OptionId, textView.Options.GetOptionValue(e.OptionId));
 		}
 
-		void InitializeOptions(IWpfTextView textView, IContentType? beforeContentType, IContentType afterContentType, bool force) {
+		void InitializeOptions(IAvaloniaTextView textView, IContentType? beforeContentType, IContentType afterContentType, bool force) {
 			var oldColl = GetCollection(beforeContentType);
 			var newColl = GetCollection(afterContentType);
 			if (!force && oldColl == newColl)
@@ -215,7 +215,7 @@ namespace dnSpy.Text.Groups {
 			newColl.InitializeOptions(textView);
 		}
 
-		void Closed(IWpfTextView textView) {
+		void Closed(IAvaloniaTextView textView) {
 			Debug.Assert(textView.IsClosed);
 			bool b = textViews.Remove(textView);
 			Debug.Assert(b);

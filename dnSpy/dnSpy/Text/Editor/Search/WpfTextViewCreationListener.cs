@@ -23,15 +23,15 @@ using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor.Search {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[ContentType(ContentTypes.Any)]
-	sealed class WpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class WpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly ISearchServiceProvider searchServiceProvider;
 
 		[ImportingConstructor]
 		WpfTextViewCreationListener(ISearchServiceProvider searchServiceProvider) => this.searchServiceProvider = searchServiceProvider;
 
-		public void TextViewCreated(IWpfTextView textView) => searchServiceProvider.Get(textView);
+		public void TextViewCreated(IAvaloniaTextView textView) => searchServiceProvider.Get(textView);
 	}
 }

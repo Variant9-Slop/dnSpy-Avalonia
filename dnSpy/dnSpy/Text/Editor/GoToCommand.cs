@@ -21,7 +21,7 @@ using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Text.Editor;
@@ -101,9 +101,9 @@ namespace dnSpy.Text.Editor {
 		bool GetLineColumn(out int chosenLine, out int? chosenColumn) {
 			var viewLine = textView.Caret.ContainingTextViewLine;
 			var snapshotLine = viewLine.Start.GetContainingLine();
-			var wpfTextView = textView as IWpfTextView;
+			var wpfTextView = textView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
-			var ownerWindow = wpfTextView is null ? null : Window.GetWindow(wpfTextView.VisualElement);
+			var ownerWindow = wpfTextView is null ? null : TopLevel.GetTopLevel(wpfTextView.VisualElement) as Window;
 			int maxLines = snapshotLine.Snapshot.LineCount;
 
 			var res = messageBoxService.Ask(dnSpy_Resources.GoToLine_Label, null, dnSpy_Resources.GoToLine_Title, s => {

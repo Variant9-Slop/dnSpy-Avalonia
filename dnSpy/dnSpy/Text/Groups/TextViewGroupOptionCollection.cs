@@ -60,7 +60,7 @@ namespace dnSpy.Text.Groups {
 			throw new ArgumentException($"Invalid optionId: {optionId}", nameof(optionId));
 		}
 
-		public void InitializeOptions(IWpfTextView textView) {
+		public void InitializeOptions(IAvaloniaTextView textView) {
 			foreach (var option in Options) {
 				try {
 					textView.Options.SetOptionValue(option.OptionId, option.Value);

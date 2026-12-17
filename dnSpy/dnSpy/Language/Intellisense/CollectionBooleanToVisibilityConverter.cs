@@ -20,16 +20,15 @@
 using System;
 using System.Collections;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.Language.Intellisense {
 	sealed class CollectionBooleanToVisibilityConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
-			var collection = (IList)value;
-			return collection is null || collection.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
+			var collection = (IList?)value;
+			return collection is not null && collection.Count != 0;
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 	}
 }

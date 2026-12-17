@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Language.Intellisense.Classification;
 using Microsoft.VisualStudio.Language.Intellisense;
 
@@ -33,9 +33,9 @@ namespace dnSpy.Language.Intellisense {
 		/// </summary>
 		/// <param name="completionSet">Owner collection</param>
 		/// <param name="completion">Completion</param>
-		/// <param name="kind">Which part of <paramref name="completion"/> that should be used to create the <see cref="FrameworkElement"/></param>
+		/// <param name="kind">Which part of <paramref name="completion"/> that should be used to create the <see cref="Control"/></param>
 		/// <param name="colorize">true if it should be colorized</param>
 		/// <returns></returns>
-		FrameworkElement Create(CompletionSet completionSet, Completion completion, CompletionClassifierKind kind, bool colorize);
+		Control Create(CompletionSet completionSet, Completion completion, CompletionClassifierKind kind, bool colorize);
 	}
 }

@@ -44,8 +44,8 @@ namespace dnSpy.Text.Settings {
 		}
 
 		public bool EnableHighlightCurrentLine {
-			get => group.GetOptionValue(ContentType.TypeName, DefaultWpfViewOptions.EnableHighlightCurrentLineId);
-			set => group.SetOptionValue(ContentType.TypeName, DefaultWpfViewOptions.EnableHighlightCurrentLineId, value);
+			get => group.GetOptionValue(ContentType.TypeName, DefaultAvaloniaViewOptions.EnableHighlightCurrentLineId);
+			set => group.SetOptionValue(ContentType.TypeName, DefaultAvaloniaViewOptions.EnableHighlightCurrentLineId, value);
 		}
 
 		public bool CutOrCopyBlankLineIfNoSelection {
@@ -144,8 +144,8 @@ namespace dnSpy.Text.Settings {
 		}
 
 		public bool EnableMouseWheelZoom {
-			get => group.GetOptionValue(ContentType.TypeName, DefaultWpfViewOptions.EnableMouseWheelZoomId);
-			set => group.SetOptionValue(ContentType.TypeName, DefaultWpfViewOptions.EnableMouseWheelZoomId, value);
+			get => group.GetOptionValue(ContentType.TypeName, DefaultAvaloniaViewOptions.EnableMouseWheelZoomId);
+			set => group.SetOptionValue(ContentType.TypeName, DefaultAvaloniaViewOptions.EnableMouseWheelZoomId, value);
 		}
 
 		public bool ZoomControl {
@@ -154,8 +154,8 @@ namespace dnSpy.Text.Settings {
 		}
 
 		public double ZoomLevel {
-			get => group.GetOptionValue(ContentType.TypeName, DefaultWpfViewOptions.ZoomLevelId);
-			set => group.SetOptionValue(ContentType.TypeName, DefaultWpfViewOptions.ZoomLevelId, value);
+			get => group.GetOptionValue(ContentType.TypeName, DefaultAvaloniaViewOptions.ZoomLevelId);
+			set => group.SetOptionValue(ContentType.TypeName, DefaultAvaloniaViewOptions.ZoomLevelId, value);
 		}
 
 		protected readonly ITextViewOptionsGroup group;

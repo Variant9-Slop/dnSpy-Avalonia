@@ -21,9 +21,9 @@ using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
@@ -31,47 +31,57 @@ using Microsoft.VisualStudio.Text.Operations;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.BottomControl)]
 	[Name(PredefinedMarginNames.ZoomControl)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Zoomable)]
 	[Order(Before = PredefinedMarginNames.HorizontalScrollBarContainer)]
-	sealed class ZoomControlMarginProvider : IWpfTextViewMarginProvider {
+	sealed class ZoomControlMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IEditorOperationsFactoryService editorOperationsFactoryService;
 
 		[ImportingConstructor]
 		ZoomControlMarginProvider(IEditorOperationsFactoryService editorOperationsFactoryService) => this.editorOperationsFactoryService = editorOperationsFactoryService;
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new ZoomControlMargin(wpfTextViewHost, editorOperationsFactoryService.GetEditorOperations(wpfTextViewHost.TextView));
 	}
 
-	sealed class ZoomControlMargin : ZoomControl, IWpfTextViewMargin {
+	// An editable combo box with the zoom levels. Its text is the text view's zoom level.
+	sealed class ZoomControlMargin : ComboBox, IAvaloniaTextViewMargin {
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsZoomControlEnabled() && wpfTextViewHost.TextView.Options.IsHorizontalScrollBarEnabled();
-		public double MarginSize => ActualHeight;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Height : 0;
+		public Control VisualElement => this;
+		// Use the combo box's theme
+		protected override Type StyleKeyOverride => typeof(ComboBox);
 
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 		readonly IEditorOperations editorOperations;
 
-		public ZoomControlMargin(IWpfTextViewHost wpfTextViewHost, IEditorOperations editorOperations) {
+		public ZoomControlMargin(IAvaloniaTextViewHost wpfTextViewHost, IEditorOperations editorOperations) {
 			this.wpfTextViewHost = wpfTextViewHost ?? throw new ArgumentNullException(nameof(wpfTextViewHost));
 			this.editorOperations = editorOperations ?? throw new ArgumentNullException(nameof(editorOperations));
 
-			IsVisibleChanged += ZoomControlMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged += ZoomControlMargin_IsVisibleChanged;
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
 
-			// Need to set these explicitly so our themed styles are used
-			SetResourceReference(StyleProperty, typeof(ComboBox));
-			SetResourceReference(ItemContainerStyleProperty, typeof(ComboBoxItem));
+			IsEditable = true;
+			ItemsSource = CreateZoomLevelItems();
 			MinHeight = 0;
 			Margin = new Thickness(0);
 			Width = 60;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => IsVisible = Enabled;
+
+		static readonly double[] zoomLevels = new double[] { 20, 50, 70, 100, 150, 200, 400 };
+		static string[] CreateZoomLevelItems() {
+			var items = new string[zoomLevels.Length];
+			for (int i = 0; i < items.Length; i++)
+				items[i] = zoomLevelConverter.Convert(zoomLevels[i], typeof(string), null, CultureInfo.CurrentUICulture) as string ?? zoomLevels[i].ToString("F0");
+			return items;
+		}
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedMarginNames.ZoomControl, marginName) ? this : null;
@@ -82,41 +92,41 @@ namespace dnSpy.Text.Editor {
 			else if (!Enabled) {
 				// Ignore all other options
 			}
-			else if (e.OptionId == DefaultWpfViewOptions.ZoomLevelName)
+			else if (e.OptionId == DefaultAvaloniaViewOptions.ZoomLevelName)
 				UpdateTextWithZoomLevel();
 		}
 
 		double TextViewZoomLevel {
 			get => wpfTextViewHost.TextView.ZoomLevel;
 			set {
-				if (wpfTextViewHost.TextView.Options.IsOptionDefined(DefaultWpfViewOptions.ZoomLevelId, true))
-					wpfTextViewHost.TextView.Options.SetOptionValue(DefaultWpfViewOptions.ZoomLevelId, value);
+				if (wpfTextViewHost.TextView.Options.IsOptionDefined(DefaultAvaloniaViewOptions.ZoomLevelId, true))
+					wpfTextViewHost.TextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.ZoomLevelId, value);
 				else
 					editorOperations.ZoomTo(value);
 			}
 		}
 
-		protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) {
-			base.OnGotKeyboardFocus(e);
+		protected override void OnGotFocus(FocusChangedEventArgs e) {
+			base.OnGotFocus(e);
 			originalZoomLevel = TextViewZoomLevel;
 		}
 		double? originalZoomLevel;
 
-		protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) {
-			base.OnLostKeyboardFocus(e);
+		protected override void OnLostFocus(FocusChangedEventArgs e) {
+			base.OnLostFocus(e);
 			originalZoomLevel = null;
 			UpdateTextWithZoomLevel();
 		}
 
 		protected override void OnKeyDown(KeyEventArgs e) {
 			if (Enabled) {
-				if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Enter) {
+				if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Enter) {
 					TryUpdateZoomLevel();
 					wpfTextViewHost.TextView.VisualElement.Focus();
 					e.Handled = true;
 					return;
 				}
-				if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Escape) {
+				if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Escape) {
 					Debug2.Assert(originalZoomLevel is not null);
 					if (originalZoomLevel is not null)
 						TextViewZoomLevel = originalZoomLevel.Value;
@@ -130,14 +140,30 @@ namespace dnSpy.Text.Editor {
 			base.OnKeyDown(e);
 		}
 
-		protected override void OnSelectionChanged(SelectionChangedEventArgs e) {
-			base.OnSelectionChanged(e);
-			TryUpdateZoomLevel();
+		// The base class updates the text when the selected item changes
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == SelectedItemProperty)
+				TryUpdateZoomLevel();
+			else if (change.Property == IsVisibleProperty)
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 		}
 		static readonly ZoomLevelConverter zoomLevelConverter = new ZoomLevelConverter();
 
-		void ZoomControlMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (Visibility == Visibility.Visible) {
+		event EventHandler? IsVisibleInWindowChanged;
+
+		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnAttachedToVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnDetachedFromVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		void ZoomControlMargin_IsVisibleChanged(object? sender, EventArgs e) {
+			if (IsVisible) {
 				originalZoomLevel = null;
 				RegisterEvents();
 				UpdateTextWithZoomLevel();
@@ -155,7 +181,7 @@ namespace dnSpy.Text.Editor {
 			else
 				UnregisterEvents();
 		}
-		IWpfTextViewMargin? horizontalScrollBarMargin;
+		IAvaloniaTextViewMargin? horizontalScrollBarMargin;
 
 		void VisualElement_SizeChanged(object? sender, SizeChangedEventArgs e) =>
 			Height = e.NewSize.Height;
@@ -190,7 +216,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		public void Dispose() {
-			IsVisibleChanged -= ZoomControlMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged -= ZoomControlMargin_IsVisibleChanged;
 			wpfTextViewHost.TextView.Options.OptionChanged -= Options_OptionChanged;
 			if (horizontalScrollBarMargin is not null)
 				horizontalScrollBarMargin.VisualElement.SizeChanged -= VisualElement_SizeChanged;

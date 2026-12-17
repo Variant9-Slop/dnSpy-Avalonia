@@ -31,7 +31,7 @@ namespace dnSpy.Text.Editor.Search {
 		CommandTargetFilterProvider(Lazy<ISearchServiceProvider> searchServiceProvider) => this.searchServiceProvider = searchServiceProvider;
 
 		public ICommandTargetFilter? Create(object target) {
-			var textView = target as IWpfTextView;
+			var textView = target as IAvaloniaTextView;
 			if (textView?.Roles.Contains(PredefinedTextViewRoles.Interactive) != true)
 				return null;
 
@@ -47,7 +47,7 @@ namespace dnSpy.Text.Editor.Search {
 		CommandTargetFilterProviderFocus(Lazy<ISearchServiceProvider> searchServiceProvider) => this.searchServiceProvider = searchServiceProvider;
 
 		public ICommandTargetFilter? Create(object target) {
-			var textView = target as IWpfTextView;
+			var textView = target as IAvaloniaTextView;
 			if (textView?.Roles.Contains(PredefinedTextViewRoles.Interactive) != true)
 				return null;
 

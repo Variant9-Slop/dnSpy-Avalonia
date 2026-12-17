@@ -28,7 +28,7 @@ using Microsoft.VisualStudio.Text.Operations;
 
 namespace dnSpy.Text.Editor.Search {
 	interface ISearchServiceProvider {
-		ISearchService Get(IWpfTextView wpfTextView);
+		ISearchService Get(IAvaloniaTextView wpfTextView);
 	}
 
 	[Export(typeof(ISearchServiceProvider))]
@@ -50,7 +50,7 @@ namespace dnSpy.Text.Editor.Search {
 			this.editorOperationsFactoryService = editorOperationsFactoryService;
 		}
 
-		public ISearchService Get(IWpfTextView wpfTextView) {
+		public ISearchService Get(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			return wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(SearchService),

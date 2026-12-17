@@ -19,17 +19,18 @@
 
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.Language.Intellisense {
 	sealed class CompletionTextConverter : IMultiValueConverter {
-		public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) {
 			var func = parameter as string;
 			if (func is null)
 				return null;
-			var completion = (CompletionVM)values[0];
-			var presenter = (CompletionPresenter)values[1];
+			var completion = values[0] as CompletionVM;
+			var presenter = values[1] as CompletionPresenter;
 			if (completion is null || presenter is null)
 				return null;
 			switch (func) {
@@ -42,7 +43,5 @@ namespace dnSpy.Language.Intellisense {
 				return null;
 			}
 		}
-
-		public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 	}
 }

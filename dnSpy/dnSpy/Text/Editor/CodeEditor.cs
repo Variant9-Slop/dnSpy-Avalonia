@@ -18,7 +18,8 @@
 */
 
 using System.Collections.Generic;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Text.Editor;
@@ -33,7 +34,7 @@ namespace dnSpy.Text.Editor {
 		public ITextBuffer TextBuffer => TextViewHost.TextView.TextBuffer;
 		public object? UIObject => TextViewHost.HostControl;
 		public IInputElement? FocusedElement => TextViewHost.TextView.VisualElement;
-		public FrameworkElement? ZoomElement => TextViewHost.TextView.VisualElement;
+		public Control? ZoomElement => TextViewHost.TextView.VisualElement;
 		public object? Tag { get; set; }
 
 		sealed class GuidObjectsProvider : IGuidObjectsProvider {
@@ -56,7 +57,7 @@ namespace dnSpy.Text.Editor {
 			var roles = dsTextEditorFactoryService.CreateTextViewRoleSet(options.Roles);
 			var textView = dsTextEditorFactoryService.CreateTextView(textBuffer, roles, editorOptionsFactoryService.GlobalOptions, options);
 			TextViewHost = dsTextEditorFactoryService.CreateTextViewHost(textView, false);
-			TextViewHost.TextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, AppearanceCategoryConstants.TextEditor);
+			TextViewHost.TextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, AppearanceCategoryConstants.TextEditor);
 			TextViewHost.TextView.Options.SetOptionValue(DefaultDsTextViewOptions.RefreshScreenOnChangeId, true);
 		}
 

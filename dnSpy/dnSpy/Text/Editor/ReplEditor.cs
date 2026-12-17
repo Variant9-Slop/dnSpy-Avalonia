@@ -25,8 +25,10 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Menus;
@@ -50,7 +52,7 @@ namespace dnSpy.Text.Editor {
 	sealed class ReplEditor : IReplEditor2 {
 		public object? UIObject => wpfTextViewHost.HostControl;
 		public IInputElement? FocusedElement => wpfTextView.VisualElement;
-		public FrameworkElement? ZoomElement => wpfTextView.VisualElement;
+		public Control? ZoomElement => wpfTextView.VisualElement;
 		public object? Tag { get; set; }
 		public IReplEditorOperations ReplEditorOperations { get; }
 		public ICommandTargetCollection CommandTarget => wpfTextView.CommandTarget;
@@ -81,7 +83,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		public ReplEditor(ReplEditorOptions? options, IDsTextEditorFactoryService dsTextEditorFactoryService, IContentTypeRegistryService contentTypeRegistryService, ITextBufferFactoryService textBufferFactoryService, IEditorOperationsFactoryService editorOperationsFactoryService, IEditorOptionsFactoryService editorOptionsFactoryService, IClassificationTypeRegistryService classificationTypeRegistryService, IThemeClassificationTypeService themeClassificationTypeService, IPickSaveFilename pickSaveFilename, ITextViewUndoManagerProvider textViewUndoManagerProvider) {
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 			this.pickSaveFilename = pickSaveFilename;
 			options = options?.Clone() ?? new ReplEditorOptions();
 			options.CreateGuidObjects = CommonGuidObjectsProvider.Create(options.CreateGuidObjects, new GuidObjectsProvider(this));
@@ -103,7 +105,7 @@ namespace dnSpy.Text.Editor {
 			wpfTextView = wpfTextViewHost.TextView;
 			textViewUndoManager = textViewUndoManagerProvider.GetTextViewUndoManager(wpfTextView);
 			ReplEditorUtils.AddInstance(this, wpfTextView);
-			wpfTextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, AppearanceCategoryConstants.TextEditor);
+			wpfTextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, AppearanceCategoryConstants.TextEditor);
 			wpfTextView.Options.SetOptionValue(DefaultTextViewOptions.DragDropEditingId, false);
 			//TODO: ReplEditorOperations doesn't support virtual space
 			wpfTextView.Options.SetOptionValue(DefaultTextViewOptions.UseVirtualSpaceId, false);
@@ -142,7 +144,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void TextBuffer_ChangedLowPriority(object? sender, TextContentChangedEventArgs e) {
-			wpfTextView.VisualElement.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (ChangedUserInput(e))
 				DelayScreenRefresh();
 		}
@@ -170,7 +172,7 @@ namespace dnSpy.Text.Editor {
 				return;
 			int ms = wpfTextView.Options.GetReplRefreshScreenOnChangeWaitMilliSeconds();
 			if (ms > 0)
-				screenRefreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.Normal, RefreshScreenHandler, wpfTextView.VisualElement.Dispatcher);
+				screenRefreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.Normal, RefreshScreenHandler);
 			else
 				RefreshScreen();
 		}
@@ -586,7 +588,7 @@ namespace dnSpy.Text.Editor {
 						return;
 					pendingScriptOutput_dispatching = true;
 					try {
-						dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(FlushScriptOutputUIThread));
+						dispatcher.Post(FlushScriptOutputUIThread, DispatcherPriority.Send);
 					}
 					catch {
 						pendingScriptOutput_dispatching = false;
@@ -761,7 +763,7 @@ namespace dnSpy.Text.Editor {
 			var code = GetCode();
 			if (code.Length > 0) {
 				try {
-					Clipboard.SetText(code.ToString());
+					DsClipboard.SetText(code.ToString());
 				}
 				catch (ExternalException) { }
 			}

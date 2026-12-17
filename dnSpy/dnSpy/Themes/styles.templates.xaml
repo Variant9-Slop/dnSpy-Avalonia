@@ -211,6 +211,13 @@
         <Setter Property="Foreground" Value="{DynamicResource ScreenTipText}" />
         <Setter Property="Padding" Value="1,1,1,1" />
     </Style>
+    <!-- Completion list tool tips -->
+    <Style Selector="ToolTip.CompletionToolTip">
+        <Setter Property="BorderBrush" Value="{DynamicResource CompletionToolTipBorder}" />
+        <Setter Property="Background" Value="{DynamicResource CompletionToolTipBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource CompletionToolTipText}" />
+        <Setter Property="Padding" Value="3,3,3,3" />
+    </Style>
     <Style Selector="Button.TextEditorButton">
         <Setter Property="Padding" Value="10,1,10,1" />
         <Setter Property="MinWidth" Value="75" />

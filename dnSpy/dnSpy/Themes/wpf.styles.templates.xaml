@@ -654,19 +654,6 @@
         <Setter Property="ResizeMode" Value="CanResizeWithGrip" />
     </Style>
 
-    <Style x:Key="CompletionToolTipStyle"
-           BasedOn="{StaticResource {x:Type ToolTip}}"
-           TargetType="{x:Type ToolTip}">
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource CompletionToolTipBorder}"/>
-        <Setter Property="Background"
-                Value="{DynamicResource CompletionToolTipBackground}"/>
-        <Setter Property="Foreground"
-                Value="{DynamicResource CompletionToolTipText}"/>
-        <Setter Property="Padding"
-                Value="3,3,3,3"/>
-    </Style>
-
     <DataTemplate DataType="{x:Type tabssettings:AssemblyExplorerAppSettingsPage}">
         <Grid Margin="5">
             <Grid.RowDefinitions>

@@ -23,9 +23,10 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.Language.Intellisense;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Text;
@@ -39,7 +40,7 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Language.Intellisense {
 	sealed class SignatureHelpPresenter : IPopupIntellisensePresenter, IIntellisenseCommandTarget, INotifyPropertyChanged {
-		UIElement IPopupIntellisensePresenter.SurfaceElement => control;
+		Control IPopupIntellisensePresenter.SurfaceElement => control;
 		PopupStyles IPopupIntellisensePresenter.PopupStyles => PopupStyles.None;
 		string IPopupIntellisensePresenter.SpaceReservationManagerName => IntellisenseSpaceReservationManagerNames.SignatureHelpSpaceReservationManagerName;
 		IIntellisenseSession IIntellisensePresenter.Session => session;
@@ -124,7 +125,7 @@ namespace dnSpy.Language.Intellisense {
 			classificationFormatMap.ClassificationFormatMappingChanged += ClassificationFormatMap_ClassificationFormatMappingChanged;
 			session.Dismissed += Session_Dismissed;
 			session.SelectedSignatureChanged += Session_SelectedSignatureChanged;
-			control.MouseDown += Control_MouseDown;
+			control.PointerPressed += Control_PointerPressed;
 			// This isn't exposed but ReadOnlyObservableCollection<ISignature> does implement the interface
 			((INotifyCollectionChanged)session.Signatures).CollectionChanged += Signatures_CollectionChanged;
 			UpdateSelectedSignature();
@@ -184,14 +185,14 @@ namespace dnSpy.Language.Intellisense {
 			inCollectionChangedUpdate = true;
 			// Wait a little so the session has time to update its collection with new items or
 			// it will be closed when PresentationSpan is set to null (because of an empty collection)
-			control.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (session.IsDismissed)
 					return;
 				inCollectionChangedUpdate = false;
 				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasMoreThanOneSignature)));
 				UpdateSelectedSignature();
 				UpdatePresentationSpan();
-			}));
+			}, DispatcherPriority.Background);
 		}
 
 		void UpdatePresentationSpan() => PresentationSpan = CalculatePresentationSpan();
@@ -216,7 +217,7 @@ namespace dnSpy.Language.Intellisense {
 			return currSpan?.Snapshot.CreateTrackingSpan(currSpan.Value.Span, spanTrackingMode ?? SpanTrackingMode.EdgeInclusive);
 		}
 
-		void Control_MouseDown(object? sender, MouseButtonEventArgs e) => IncrementSelectedSignature(1);
+		void Control_PointerPressed(object? sender, PointerPressedEventArgs e) => IncrementSelectedSignature(1);
 
 		object? CreateSignatureCountObject() {
 			if (session.IsDismissed)
@@ -301,12 +302,12 @@ namespace dnSpy.Language.Intellisense {
 			if (delayReclassifySignatureActive)
 				return;
 			delayReclassifySignatureActive = true;
-			control.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (session.IsDismissed)
 					return;
 				delayReclassifySignatureActive = false;
 				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SignatureObject)));
-			}));
+			}, DispatcherPriority.Background);
 		}
 		bool delayReclassifySignatureActive;
 
@@ -437,7 +438,7 @@ namespace dnSpy.Language.Intellisense {
 			classificationFormatMap.ClassificationFormatMappingChanged -= ClassificationFormatMap_ClassificationFormatMappingChanged;
 			session.Dismissed -= Session_Dismissed;
 			session.SelectedSignatureChanged -= Session_SelectedSignatureChanged;
-			control.MouseDown -= Control_MouseDown;
+			control.PointerPressed -= Control_PointerPressed;
 			((INotifyCollectionChanged)session.Signatures).CollectionChanged -= Signatures_CollectionChanged;
 			(otherClassifier as IDisposable)?.Dispose();
 			UnregisterCurrentSignature();
