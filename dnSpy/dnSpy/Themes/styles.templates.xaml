@@ -35,6 +35,7 @@
             <!-- Other units' theme files (merged when compiled, so their type-keyed templates are found) -->
             <ResourceDictionary.MergedDictionaries>
                 <MergeResourceInclude Source="avares://dnSpy/Themes/ToolBar.xaml" />
+                <MergeResourceInclude Source="avares://dnSpy/Themes/SharpTreeView.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <img2:DsImageConverter x:Key="dsImageConverter" />

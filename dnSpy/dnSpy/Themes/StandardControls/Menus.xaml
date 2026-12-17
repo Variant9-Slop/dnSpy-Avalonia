@@ -1,0 +1,557 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="using:System"
+                    xmlns:conv="using:Avalonia.Controls.Converters"
+                    xmlns:menus="using:dnSpy.Contracts.Menus">
+
+    <conv:PlatformKeyGestureConverter x:Key="KeyGestureConverter" />
+
+    <!-- Context menus, and the menus of text boxes and scroll bars -->
+    <ControlTemplate x:Key="ContextMenuTemplate" TargetType="ItemsControl">
+        <Border Name="ContextMenuBorder"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}">
+            <ScrollViewer Name="ContextMenuScrollViewer" Theme="{DynamicResource MenuScrollViewer}">
+                <Grid>
+                    <Rectangle Fill="{DynamicResource ContextMenuRectangleFill}"
+                               HorizontalAlignment="Left"
+                               Width="27" />
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    Margin="{TemplateBinding Padding}"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                    Grid.IsSharedSizeScope="True"
+                                    KeyboardNavigation.TabNavigation="Continue" />
+                </Grid>
+            </ScrollViewer>
+        </Border>
+    </ControlTemplate>
+
+    <ControlTheme x:Key="{x:Type ContextMenu}" TargetType="ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource ContextMenuBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsMenuText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ContextMenuBorderBrush}" />
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="Template" Value="{StaticResource ContextMenuTemplate}" />
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type MenuFlyoutPresenter}" TargetType="MenuFlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource ContextMenuBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsMenuText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ContextMenuBorderBrush}" />
+        <Setter Property="Padding" Value="2" />
+        <Setter Property="Template" Value="{StaticResource ContextMenuTemplate}" />
+    </ControlTheme>
+
+    <!--
+        Menu items of context menus and of submenus. The check mark's panel keeps its space when it's hidden, so every
+        item is as high as a checked one. A menu item with no items is a command (it shows its shortcut),
+        else it opens a submenu (it shows an arrow). The shortcut is dnSpy's text (InputGestureTextAP) if it's set, else
+        the key gesture. A checked item shows a check mark, whatever its toggle type.
+    -->
+    <ControlTheme x:Key="{x:Type MenuItem}" TargetType="MenuItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsMenuText}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel>
+                    <Rectangle Name="Bg"
+                               Fill="{TemplateBinding Background}"
+                               Stroke="{TemplateBinding BorderBrush}"
+                               StrokeThickness="1" />
+                    <Rectangle Name="InnerBorder"
+                               Margin="1"
+                               Stroke="Transparent"
+                               StrokeThickness="1" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition MinWidth="27" Width="Auto" SharedSizeGroup="MenuItemIconColumnGroup" />
+                            <ColumnDefinition Width="7" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="37" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGTColumnGroup" />
+                            <ColumnDefinition Width="17" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter Name="PART_IconPresenter"
+                                          Margin="2 1 3 1"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding Icon}" />
+                        <Border Name="GlyphPanel"
+                                Background="{DynamicResource EnvironmentCommandBarSelectedIcon}"
+                                BorderThickness="0"
+                                Margin="3 2"
+                                Opacity="0"
+                                IsHitTestVisible="False"
+                                Width="18"
+                                Height="18">
+                            <Path Name="Glyph"
+                                  Width="16"
+                                  Height="16"
+                                  Fill="{DynamicResource EnvironmentCommandBarCheckBox}"
+                                  Data="F1M5,11L3,7 5,7 6,9 9,3 11,3 7,11 5,11z" />
+                        </Border>
+                        <ContentPresenter Name="PART_HeaderPresenter"
+                                          Grid.Column="2"
+                                          VerticalAlignment="Center"
+                                          Margin="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          RecognizesAccessKey="True">
+                            <ContentPresenter.DataTemplates>
+                                <DataTemplate x:DataType="sys:String">
+                                    <AccessText Text="{Binding}" />
+                                </DataTemplate>
+                            </ContentPresenter.DataTemplates>
+                        </ContentPresenter>
+                        <TextBlock Name="InputGestureText"
+                                   Grid.Column="4"
+                                   VerticalAlignment="Center"
+                                   Margin="{TemplateBinding Padding}"
+                                   Text="{TemplateBinding (menus:InputGestureTextAP.InputGestureText)}"
+                                   IsVisible="{TemplateBinding (menus:InputGestureTextAP.InputGestureText), Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Name="InputGesture"
+                                   Grid.Column="4"
+                                   VerticalAlignment="Center"
+                                   Margin="{TemplateBinding Padding}"
+                                   Text="{TemplateBinding InputGesture, Converter={StaticResource KeyGestureConverter}}"
+                                   IsVisible="{TemplateBinding (menus:InputGestureTextAP.InputGestureText), Converter={x:Static ObjectConverters.IsNull}}" />
+                        <Path Name="rightArrowPath"
+                              Grid.Column="5"
+                              VerticalAlignment="Center"
+                              Margin="4,0,0,0"
+                              Fill="{TemplateBinding Foreground}"
+                              Data="M 0,0 L 4,3.5 L 0,7 Z" />
+                    </Grid>
+                    <Popup Name="PART_Popup"
+                           Placement="RightEdgeAlignedTop"
+                           VerticalOffset="-3"
+                           HorizontalOffset="-2"
+                           IsLightDismissEnabled="False"
+                           IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+                        <Border Name="SubMenuBorder"
+                                Background="{DynamicResource ContextMenuBackground}"
+                                BorderBrush="{DynamicResource ContextMenuBorderBrush}"
+                                BorderThickness="1">
+                            <ScrollViewer Name="SubMenuScrollViewer" Margin="2" Theme="{DynamicResource MenuScrollViewer}">
+                                <Grid>
+                                    <Rectangle Fill="{DynamicResource ContextMenuRectangleFill}"
+                                               HorizontalAlignment="Left"
+                                               Width="27" />
+                                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                    Grid.IsSharedSizeScope="True"
+                                                    KeyboardNavigation.TabNavigation="Cycle" />
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:not(:empty)">
+            <Style Selector="^ /template/ ContentPresenter#PART_IconPresenter">
+                <Setter Property="Margin" Value="4 1 1 1" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#InputGestureText, ^ /template/ TextBlock#InputGesture">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+        <Style Selector="^:empty /template/ Path#rightArrowPath">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:not(:icon) /template/ ContentPresenter#PART_IconPresenter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:checked">
+            <Style Selector="^ /template/ Border#GlyphPanel">
+                <Setter Property="Opacity" Value="1" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_IconPresenter">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+        <Style Selector="^:open /template/ Path#rightArrowPath">
+            <Setter Property="Fill" Value="{DynamicResource EnvironmentCommandBarMenuMouseOverSubmenuGlyph}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Style Selector="^ /template/ Rectangle#Bg">
+                <Setter Property="Fill" Value="{DynamicResource EnvironmentCommandBarMenuItemMouseOver}" />
+                <Setter Property="Stroke" Value="{DynamicResource EnvironmentCommandBarMenuItemMouseOver}" />
+            </Style>
+            <Style Selector="^ /template/ Rectangle#InnerBorder">
+                <Setter Property="Stroke" Value="{DynamicResource EnvironmentCommandBarMenuItemMouseOver}" />
+            </Style>
+            <Style Selector="^ /template/ Border#GlyphPanel">
+                <Setter Property="Background" Value="{DynamicResource EnvironmentCommandBarHoverOverSelectedIcon}" />
+            </Style>
+            <Style Selector="^ /template/ Path#Glyph">
+                <Setter Property="Fill" Value="{DynamicResource EnvironmentCommandBarCheckBoxMouseOver}" />
+            </Style>
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource MenuItemDisabledForeground}" />
+            <Style Selector="^ /template/ Border#GlyphPanel">
+                <Setter Property="Background" Value="{DynamicResource MenuItemDisabledGlyphPanelBackground}" />
+            </Style>
+            <Style Selector="^ /template/ Path#Glyph">
+                <Setter Property="Fill" Value="{DynamicResource MenuItemDisabledGlyphFill}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!-- Separators in context menus and submenus; Separator.ToolBar is a toolbar's separator -->
+    <ControlTheme x:Key="{x:Type Separator}" TargetType="Separator">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Margin="0 1 0 0">
+                    <Rectangle Height="1"
+                               Margin="30,0,1,1"
+                               Fill="{DynamicResource MenuItemSeparatorFillTop}" />
+                    <Rectangle Height="1"
+                               Margin="30,1,1,0"
+                               Fill="{DynamicResource MenuItemSeparatorFillBottom}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^.ToolBar">
+            <Setter Property="MinWidth" Value="2" />
+            <Setter Property="MinHeight" Value="1" />
+            <Setter Property="Margin" Value="3 3 3 2" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid ColumnDefinitions="1,1">
+                        <Border Grid.Column="0"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource EnvironmentCommandBarToolBarSeparator}"
+                                BorderThickness="1" />
+                        <Border Grid.Column="1"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource EnvironmentCommandBarToolBarSeparatorHighlight}"
+                                BorderThickness="1" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </ControlTheme>
+
+    <!-- Separators in the main menu's submenus -->
+    <ControlTheme x:Key="ToolBarMenuSeparator" TargetType="Separator">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource ToolBarSeparatorFill}" />
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="0 1 0 1" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition MinWidth="24" Width="Auto" SharedSizeGroup="MenuItemIconColumnGroup" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="1"
+                            Margin="4,0,0,0"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- Menu items of the main menu's submenus -->
+    <ControlTheme x:Key="ToolBarMenuItem" TargetType="MenuItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsMenuText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="8,3,8,3" />
+        <Setter Property="ItemContainerTheme" Value="{DynamicResource ToolBarMenuItem}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition MinWidth="24" Width="Auto" SharedSizeGroup="MenuItemIconColumnGroup" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGTColumnGroup" />
+                        <ColumnDefinition Width="14" />
+                    </Grid.ColumnDefinitions>
+                    <Border Name="Border"
+                            Grid.ColumnSpan="4"
+                            Background="{TemplateBinding Background}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}" />
+                    <ContentPresenter Name="PART_IconPresenter"
+                                      Margin="0"
+                                      VerticalAlignment="Center"
+                                      Content="{TemplateBinding Icon}" />
+                    <Border Name="GlyphPanel"
+                            Margin="3 2"
+                            Width="18"
+                            Height="18"
+                            Opacity="0"
+                            IsHitTestVisible="False"
+                            Background="{DynamicResource EnvironmentCommandBarSelectedIcon}"
+                            BorderThickness="0">
+                        <Path Name="GlyphPanelPath"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Center"
+                              Fill="{DynamicResource EnvironmentCommandBarCheckBox}"
+                              Width="16"
+                              Height="16"
+                              Data="F1M5,11L3,7 5,7 6,9 9,3 11,3 7,11 5,11z" />
+                    </Border>
+                    <ContentPresenter Name="PART_HeaderPresenter"
+                                      Grid.Column="1"
+                                      VerticalAlignment="Center"
+                                      Margin="{TemplateBinding Padding}"
+                                      Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      RecognizesAccessKey="True">
+                            <ContentPresenter.DataTemplates>
+                                <DataTemplate x:DataType="sys:String">
+                                    <AccessText Text="{Binding}" />
+                                </DataTemplate>
+                            </ContentPresenter.DataTemplates>
+                    </ContentPresenter>
+                        <TextBlock Name="InputGestureText"
+                                   Grid.Column="2"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Right"
+                                   Margin="4,3,2,3"
+                                   Text="{TemplateBinding (menus:InputGestureTextAP.InputGestureText)}"
+                                   IsVisible="{TemplateBinding (menus:InputGestureTextAP.InputGestureText), Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Name="InputGesture"
+                                   Grid.Column="2"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Right"
+                                   Margin="4,3,2,3"
+                                   Text="{TemplateBinding InputGesture, Converter={StaticResource KeyGestureConverter}}"
+                                   IsVisible="{TemplateBinding (menus:InputGestureTextAP.InputGestureText), Converter={x:Static ObjectConverters.IsNull}}" />
+                    <Path Name="rightArrowPath"
+                          Grid.Column="3"
+                          VerticalAlignment="Center"
+                          Margin="4,0,6,0"
+                          Fill="{TemplateBinding Foreground}"
+                          Data="M 0,0 L 4,3.5 L 0,7 Z" />
+                    <Popup Name="PART_Popup"
+                           Placement="RightEdgeAlignedTop"
+                           IsLightDismissEnabled="False"
+                           IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+                        <Border Name="SubMenuBorder"
+                                Background="{DynamicResource ToolBarSubMenuBackground}"
+                                BorderBrush="{DynamicResource ToolBarMenuBorder}"
+                                BorderThickness="1">
+                            <ScrollViewer Name="SubMenuScrollViewer" Theme="{DynamicResource MenuScrollViewer}">
+                                <Grid Grid.IsSharedSizeScope="True">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition MinWidth="24" Width="Auto" SharedSizeGroup="MenuItemIconColumnGroup" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle Fill="{DynamicResource ToolBarVerticalBackground}" />
+                                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                                    Grid.ColumnSpan="2"
+                                                    Margin="2"
+                                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                    KeyboardNavigation.TabNavigation="Cycle" />
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:not(:empty)">
+            <Style Selector="^ /template/ ContentPresenter#PART_IconPresenter">
+                <Setter Property="Margin" Value="2" />
+            </Style>
+            <Style Selector="^ /template/ TextBlock#InputGestureText, ^ /template/ TextBlock#InputGesture">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+        <Style Selector="^:empty /template/ Path#rightArrowPath">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:not(:icon) /template/ ContentPresenter#PART_IconPresenter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:checked">
+            <Style Selector="^ /template/ Border#GlyphPanel">
+                <Setter Property="Opacity" Value="1" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_IconPresenter">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+        <Style Selector="^:selected">
+            <Style Selector="^ /template/ Border#Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentCommandBarMenuItemMouseOver}" />
+                <Setter Property="Background" Value="{DynamicResource EnvironmentCommandBarMenuItemMouseOver}" />
+            </Style>
+            <Style Selector="^ /template/ Border#GlyphPanel">
+                <Setter Property="Background" Value="{DynamicResource EnvironmentCommandBarHoverOverSelectedIcon}" />
+            </Style>
+            <Style Selector="^ /template/ Path#GlyphPanelPath">
+                <Setter Property="Fill" Value="{DynamicResource EnvironmentCommandBarCheckBoxMouseOver}" />
+            </Style>
+        </Style>
+        <Style Selector="^:open /template/ Path#rightArrowPath">
+            <Setter Property="Fill" Value="{DynamicResource EnvironmentCommandBarMenuMouseOverSubmenuGlyph}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- The main menu's top level menu items -->
+    <ControlTheme x:Key="ToolBarMenuTopLevelItem" TargetType="MenuItem">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsMenuText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="9,0,9,1" />
+        <Setter Property="ItemContainerTheme" Value="{StaticResource ToolBarMenuItem}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Border"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1">
+                    <DockPanel Name="Header">
+                        <ContentPresenter Name="PART_IconPresenter"
+                                          Margin="4,0,6,0"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding Icon}" />
+                        <Path Name="GlyphPanel"
+                              Margin="4,0,6,0"
+                              IsVisible="False"
+                              VerticalAlignment="Center"
+                              Fill="{TemplateBinding Foreground}"
+                              Width="16"
+                              Height="16"
+                              Data="F1M5,11L3,7 5,7 6,9 9,3 11,3 7,11 5,11z" />
+                        <ContentPresenter Name="PART_HeaderPresenter"
+                                          Margin="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Header}"
+                                          ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          RecognizesAccessKey="True">
+                            <ContentPresenter.DataTemplates>
+                                <DataTemplate x:DataType="sys:String">
+                                    <AccessText Text="{Binding}" />
+                                </DataTemplate>
+                            </ContentPresenter.DataTemplates>
+                        </ContentPresenter>
+                        <Popup Name="PART_Popup"
+                               Placement="BottomEdgeAlignedLeft"
+                               HorizontalOffset="-1"
+                               IsLightDismissEnabled="True"
+                               OverlayInputPassThroughElement="{Binding $parent[Menu]}"
+                               IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+                            <Border Name="SubMenuBorder"
+                                    Background="{DynamicResource ToolBarSubMenuBackground}"
+                                    BorderBrush="{DynamicResource ToolBarMenuBorder}"
+                                    BorderThickness="1">
+                                <Grid>
+                                    <Rectangle Fill="{DynamicResource ToolBarSubMenuBackground}"
+                                               Margin="0,-1,0,0"
+                                               VerticalAlignment="Top"
+                                               HorizontalAlignment="Left"
+                                               Height="1"
+                                               Width="{Binding #Header.Bounds.Width}" />
+                                    <ScrollViewer Name="SubMenuScrollViewer" Theme="{DynamicResource MenuScrollViewer}">
+                                        <Grid Grid.IsSharedSizeScope="True">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition MinWidth="24" Width="Auto" SharedSizeGroup="MenuItemIconColumnGroup" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Rectangle Fill="{DynamicResource ToolBarVerticalBackground}" />
+                                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                                            Grid.ColumnSpan="2"
+                                                            Margin="2"
+                                                            ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                            KeyboardNavigation.TabNavigation="Cycle" />
+                                        </Grid>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Popup>
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:not(:icon) /template/ ContentPresenter#PART_IconPresenter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:checked">
+            <Style Selector="^ /template/ Path#GlyphPanel">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^ /template/ ContentPresenter#PART_IconPresenter">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+        <Style Selector="^:selected /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource TopLevelMenuHeaderHoverBorder}" />
+            <Setter Property="Background" Value="{DynamicResource TopLevelMenuHeaderHoverBackground}" />
+        </Style>
+        <Style Selector="^:open /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolBarMenuBorder}" />
+            <Setter Property="Background" Value="{DynamicResource ToolBarOpenHeaderBackground}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+        <!-- A top level menu item without a submenu -->
+        <Style Selector="^:empty">
+            <Setter Property="Padding" Value="7,1,8,2" />
+            <Style Selector="^:selected /template/ Border#Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource ToolBarButtonHoverBorder}" />
+                <Setter Property="Background" Value="{DynamicResource ToolBarButtonHover}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+
+    <!--
+        Menus. dnSpy's only menu is the main menu, which is on the toolbar, so every menu has the look of a menu on a
+        toolbar (Menu.ToolBar).
+    -->
+    <ControlTheme x:Key="{x:Type Menu}" TargetType="Menu">
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsMenuText}" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+        <Setter Property="ItemContainerTheme" Value="{StaticResource ToolBarMenuTopLevelItem}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                    KeyboardNavigation.TabNavigation="Continue" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+</ResourceDictionary>
