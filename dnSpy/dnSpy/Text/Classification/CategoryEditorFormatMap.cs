@@ -22,8 +22,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using Microsoft.VisualStudio.Text.Classification;
 
 namespace dnSpy.Text.Classification {
@@ -60,7 +60,7 @@ namespace dnSpy.Text.Classification {
 				// Use Send so we get called as soon as the theme-changed handlers have gotten
 				// a chance to update all colors. Without this delay, there could be 15 events
 				// with the same data!
-				dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(EndBatchUpdateCore));
+				dispatcher.Post(EndBatchUpdateCore, DispatcherPriority.Send);
 			}
 		}
 		bool startedEndBatchUpdateCore;

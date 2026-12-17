@@ -17,19 +17,14 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Markup;
 using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Formatting {
 	static class TextFormattingRunPropertiesExtensions {
-		static readonly XmlLanguage language = XmlLanguage.GetLanguage("en-US");
-
 		public static string GetFontName(this TextFormattingRunProperties props) {
 			if (props.TypefaceEmpty)
 				return string.Empty;
-			if (!props.Typeface.FontFamily.FamilyNames.TryGetValue(language, out string? name))
-				name = null;
-			return name ?? string.Empty;
+			return props.Typeface.FontFamily.Name;
 		}
 	}
 }

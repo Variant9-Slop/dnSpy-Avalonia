@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Windows;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text.Classification;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
@@ -98,7 +98,7 @@ namespace dnSpy.Text.Classification {
 		readonly ITextView textView;
 
 		public TextViewEditorFormatMap(ITextView textView, EditorFormatMapService editorFormatMapService)
-			: base(editorFormatMapService, DefaultWpfViewOptions.AppearanceCategoryName) {
+			: base(editorFormatMapService, DefaultAvaloniaViewOptions.AppearanceCategoryName) {
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
 			textView.Options.OptionChanged += Options_OptionChanged;
 			Initialize();

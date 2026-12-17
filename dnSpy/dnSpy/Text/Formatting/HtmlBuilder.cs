@@ -20,7 +20,7 @@
 using System;
 using System.Text;
 using System.Threading;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Text.Formatting;
 using Microsoft.VisualStudio.Text;
@@ -84,8 +84,8 @@ namespace dnSpy.Text.Formatting {
 				cssWriter.Append($"font-style: italic; ");
 		}
 
-		void WriteCssColor(string name, Brush brush) {
-			if (brush is SolidColorBrush scb)
+		void WriteCssColor(string name, IBrush brush) {
+			if (brush is ISolidColorBrush scb)
 				cssWriter.Append(string.Format(name + ": rgb({0}, {1}, {2}); ", scb.Color.R, scb.Color.G, scb.Color.B));
 		}
 

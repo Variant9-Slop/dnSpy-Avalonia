@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 

@@ -23,11 +23,10 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.DnSpy.Text.WPF;
 using dnSpy.Contracts.Text;
@@ -37,7 +36,7 @@ using Microsoft.VisualStudio.Text.Classification;
 namespace dnSpy.Controls {
 	[Export(typeof(ITextElementFactory))]
 	sealed class TextElementFactoryImpl : ITextElementFactory {
-		public FrameworkElement Create(IClassificationFormatMap classificationFormatMap, string text, IList<TextClassificationTag> tags, TextElementFlags flags) =>
+		public Control Create(IClassificationFormatMap classificationFormatMap, string text, IList<TextClassificationTag> tags, TextElementFlags flags) =>
 			TextElementFactory.Create(classificationFormatMap, text, tags, flags);
 	}
 
@@ -60,7 +59,7 @@ namespace dnSpy.Controls {
 			}
 		}
 
-		public static FrameworkElement Create(IClassificationFormatMap classificationFormatMap, string text, IList<TextClassificationTag> tags, TextElementFlags flags) {
+		public static Control Create(IClassificationFormatMap classificationFormatMap, string text, IList<TextClassificationTag> tags, TextElementFlags flags) {
 			bool useFastTextBlock = (flags & (TextElementFlags.TrimmingMask | TextElementFlags.WrapMask)) == (TextElementFlags.NoTrimming | TextElementFlags.NoWrap);
 			bool filterOutNewLines = (flags & TextElementFlags.FilterOutNewLines) != 0;
 			if (tags.Count != 0) {
@@ -79,7 +78,7 @@ namespace dnSpy.Controls {
 				return textBlock;
 			}
 
-			FrameworkElement fwElem;
+			Control fwElem;
 			if (useFastTextBlock) {
 				fwElem = new FastTextBlock() {
 					Text = TextBlockFactory.ToString(WpfUnicodeUtils.ReplaceBadChars(text), filterOutNewLines)
@@ -95,25 +94,24 @@ namespace dnSpy.Controls {
 			return InitializeDefault(classificationFormatMap, fwElem);
 		}
 
-		static FrameworkElement InitializeDefault(IClassificationFormatMap classificationFormatMap, FrameworkElement fwElem) {
+		static Control InitializeDefault(IClassificationFormatMap classificationFormatMap, Control fwElem) {
 			var defaultProperties = classificationFormatMap.DefaultTextProperties;
 			bool setFontFamily = false;//TODO:
 			bool setFontSize = false;//TODO:
 
+			// TextBlock's background isn't TextElement's
 			if (!defaultProperties.BackgroundBrushEmpty)
-				fwElem.SetValue(TextElement.BackgroundProperty, defaultProperties.BackgroundBrush);
+				fwElem.SetValue(fwElem is TextBlock ? TextBlock.BackgroundProperty : TextElement.BackgroundProperty, defaultProperties.BackgroundBrush);
 			if (!defaultProperties.ForegroundBrushEmpty)
 				fwElem.SetValue(TextElement.ForegroundProperty, defaultProperties.ForegroundBrush);
 			if (!defaultProperties.BoldEmpty)
-				fwElem.SetValue(TextElement.FontWeightProperty, defaultProperties.Bold ? FontWeights.Bold : FontWeights.Normal);
+				fwElem.SetValue(TextElement.FontWeightProperty, defaultProperties.Bold ? FontWeight.Bold : FontWeight.Normal);
 			if (!defaultProperties.ItalicEmpty)
-				fwElem.SetValue(TextElement.FontStyleProperty, defaultProperties.Italic ? FontStyles.Italic : FontStyles.Normal);
+				fwElem.SetValue(TextElement.FontStyleProperty, defaultProperties.Italic ? FontStyle.Italic : FontStyle.Normal);
 			if (!defaultProperties.FontRenderingEmSizeEmpty && setFontSize)
 				fwElem.SetValue(TextElement.FontSizeProperty, defaultProperties.FontRenderingEmSize);
 			if (!defaultProperties.TextDecorationsEmpty)
 				fwElem.SetValue(TextBlock.TextDecorationsProperty, defaultProperties.TextDecorations);
-			if (!defaultProperties.TextEffectsEmpty)
-				fwElem.SetValue(TextElement.TextEffectsProperty, defaultProperties.TextEffects);
 			if (!defaultProperties.TypefaceEmpty && setFontFamily)
 				fwElem.SetValue(TextElement.FontFamilyProperty, defaultProperties.Typeface.FontFamily);
 
@@ -121,7 +119,7 @@ namespace dnSpy.Controls {
 		}
 
 		// Ki's fast TextSource
-		sealed class TextSrc : TextSource, FastTextBlock.IFastTextSource {
+		sealed class TextSrc : ITextSource, FastTextBlock.IFastTextSource {
 #pragma warning disable CS8618 // Non-nullable field is uninitialized.
 			FastTextBlock parent;
 			internal string text;
@@ -131,34 +129,26 @@ namespace dnSpy.Controls {
 
 			sealed class TextProps : TextRunProperties {
 #pragma warning disable CS8618 // Non-nullable field is uninitialized.
-				internal Brush background;
-				internal Brush foreground;
+				internal IBrush? background;
+				internal IBrush? foreground;
 				internal Typeface typeface;
 				internal double fontSize;
 				internal TextDecorationCollection? textDecorations;
-				internal TextEffectCollection? textEffects;
 #pragma warning restore CS8618 // Non-nullable field is uninitialized.
 
-				public override Brush BackgroundBrush => background;
+				public override IBrush? BackgroundBrush => background;
 				public override CultureInfo CultureInfo => CultureInfo.CurrentUICulture;
-				public override double FontHintingEmSize => fontSize;
 				public override double FontRenderingEmSize => fontSize;
-				public override Brush ForegroundBrush => foreground;
+				public override IBrush? ForegroundBrush => foreground;
 				public override TextDecorationCollection? TextDecorations => textDecorations;
-				public override TextEffectCollection? TextEffects => textEffects;
 				public override Typeface Typeface => typeface;
 			}
 
-			public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit) => new TextSpan<CultureSpecificCharacterBufferRange>(0,
-					new CultureSpecificCharacterBufferRange(CultureInfo.CurrentUICulture, new CharacterBufferRange(string.Empty, 0, 0)));
-
-			public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex) => throw new NotSupportedException();
-
 			public void UpdateParent(FastTextBlock ftb) => parent = ftb;
-			public TextSource Source => this;
+			public ITextSource Source => this;
 
 			TextRunProperties GetDefaultTextRunProperties() => new TextProps {
-				background = (Brush)parent.GetValue(TextElement.BackgroundProperty),
+				background = parent.GetValue(FastTextBlock.BackgroundProperty),
 				foreground = TextElement.GetForeground(parent),
 				typeface = new Typeface(
 										TextElement.GetFontFamily(parent),
@@ -191,7 +181,7 @@ namespace dnSpy.Controls {
 				return lo < list.Length ? lo : -1;
 			}
 
-			public override TextRun GetTextRun(int textSourceCharacterIndex) {
+			public TextRun GetTextRun(int textSourceCharacterIndex) {
 				var index = textSourceCharacterIndex;
 
 				if (index >= text.Length)
@@ -230,15 +220,14 @@ namespace dnSpy.Controls {
 				textProps.fontSize = TextElement.GetFontSize(parent);
 
 				textProps.foreground = (props.ForegroundBrushEmpty ? null : props.ForegroundBrush) ?? TextElement.GetForeground(parent);
-				textProps.background = (props.BackgroundBrushEmpty ? null : props.BackgroundBrush) ?? (Brush)parent.GetValue(TextElement.BackgroundProperty);
+				textProps.background = (props.BackgroundBrushEmpty ? null : props.BackgroundBrush) ?? parent.GetValue(FastTextBlock.BackgroundProperty);
 
-				textProps.textEffects = props.TextEffectsEmpty ? null : props.TextEffects;
 				textProps.textDecorations = props.TextDecorationsEmpty ? null : props.TextDecorations;
 
 				textProps.typeface = new Typeface(
 					TextElement.GetFontFamily(parent),
-					(props.ItalicEmpty ? (FontStyle?)null : FontStyles.Italic) ?? TextElement.GetFontStyle(parent),
-					(props.BoldEmpty ? (FontWeight?)null : FontWeights.Bold) ?? TextElement.GetFontWeight(parent),
+					(props.ItalicEmpty ? (FontStyle?)null : FontStyle.Italic) ?? TextElement.GetFontStyle(parent),
+					(props.BoldEmpty ? (FontWeight?)null : FontWeight.Bold) ?? TextElement.GetFontWeight(parent),
 					TextElement.GetFontStretch(parent)
 				);
 

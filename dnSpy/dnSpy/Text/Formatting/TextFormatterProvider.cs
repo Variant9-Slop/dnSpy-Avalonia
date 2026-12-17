@@ -18,22 +18,13 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 
 namespace dnSpy.Text.Formatting {
 	[Export(typeof(ITextFormatterProvider))]
 	sealed class TextFormatterProvider : ITextFormatterProvider {
-		readonly TextFormatter idealModeTextFormatter;
-		readonly TextFormatter displayModeTextFormatter;
-
-		[ImportingConstructor]
-		TextFormatterProvider() {
-			idealModeTextFormatter = TextFormatter.Create(TextFormattingMode.Ideal);
-			displayModeTextFormatter = TextFormatter.Create(TextFormattingMode.Display);
-		}
-
-		// These formatters are only used on the UI thread so they can be shared by all callers
-		public TextFormatter Create(bool useDisplayMode) => useDisplayMode ? displayModeTextFormatter : idealModeTextFormatter;
+		// Avalonia has one text formatter and no display formatting mode, so both modes share it. It's only
+		// used on the UI thread so it can be shared by all callers.
+		public TextFormatter Create(bool useDisplayMode) => TextFormatter.Current;
 	}
 }

@@ -18,14 +18,14 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using dnSpy.Text.Formatting;
 using Microsoft.VisualStudio.Text.Classification;
 
 namespace dnSpy.Text.Editor {
 	static class TextFormattingUtilities {
-		public static void UpdateForceClearTypeIfNeeded(DependencyObject target, bool forceClearTypeIfNeeded, IClassificationFormatMap classificationFormatMap) {
+		public static void UpdateForceClearTypeIfNeeded(Visual target, bool forceClearTypeIfNeeded, IClassificationFormatMap classificationFormatMap) {
 			if (target is null)
 				throw new ArgumentNullException(nameof(target));
 			if (classificationFormatMap is null)
@@ -37,9 +37,9 @@ namespace dnSpy.Text.Editor {
 			var fontName = classificationFormatMap.DefaultTextProperties.GetFontName();
 			bool forceClearType = forceClearTypeIfNeeded && IsForceClearTypeFontName(fontName);
 			if (forceClearType)
-				target.SetValue(TextOptions.TextRenderingModeProperty, TextRenderingMode.ClearType);
+				TextOptions.SetTextRenderingMode(target, TextRenderingMode.SubpixelAntialias);
 			else
-				target.SetValue(TextOptions.TextRenderingModeProperty, TextRenderingMode.Auto);
+				TextOptions.SetTextRenderingMode(target, TextRenderingMode.Unspecified);
 		}
 
 		static bool IsForceClearTypeFontName(string name) => StringComparer.OrdinalIgnoreCase.Equals("Consolas", name);

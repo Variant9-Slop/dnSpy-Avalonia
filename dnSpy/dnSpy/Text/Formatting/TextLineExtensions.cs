@@ -17,14 +17,14 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 
 namespace dnSpy.Text.Formatting {
 	static class TextLineExtensions {
 		public static int GetLength(this TextLine textLine, TextRun endOfLine) {
 			int length = textLine.Length;
-			var textRuns = textLine.GetTextRunSpans();
-			if (textRuns.Count > 0 && textRuns[textRuns.Count - 1].Value == endOfLine)
+			var textRuns = textLine.TextRuns;
+			if (textRuns.Count > 0 && textRuns[textRuns.Count - 1] == endOfLine)
 				return length - endOfLine.Length;
 			return length;
 		}

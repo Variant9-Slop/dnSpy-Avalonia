@@ -19,8 +19,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Themes;
 using dnSpy.Settings.AppearanceCategory;
@@ -55,7 +55,7 @@ namespace dnSpy.Text.Classification {
 
 			var theme = themeService.Theme;
 			var textProps = textAppearanceCategory.CreateResourceDictionary(theme);
-			var winbg = textProps[EditorFormatMapConstants.TextViewBackgroundId] as Brush ?? SystemColors.WindowBrush;
+			var winbg = textProps[EditorFormatMapConstants.TextViewBackgroundId] as IBrush ?? Brushes.White;
 			var winbgRes = editorFormatMap.GetProperties(EditorFormatMapConstants.TextViewBackgroundId);
 			if (winbgRes[EditorFormatDefinition.BackgroundBrushId] != winbg) {
 				winbgRes[EditorFormatDefinition.BackgroundBrushId] = winbg;
@@ -88,7 +88,6 @@ namespace dnSpy.Text.Classification {
 			ClassificationFormatDefinition.IsBoldId,
 			ClassificationFormatDefinition.IsItalicId,
 			ClassificationFormatDefinition.TextDecorationsId,
-			ClassificationFormatDefinition.TextEffectsId,
 			ClassificationFormatDefinition.TypefaceId,
 		};
 

@@ -22,7 +22,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Classification;
 using Microsoft.VisualStudio.Text.Formatting;
@@ -116,10 +117,12 @@ namespace dnSpy.Text.Formatting {
 					TextAndAdornmentSequencer.BufferGraph.CreateMappingPoint(textSource.ConvertColumnToBufferPosition(column), PointTrackingMode.Negative), lineSegment)
 					?? defaultTextParagraphProperties;
 
-				double paragraphWidth = WordWrapWidth == 0 ? 0 : Math.Max(1, WordWrapWidth - autoIndent - wrapGlyphWidth);
+				// An infinite width doesn't wrap (a width of 0 would wrap at every opportunity)
+				double paragraphWidth = WordWrapWidth == 0 ? double.PositiveInfinity : Math.Max(1, WordWrapWidth - autoIndent - wrapGlyphWidth);
 
 				textSource.SetMaxLineLength(MAX_LINE_LENGTH);
-				var textLine = textFormatter.FormatLine(textSource, column, paragraphWidth, paragraphProperties, previousLineBreak);
+				// Never null: the text source always returns at least an end-of-line run
+				var textLine = textFormatter.FormatLine(textSource, column, paragraphWidth, paragraphProperties, previousLineBreak)!;
 
 				int startColumn = column;
 				int length = textLine.GetLength(textSource.EndOfLine);
@@ -173,7 +176,7 @@ namespace dnSpy.Text.Formatting {
 					autoIndent += BaseIndentation;
 				}
 
-				previousLineBreak = textLine.GetTextLineBreak();
+				previousLineBreak = textLine.TextLineBreak;
 			}
 
 			return lines;
@@ -233,7 +236,7 @@ namespace dnSpy.Text.Formatting {
 			var props = classificationFormatMap.GetTextProperties(cspan.ClassificationType);
 			if (list.Count > 0) {
 				var last = list[list.Count - 1];
-				if (last.AdornmentElement is null && last.TextRunProperties == props && last.Span.End == cspan.Span.Start) {
+				if (last.AdornmentElement is null && ReferenceEquals(last.TextRunProperties, props) && last.Span.End == cspan.Span.Start) {
 					list[list.Count - 1] = new LinePart(list.Count - 1, last.Column, Span.FromBounds(last.Span.Start - startOffs, cspan.Span.End - startOffs), last.TextRunProperties!);
 					return;
 				}

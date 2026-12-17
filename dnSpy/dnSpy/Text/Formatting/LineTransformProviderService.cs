@@ -31,7 +31,7 @@ namespace dnSpy.Text.Formatting {
 	}
 
 	interface ILineTransformProviderService {
-		ILineTransformProvider Create(IWpfTextView textView, bool removeExtraTextLineVerticalPixels);
+		ILineTransformProvider Create(IAvaloniaTextView textView, bool removeExtraTextLineVerticalPixels);
 	}
 
 	[Export(typeof(ILineTransformProviderService))]
@@ -46,7 +46,7 @@ namespace dnSpy.Text.Formatting {
 			this.lineTransformSourceProviders = lineTransformSourceProviders.ToArray();
 		}
 
-		public ILineTransformProvider Create(IWpfTextView textView, bool removeExtraTextLineVerticalPixels) {
+		public ILineTransformProvider Create(IAvaloniaTextView textView, bool removeExtraTextLineVerticalPixels) {
 			if (providerSelector is null)
 				providerSelector = new ProviderSelector<ILineTransformSourceProvider, IContentTypeAndTextViewRoleMetadata>(contentTypeRegistryService, lineTransformSourceProviders);
 			var contentType = textView.TextDataModel.ContentType;

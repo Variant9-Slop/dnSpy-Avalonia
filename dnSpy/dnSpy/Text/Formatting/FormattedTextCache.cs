@@ -18,13 +18,11 @@
 */
 
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Formatting {
 	sealed class FormattedTextCache {
-		readonly TextFormattingMode textFormattingMode;
 		readonly Dictionary<TextFormattingRunProperties, Info> dict;
 
 		sealed class Info {
@@ -38,17 +36,15 @@ namespace dnSpy.Text.Formatting {
 			public Info(FormattedText formattedText) => this.formattedText = formattedText;
 		}
 
+		// Avalonia has no display formatting mode, so useDisplayMode doesn't change the metrics
 		public FormattedTextCache(bool useDisplayMode) {
-			textFormattingMode = useDisplayMode ? TextFormattingMode.Display : TextFormattingMode.Ideal;
 			dict = new Dictionary<TextFormattingRunProperties, Info>();
 		}
 
 		Info GetInfo(TextFormattingRunProperties props) {
 			if (dict.TryGetValue(props, out var info))
 				return info;
-#pragma warning disable CS0618 // Type or member is obsolete
-			var ft = new FormattedText("Xg ", props.CultureInfo, FlowDirection.LeftToRight, props.Typeface, props.FontRenderingEmSize, props.ForegroundBrush, null, textFormattingMode);
-#pragma warning restore CS0618 // Type or member is obsolete
+			var ft = new FormattedText("Xg ", props.CultureInfo, FlowDirection.LeftToRight, props.Typeface, props.FontRenderingEmSize, props.ForegroundBrush);
 			info = new Info(ft);
 			dict.Add(props, info);
 			return info;

@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Themes;
 using dnSpy.Settings.AppearanceCategory;
 using Microsoft.VisualStudio.Text.Classification;
@@ -41,7 +41,7 @@ namespace dnSpy.Text.Classification {
 			this.editorFormatDefinitionService = editorFormatDefinitionService;
 			toCategoryMap = new Dictionary<ITextAppearanceCategory, IEditorFormatMap>();
 			cachedUpdaters = new List<CategoryEditorFormatMapUpdater>();
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 		}
 
 		public IEditorFormatMap GetEditorFormatMap(string category) {

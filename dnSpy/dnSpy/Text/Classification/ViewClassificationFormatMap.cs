@@ -109,7 +109,7 @@ namespace dnSpy.Text.Classification {
 		readonly ITextView textView;
 
 		public TextViewClassificationFormatMap(ClassificationFormatMapService classificationFormatMapService, ITextView textView)
-			: base(classificationFormatMapService, DefaultWpfViewOptions.AppearanceCategoryName) {
+			: base(classificationFormatMapService, DefaultAvaloniaViewOptions.AppearanceCategoryName) {
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
 			textView.Options.OptionChanged += Options_OptionChanged;
 			Initialize();

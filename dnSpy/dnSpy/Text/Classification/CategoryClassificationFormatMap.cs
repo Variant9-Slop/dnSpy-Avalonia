@@ -23,7 +23,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Themes;
 using dnSpy.Text.MEF;
@@ -40,7 +40,7 @@ namespace dnSpy.Text.Classification {
 			set {
 				if (value is null)
 					return;
-				if (value == defaultTextFormattingRunProperties)
+				if (ReferenceEquals(value, defaultTextFormattingRunProperties))
 					return;
 				defaultTextFormattingRunProperties = value;
 				ClassificationFontUtils.CopyTo(defaultResourceDictionary, defaultTextFormattingRunProperties);
@@ -197,18 +197,26 @@ namespace dnSpy.Text.Classification {
 			info.InheritedTextProperties = ClassificationFontUtils.Create(info.InheritedResourceDictionary);
 		}
 
+		// The dictionaries are copied, not merged: a ResourceDictionary's indexer doesn't look in its merged dictionaries.
+		// Later dictionaries win, as a merged dictionary added later would.
 		ResourceDictionary CreateInheritedResourceDictionary(ResourceDictionary r, List<IClassificationType> types) {
 			var res = new ResourceDictionary();
-			res.MergedDictionaries.Add(r);
+			CopyEntries(res, r);
 			for (int i = types.Count - 1; i >= 0; i--) {
 				var info = TryGetClassificationInfo(types[i], canCreate: false);
 				if (info is null)
 					continue;
 				if (info.ExplicitTextProperties is null)
 					CreateExplicitTextProperties(info);
-				res.MergedDictionaries.Add(info.ExplicitResourceDictionary);
+				Debug2.Assert(info.ExplicitResourceDictionary is not null);
+				CopyEntries(res, info.ExplicitResourceDictionary);
 			}
 			return res;
+		}
+
+		static void CopyEntries(ResourceDictionary target, ResourceDictionary source) {
+			foreach (var key in source.Keys)
+				target[key] = source[key];
 		}
 
 		void AddBaseTypes(List<IClassificationType> list, IClassificationType classificationType) {

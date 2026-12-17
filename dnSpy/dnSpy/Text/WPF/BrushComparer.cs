@@ -17,11 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace dnSpy.Text.WPF {
 	static class BrushComparer {
-		public static bool Equals(Brush? a, Brush? b) {
+		public static bool Equals(IBrush? a, IBrush? b) {
 			if (a == b)
 				return true;
 			if (a is null || b is null)
@@ -30,8 +30,8 @@ namespace dnSpy.Text.WPF {
 			if (a.Opacity == 0 && b.Opacity == 0)
 				return true;
 
-			var sa = a as SolidColorBrush;
-			var sb = b as SolidColorBrush;
+			var sa = a as ISolidColorBrush;
+			var sb = b as ISolidColorBrush;
 			if (sa is not null && sb is not null) {
 				if (sa.Color.A == 0 && sb.Color.A == 0)
 					return true;

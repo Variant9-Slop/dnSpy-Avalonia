@@ -3934,7 +3934,7 @@ namespace dnSpy.Text.Classification {
 		[UserVisible(true)]
 		[Order(After = Priority.High)]
 		sealed class Url : ThemeClassificationFormatDefinition {
-			Url() : base(TextColor.Url) => TextDecorations = System.Windows.TextDecorations.Underline;
+			Url() : base(TextColor.Url) => TextDecorations = Avalonia.Media.TextDecorations.Underline;
 		}
 
 		[Export(typeof(EditorFormatDefinition))]

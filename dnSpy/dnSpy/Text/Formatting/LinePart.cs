@@ -19,7 +19,7 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Formatting;
 

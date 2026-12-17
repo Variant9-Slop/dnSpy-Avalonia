@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Controls;
 using Microsoft.VisualStudio.Text.Classification;
@@ -42,7 +42,7 @@ namespace dnSpy.Text.Classification {
 			toAggregator = new Dictionary<IContentType, ITextClassifierAggregator>();
 		}
 
-		public FrameworkElement CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, string contentType, TextElementFlags flags) {
+		public Control CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, string contentType, TextElementFlags flags) {
 			if (classificationFormatMap is null)
 				throw new ArgumentNullException(nameof(classificationFormatMap));
 			if (context is null)
@@ -55,7 +55,7 @@ namespace dnSpy.Text.Classification {
 			return CreateTextElement(classificationFormatMap, context, ct, flags);
 		}
 
-		public FrameworkElement CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, IContentType contentType, TextElementFlags flags) {
+		public Control CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, IContentType contentType, TextElementFlags flags) {
 			if (classificationFormatMap is null)
 				throw new ArgumentNullException(nameof(classificationFormatMap));
 			if (context is null)

@@ -18,8 +18,9 @@
 */
 
 using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Microsoft.VisualStudio.Text.Classification;
 using Microsoft.VisualStudio.Text.Formatting;
 
@@ -55,8 +56,6 @@ namespace dnSpy.Text.Classification {
 				dict[ClassificationFormatDefinition.IsItalicId] = textProps.Italic;
 			if (!textProps.TextDecorationsEmpty)
 				dict[ClassificationFormatDefinition.TextDecorationsId] = textProps.TextDecorations;
-			if (!textProps.TextEffectsEmpty)
-				dict[ClassificationFormatDefinition.TextEffectsId] = textProps.TextEffects;
 		}
 
 		public static void CopyTo(ResourceDictionary target, ResourceDictionary source) {
@@ -66,15 +65,14 @@ namespace dnSpy.Text.Classification {
 		}
 
 		public static TextFormattingRunProperties Create(ResourceDictionary dict) {
-			var foreground = GetBrush(dict, EditorFormatDefinition.ForegroundBrushId, EditorFormatDefinition.ForegroundColorId, ClassificationFormatDefinition.ForegroundOpacityId, null, SystemColors.WindowTextBrush);
+			var foreground = GetBrush(dict, EditorFormatDefinition.ForegroundBrushId, EditorFormatDefinition.ForegroundColorId, ClassificationFormatDefinition.ForegroundOpacityId, null, Brushes.Black);
 			var background = GetBrush(dict, EditorFormatDefinition.BackgroundBrushId, EditorFormatDefinition.BackgroundColorId, ClassificationFormatDefinition.BackgroundOpacityId, ClassificationFormatDefinition.DefaultBackgroundOpacity, null);
 			Typeface typeface = GetTypeface(dict);
 			double? size = dict[ClassificationFormatDefinition.FontRenderingSizeId] as double? ?? 16;
 			double? hintingSize = dict[ClassificationFormatDefinition.FontHintingSizeId] as double?;
 			var textDecorations = dict[ClassificationFormatDefinition.TextDecorationsId] as TextDecorationCollection;
-			var textEffects = dict[ClassificationFormatDefinition.TextEffectsId] as TextEffectCollection;
 			var cultureInfo = dict[ClassificationFormatDefinition.CultureInfoId] as CultureInfo;
-			var textRunProps = TextFormattingRunProperties.CreateTextFormattingRunProperties(foreground, background, typeface, size, hintingSize, textDecorations, textEffects, cultureInfo);
+			var textRunProps = TextFormattingRunProperties.CreateTextFormattingRunProperties(foreground, background, typeface, size, hintingSize, textDecorations, cultureInfo);
 			var isItalic = dict[ClassificationFormatDefinition.IsItalicId] as bool?;
 			if (isItalic is not null)
 				textRunProps = textRunProps.SetItalic(isItalic.Value);
@@ -89,12 +87,12 @@ namespace dnSpy.Text.Classification {
 			return textRunProps;
 		}
 
-		static Brush? GetBrush(ResourceDictionary dict, string brushId, string colorId, string opacityId, double? defaultOpacity, Brush? defaultBrush) {
-			var brush = dict[brushId] as Brush;
+		static IBrush? GetBrush(ResourceDictionary dict, string brushId, string colorId, string opacityId, double? defaultOpacity, IBrush? defaultBrush) {
+			var brush = dict[brushId] as IBrush;
 			if (brush is null) {
 				var color = dict[colorId] as Color?;
 				if (color is not null)
-					brush = new SolidColorBrush(color.Value);
+					brush = new ImmutableSolidColorBrush(color.Value);
 			}
 			if (brush is null)
 				brush = defaultBrush;
@@ -102,35 +100,28 @@ namespace dnSpy.Text.Classification {
 				return brush;
 
 			var opacity = dict[opacityId] as double? ?? defaultOpacity;
-			if (opacity is not null) {
-				brush = brush.Clone();
-				brush.Opacity = opacity.Value;
-			}
+			if (opacity is not null && brush is ISolidColorBrush solidBrush)
+				brush = new ImmutableSolidColorBrush(solidBrush.Color, opacity.Value, solidBrush.Transform?.ToImmutable(), solidBrush.RelativeTransform?.ToImmutable());
 
-			if (brush.CanFreeze)
-				brush.Freeze();
-			return brush;
+			return brush.ToImmutable();
 		}
 
 		static Typeface GetTypeface(ResourceDictionary dict) {
-			var typeface = dict[ClassificationFormatDefinition.TypefaceId] as Typeface;
-			if (typeface is null)
-				typeface = new Typeface(defaultFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal, DefaultFallbackFontFamily);
+			var typeface = dict[ClassificationFormatDefinition.TypefaceId] as Typeface? ?? new Typeface(defaultFontFamily, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal);
 			var isBold = dict[ClassificationFormatDefinition.IsBoldId] as bool?;
 			var isItalic = dict[ClassificationFormatDefinition.IsItalicId] as bool?;
-			var fontStyle = isItalic ?? false ? FontStyles.Italic : FontStyles.Normal;
-			var fontWeight = isBold ?? false ? FontWeights.Bold : FontWeights.Normal;
+			var fontStyle = isItalic ?? false ? FontStyle.Italic : FontStyle.Normal;
+			var fontWeight = isBold ?? false ? FontWeight.Bold : FontWeight.Normal;
 			if (typeface.Style != fontStyle || typeface.Weight != fontWeight)
-				typeface = new Typeface(typeface.FontFamily, fontStyle, fontWeight, typeface.Stretch, DefaultFallbackFontFamily);
+				typeface = new Typeface(typeface.FontFamily, fontStyle, fontWeight, typeface.Stretch);
 			return typeface;
 		}
 		static readonly FontFamily defaultFontFamily = new FontFamily("Consolas");
-		public static FontFamily DefaultFallbackFontFamily { get; } = new FontFamily("Global Monospace, Global User Interface");
 
 		public static ResourceDictionary CreateResourceDictionary(ResourceDictionary dict, string[] propsToCopy) {
 			var res = new ResourceDictionary();
 			foreach (var key in propsToCopy) {
-				if (dict.Contains(key))
+				if (dict.ContainsKey(key))
 					res[key] = dict[key];
 			}
 			return res;
@@ -138,7 +129,7 @@ namespace dnSpy.Text.Classification {
 
 		public static void Merge(ResourceDictionary lowPrioSource, ResourceDictionary hiPrioDest) {
 			foreach (var key in lowPrioSource.Keys) {
-				if (!hiPrioDest.Contains(key))
+				if (!hiPrioDest.ContainsKey(key))
 					hiPrioDest[key] = lowPrioSource[key];
 			}
 		}

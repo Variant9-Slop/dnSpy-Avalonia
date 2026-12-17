@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 
 namespace dnSpy.Text.Formatting {
 	interface ITextFormatterProvider {
