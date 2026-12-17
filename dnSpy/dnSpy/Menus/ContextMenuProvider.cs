@@ -70,11 +70,22 @@ namespace dnSpy.Menus {
 			if (IsIgnored(sender, e))
 				return;
 
-			bool? b = menuService.ShowContextMenu(e, element, ctxMenuGuid, ctxMenuGuid, new GuidObject(guid, element), provider, initCtxMenu, !e.TryGetPosition(null, out _));
+			bool openedFromKeyboard = !e.TryGetPosition(null, out _);
+			bool? b = menuService.ShowContextMenu(e, element, ctxMenuGuid, ctxMenuGuid, new GuidObject(guid, element), provider, initCtxMenu, openedFromKeyboard);
 			if (b is null)
 				return;
 			if (!b.Value)
 				e.Handled = true;
+			else if (openedFromKeyboard && element.ContextMenu is ContextMenu contextMenu) {
+				// The context menu's own handler opens keyboard requests below the source element; open it here so a
+				// placement set by the initializer (eg. at the text editor's caret) applies
+				if (!contextMenu.IsSet(ContextMenu.PlacementProperty)) {
+					contextMenu.Placement = PlacementMode.Bottom;
+					contextMenu.PlacementTarget = e.Source as Control ?? element;
+				}
+				contextMenu.Open(element);
+				e.Handled = true;
+			}
 		}
 
 		public void Show(Control elem) {
