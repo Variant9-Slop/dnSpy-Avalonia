@@ -17,33 +17,33 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text.Classification;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Contracts.Text.Classification {
 	/// <summary>
-	/// Creates WPF text elements
+	/// Creates text elements
 	/// </summary>
 	public interface ITextElementProvider {
 		/// <summary>
-		/// Creates a WPF text element
+		/// Creates a text element
 		/// </summary>
 		/// <param name="classificationFormatMap">Classification format map</param>
 		/// <param name="context">Text classifier context</param>
 		/// <param name="contentType">Content type</param>
 		/// <param name="flags">Flags</param>
 		/// <returns></returns>
-		FrameworkElement CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, string contentType, TextElementFlags flags);
+		Control CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, string contentType, TextElementFlags flags);
 
 		/// <summary>
-		/// Creates a WPF text element
+		/// Creates a text element
 		/// </summary>
 		/// <param name="classificationFormatMap">Classification format map</param>
 		/// <param name="context">Text classifier context</param>
 		/// <param name="contentType">Content type</param>
 		/// <param name="flags">Flags</param>
 		/// <returns></returns>
-		FrameworkElement CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, IContentType contentType, TextElementFlags flags);
+		Control CreateTextElement(IClassificationFormatMap classificationFormatMap, TextClassifierContext context, IContentType contentType, TextElementFlags flags);
 	}
 }

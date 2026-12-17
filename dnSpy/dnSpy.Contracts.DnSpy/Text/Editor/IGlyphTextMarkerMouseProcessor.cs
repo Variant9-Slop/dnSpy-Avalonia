@@ -22,8 +22,8 @@ using System.ComponentModel.Composition;
 using Avalonia;
 using Avalonia.Input;
 using dnSpy.Contracts.Menus;
-using dnSpy.Contracts.Text.Formatting;
 using Microsoft.VisualStudio.Text.Editor;
+using Microsoft.VisualStudio.Text.Formatting;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Contracts.Text.Editor {

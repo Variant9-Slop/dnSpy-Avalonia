@@ -17,6 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using Microsoft.VisualStudio.Text.Editor;
+
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>
 	/// dnSpy <see cref="IAvaloniaTextViewHost"/>

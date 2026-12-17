@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\dnSpy.Contracts.Logic\dnSpy.Contracts.Logic.csproj" />
+    <ProjectReference Include="..\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,8 +41,6 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="System.ComponentModel.Composition" Version="$(SCCompositionVersion)" />
-    <PackageReference Include="Microsoft.VisualStudio.Language.Intellisense" Version="$(MSVSIntellisenseVersion)" />
-    <PackageReference Include="Microsoft.VisualStudio.Text.UI" Version="$(MSVSTextVersion)" />
     <PackageReference Include="System.Formats.Nrbf" Version="$(NrbfVersion)" />
   </ItemGroup>
 

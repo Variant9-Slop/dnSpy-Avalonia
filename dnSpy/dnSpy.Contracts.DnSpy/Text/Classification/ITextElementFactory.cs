@@ -18,11 +18,11 @@
 */
 
 using System.Collections.Generic;
-using System.Windows;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text.Classification;
 
 namespace dnSpy.Contracts.Text.Classification {
 	interface ITextElementFactory {
-		FrameworkElement Create(IClassificationFormatMap classificationFormatMap, string text, IList<TextClassificationTag> tags, TextElementFlags flags);
+		Control Create(IClassificationFormatMap classificationFormatMap, string text, IList<TextClassificationTag> tags, TextElementFlags flags);
 	}
 }

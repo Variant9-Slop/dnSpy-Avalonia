@@ -18,8 +18,8 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Themes;
 using Microsoft.VisualStudio.Text.Classification;
 
@@ -72,21 +72,21 @@ namespace dnSpy.Contracts.Text.Classification {
 			return res;
 		}
 
-		Brush? GetForeground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Foreground;
-		Brush? GetBackground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Background;
+		IBrush? GetForeground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Foreground;
+		IBrush? GetBackground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Background;
 
 		bool? GetIsBold(ITheme theme) {
 			var tc = theme.GetExplicitColor(textColor.ToColorType());
 			if (tc.FontWeight is null)
 				return null;
-			return tc.FontWeight.Value == FontWeights.Bold;
+			return tc.FontWeight.Value == FontWeight.Bold;
 		}
 
 		bool? GetIsItalic(ITheme theme) {
 			var tc = theme.GetExplicitColor(textColor.ToColorType());
 			if (tc.FontStyle is null)
 				return null;
-			return tc.FontStyle.Value == FontStyles.Italic;
+			return tc.FontStyle.Value == FontStyle.Italic;
 		}
 	}
 }

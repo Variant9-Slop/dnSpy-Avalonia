@@ -20,13 +20,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Markup;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.DnSpy.Text.WPF;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Formatting;
-using DOC = System.Windows.Documents;
+using DOC = Avalonia.Controls.Documents;
 
 namespace dnSpy.Contracts.Text.Classification {
 	/// <summary>
@@ -118,15 +117,13 @@ namespace dnSpy.Contracts.Text.Classification {
 			if (!defaultProperties.ForegroundBrushEmpty)
 				textBlock.Foreground = defaultProperties.ForegroundBrush;
 			if (!defaultProperties.BoldEmpty)
-				textBlock.FontWeight = defaultProperties.Bold ? FontWeights.Bold : FontWeights.Normal;
+				textBlock.FontWeight = defaultProperties.Bold ? FontWeight.Bold : FontWeight.Normal;
 			if (!defaultProperties.ItalicEmpty)
-				textBlock.FontStyle = defaultProperties.Italic ? FontStyles.Italic : FontStyles.Normal;
+				textBlock.FontStyle = defaultProperties.Italic ? FontStyle.Italic : FontStyle.Normal;
 			if (!defaultProperties.FontRenderingEmSizeEmpty && (flags & Flags.DisableFontSize) == 0)
 				textBlock.FontSize = defaultProperties.FontRenderingEmSize;
 			if (!defaultProperties.TextDecorationsEmpty)
 				textBlock.TextDecorations = defaultProperties.TextDecorations;
-			if (!defaultProperties.TextEffectsEmpty)
-				textBlock.TextEffects = defaultProperties.TextEffects;
 			if ((flags & Flags.DisableSetTextBlockFontFamily) == 0 && !defaultProperties.TypefaceEmpty)
 				textBlock.FontFamily = defaultProperties.Typeface.FontFamily;
 
@@ -144,15 +141,13 @@ namespace dnSpy.Contracts.Text.Classification {
 				if (!properties.ForegroundBrushEmpty)
 					textBlock.Foreground = properties.ForegroundBrush;
 				if (!properties.BoldEmpty)
-					textBlock.FontWeight = properties.Bold ? FontWeights.Bold : FontWeights.Normal;
+					textBlock.FontWeight = properties.Bold ? FontWeight.Bold : FontWeight.Normal;
 				if (!properties.ItalicEmpty)
-					textBlock.FontStyle = properties.Italic ? FontStyles.Italic : FontStyles.Normal;
+					textBlock.FontStyle = properties.Italic ? FontStyle.Italic : FontStyle.Normal;
 				if (!properties.FontRenderingEmSizeEmpty && (flags & Flags.DisableFontSize) == 0)
 					textBlock.FontSize = properties.FontRenderingEmSize;
 				if (!properties.TextDecorationsEmpty)
 					textBlock.TextDecorations = properties.TextDecorations;
-				if (!properties.TextEffectsEmpty)
-					textBlock.TextEffects = properties.TextEffects;
 				if (!properties.TypefaceEmpty && !IsSameTypeFace(defaultProperties, properties))
 					textBlock.FontFamily = properties.Typeface.FontFamily;
 				textBlock.Text = ToString(text, filterOutNewlines);
@@ -161,12 +156,12 @@ namespace dnSpy.Contracts.Text.Classification {
 				int textOffset = 0;
 				foreach (var tag in propsAndSpansList) {
 					if (textOffset < tag.Span.Start)
-						textBlock.Inlines.Add(CreateRun(ToString(text, textOffset, tag.Span.Start - textOffset, filterOutNewlines), defaultProperties, null, flags));
-					textBlock.Inlines.Add(CreateRun(ToString(text, tag.Span.Start, tag.Span.Length, filterOutNewlines), defaultProperties, tag.Properties, flags));
+						textBlock.Inlines!.Add(CreateRun(ToString(text, textOffset, tag.Span.Start - textOffset, filterOutNewlines), defaultProperties, null, flags));
+					textBlock.Inlines!.Add(CreateRun(ToString(text, tag.Span.Start, tag.Span.Length, filterOutNewlines), defaultProperties, tag.Properties, flags));
 					textOffset = tag.Span.End;
 				}
 				if (textOffset < text.Length)
-					textBlock.Inlines.Add(CreateRun(ToString(text, textOffset, text.Length - textOffset, filterOutNewlines), defaultProperties, null, flags));
+					textBlock.Inlines!.Add(CreateRun(ToString(text, textOffset, text.Length - textOffset, filterOutNewlines), defaultProperties, null, flags));
 			}
 
 			propsAndSpansList.Clear();
@@ -197,15 +192,13 @@ namespace dnSpy.Contracts.Text.Classification {
 			if (!properties.ForegroundBrushEmpty)
 				run.Foreground = properties.ForegroundBrush;
 			if (!properties.BoldEmpty)
-				run.FontWeight = properties.Bold ? FontWeights.Bold : FontWeights.Normal;
+				run.FontWeight = properties.Bold ? FontWeight.Bold : FontWeight.Normal;
 			if (!properties.ItalicEmpty)
-				run.FontStyle = properties.Italic ? FontStyles.Italic : FontStyles.Normal;
+				run.FontStyle = properties.Italic ? FontStyle.Italic : FontStyle.Normal;
 			if (!properties.FontRenderingEmSizeEmpty && (flags & Flags.DisableFontSize) == 0)
 				run.FontSize = properties.FontRenderingEmSize;
 			if (!properties.TextDecorationsEmpty)
 				run.TextDecorations = properties.TextDecorations;
-			if (!properties.TextEffectsEmpty)
-				run.TextEffects = properties.TextEffects;
 			if (!properties.TypefaceEmpty && !IsSameTypeFace(defaultProperties, properties))
 				run.FontFamily = properties.Typeface.FontFamily;
 
@@ -223,11 +216,8 @@ namespace dnSpy.Contracts.Text.Classification {
 		static string? GetFontName(TextFormattingRunProperties props) {
 			if (props.TypefaceEmpty)
 				return string.Empty;
-			if (!props.Typeface.FontFamily.FamilyNames.TryGetValue(language, out string? name))
-				name = null;
-			return name ?? string.Empty;
+			return props.Typeface.FontFamily.Name ?? string.Empty;
 		}
-		static readonly XmlLanguage language = XmlLanguage.GetLanguage("en-US");
 	}
 
 	/// <summary>

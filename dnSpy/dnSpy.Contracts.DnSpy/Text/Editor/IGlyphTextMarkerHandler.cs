@@ -22,9 +22,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using dnSpy.Contracts.Menus;
-using dnSpy.Contracts.Text.Formatting;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
+using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Contracts.Text.Editor {
 	/// <summary>

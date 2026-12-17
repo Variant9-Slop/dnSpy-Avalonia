@@ -26,7 +26,7 @@ namespace dnSpy.Contracts.Text.Classification {
 	/// </summary>
 	public static class EditorFormatMapConstants {
 		/// <summary>
-		/// <see cref="Editor.IAvaloniaTextView"/> background
+		/// <see cref="IAvaloniaTextView"/> background
 		/// </summary>
 		public const string TextViewBackgroundId = "TextView Background";
 

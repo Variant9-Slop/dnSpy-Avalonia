@@ -21,7 +21,6 @@ using System;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
-using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Images {

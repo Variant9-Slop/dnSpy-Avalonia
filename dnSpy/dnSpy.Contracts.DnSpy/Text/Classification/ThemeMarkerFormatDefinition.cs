@@ -18,8 +18,8 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Themes;
 using Microsoft.VisualStudio.Text.Classification;
 
@@ -58,7 +58,7 @@ namespace dnSpy.Contracts.Text.Classification {
 			return res;
 		}
 
-		Brush? GetForeground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Foreground;
-		Brush? GetBackground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Background;
+		IBrush? GetForeground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Foreground;
+		IBrush? GetBackground(ITheme theme) => theme.GetExplicitColor(textColor.ToColorType()).Background;
 	}
 }

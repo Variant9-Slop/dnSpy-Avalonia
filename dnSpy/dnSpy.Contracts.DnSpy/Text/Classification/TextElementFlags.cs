@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Media;
 
 namespace dnSpy.Contracts.Text.Classification {
 	/// <summary>
