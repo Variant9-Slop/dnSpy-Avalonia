@@ -17,17 +17,16 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Forms;
 using dnlib.DotNet.Resources;
 using dnSpy.Contracts.TreeView;
 
 namespace dnSpy.Contracts.Documents.TreeView.Resources {
 	/// <summary>
-	/// A resource node created from a serialized <see cref="ImageListStreamer"/>
+	/// A resource node created from a serialized <c>System.Windows.Forms.ImageListStreamer</c>
 	/// </summary>
 	public abstract class SerializedImageListStreamerResourceElementNode : ResourceElementNode {
 		/// <summary>
-		/// Gets the <see cref="ImageList"/> options
+		/// Gets the <c>System.Windows.Forms.ImageList</c> options
 		/// </summary>
 		public abstract ImageListOptions ImageListOptions { get; }
 

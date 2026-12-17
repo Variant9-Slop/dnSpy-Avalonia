@@ -18,7 +18,6 @@
 */
 
 using System;
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
@@ -157,28 +156,13 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 					? SerializationUtilities.SerializeIcon(data, default, SystemDrawingAsm.FullName)
 					: SerializationUtilities.SerializeBitmap(data, SystemDrawingAsm.FullName);
 			}
-			else {
-				using var memoryStream = new MemoryStream(data);
-				using IDisposable obj = isIcon ? new System.Drawing.Icon(memoryStream) : new System.Drawing.Bitmap(memoryStream);
-				if (format == SerializationFormat.TypeConverterByteArray) {
-					var converter = TypeDescriptor.GetConverter(obj.GetType());
-					var byteArr = converter.ConvertTo(obj, typeof(byte[]));
-					if (byteArr is not byte[] d)
-						throw new InvalidOperationException("Failed to serialize image");
-					serializedData = d;
-				}
-				else if (format == SerializationFormat.ActivatorStream) {
-					using (var stream = new MemoryStream()) {
-						if (obj is System.Drawing.Bitmap bitmap)
-							bitmap.Save(stream, bitmap.RawFormat);
-						else
-							((System.Drawing.Icon)obj).Save(stream);
-						serializedData = stream.ToArray();
-					}
-				}
-				else
-					throw new ArgumentOutOfRangeException(nameof(format));
+			else if (format == SerializationFormat.ActivatorStream || format == SerializationFormat.TypeConverterByteArray) {
+				// The file data: the Icon/Bitmap constructor reads it from a stream (ActivatorStream), and
+				// IconConverter/ImageConverter from the byte array (TypeConverterByteArray)
+				serializedData = data;
 			}
+			else
+				throw new ArgumentOutOfRangeException(nameof(format));
 
 			string typeName = isIcon ? SystemDrawingIcon.AssemblyQualifiedName : SystemDrawingBitmap.AssemblyQualifiedName;
 			return new ResourceElement {

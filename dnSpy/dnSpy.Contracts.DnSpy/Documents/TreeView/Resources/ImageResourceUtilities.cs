@@ -19,8 +19,7 @@
 
 using System;
 using System.IO;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 
 namespace dnSpy.Contracts.Documents.TreeView.Resources {
 	/// <summary>
@@ -28,11 +27,11 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 	/// </summary>
 	public static class ImageResourceUtilities {
 		/// <summary>
-		/// Creates a <see cref="ImageSource"/>
+		/// Creates a <see cref="Bitmap"/>
 		/// </summary>
 		/// <param name="data">Data</param>
 		/// <returns></returns>
-		public static ImageSource CreateImageSource(byte[] data) {
+		public static Bitmap CreateImageSource(byte[] data) {
 			// Check if CUR
 			if (data.Length >= 4 && BitConverter.ToUInt32(data, 0) == 0x00020000) {
 				try {
@@ -47,12 +46,6 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 			return CreateImageSource2(data);
 		}
 
-		static ImageSource CreateImageSource2(byte[] data) {
-			var bimg = new BitmapImage();
-			bimg.BeginInit();
-			bimg.StreamSource = new MemoryStream(data);
-			bimg.EndInit();
-			return bimg;
-		}
+		static Bitmap CreateImageSource2(byte[] data) => new Bitmap(new MemoryStream(data));
 	}
 }

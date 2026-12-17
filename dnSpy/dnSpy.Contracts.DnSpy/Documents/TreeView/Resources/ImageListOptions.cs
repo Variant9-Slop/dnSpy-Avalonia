@@ -19,12 +19,11 @@
 
 using System.Collections.Generic;
 using System.Drawing;
-using System.Windows.Forms;
-using System.Windows.Media;
+using Avalonia.Media.Imaging;
 
 namespace dnSpy.Contracts.Documents.TreeView.Resources {
 	/// <summary>
-	/// <see cref="ImageList"/> options
+	/// <c>System.Windows.Forms.ImageList</c> options
 	/// </summary>
 	public sealed class ImageListOptions {
 		/// <summary>
@@ -35,7 +34,7 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 		/// <summary>
 		/// Gets/sets the color depth
 		/// </summary>
-		public ColorDepth ColorDepth { get; set; }
+		public ImageListColorDepth ColorDepth { get; set; }
 
 		/// <summary>
 		/// Gets/sets the image size
@@ -50,15 +49,15 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 		/// <summary>
 		/// Gets the images
 		/// </summary>
-		public List<ImageSource> ImageSources => imageSources;
-		readonly List<ImageSource> imageSources = new List<ImageSource>();
+		public List<Bitmap> ImageSources => imageSources;
+		readonly List<Bitmap> imageSources = new List<Bitmap>();
 
 		/// <summary>
 		/// Constructor
 		/// </summary>
 		public ImageListOptions() {
 			Name = string.Empty;
-			ColorDepth = ColorDepth.Depth32Bit;
+			ColorDepth = ImageListColorDepth.Depth32Bit;
 			ImageSize = new Size(16, 16);
 			TransparentColor = System.Drawing.Color.Transparent;
 		}

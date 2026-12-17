@@ -19,12 +19,6 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Drawing.Imaging;
-using System.IO;
-using System.Reflection;
-using System.Runtime.Serialization;
-using System.Windows.Forms;
-using System.Windows.Media.Imaging;
 using dnlib.DotNet;
 using dnlib.DotNet.Resources;
 using dnSpy.Contracts.DnSpy.Properties;
@@ -59,39 +53,9 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 		/// </summary>
 		/// <param name="opts">Options</param>
 		/// <returns></returns>
-		public static ResourceElement Serialize(ImageListOptions opts) {
-			var imgList = new ImageList();
-			imgList.ColorDepth = opts.ColorDepth;
-			imgList.ImageSize = opts.ImageSize;
-			imgList.TransparentColor = opts.TransparentColor;
-
-			foreach (var imageSource in opts.ImageSources) {
-				var bitmapSource = imageSource as BitmapSource;
-				if (bitmapSource is null)
-					throw new InvalidOperationException("Only BitmapSources can be used");
-				var encoder = new BmpBitmapEncoder();
-				encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
-				var outStream = new MemoryStream();
-				encoder.Save(outStream);
-				outStream.Position = 0;
-				var wfBmp = new System.Drawing.Bitmap(outStream);
-				imgList.Images.Add(wfBmp);
-			}
-
-#pragma warning disable SYSLIB0050
-			var serInfo = new SerializationInfo(typeof(ImageListStreamer), new FormatterConverter());
-			imgList.ImageStream!.GetObjectData(serInfo, new StreamingContext(StreamingContextStates.All));
-			var shit = (byte[])serInfo.GetValue("Data", typeof(byte[]))!;
-#pragma warning restore SYSLIB0050
-
-			byte[] blob = SerializationUtilities.SerializeImageListStreamer(shit, SystemWindowsForms.FullName);
-			var typeName = SystemWindowsFormsImageListStreamer.AssemblyQualifiedName;
-			return new ResourceElement {
-				Name = opts.Name,
-				ResourceData = new BinaryResourceData(new UserResourceType(typeName, ResourceTypeCode.UserTypes),
-					blob, SerializationFormat.BinaryFormatter),
-			};
-		}
+		/// <exception cref="NotSupportedException">Always: image lists aren't supported</exception>
+		public static ResourceElement Serialize(ImageListOptions opts) =>
+			throw new NotSupportedException(ImageListsNotSupported);
 
 		/// <summary>
 		/// Checks whether the data can be updated
@@ -119,31 +83,12 @@ namespace dnSpy.Contracts.Documents.TreeView.Resources {
 		/// </summary>
 		/// <param name="imageData">Serialized image list</param>
 		/// <returns></returns>
-		public static ImageListOptions ReadImageData(byte[] imageData) {
-			var imageList = new ImageList();
-#pragma warning disable SYSLIB0050
-			var info = new SerializationInfo(typeof(ImageListStreamer), new FormatterConverter());
-			info.AddValue("Data", imageData);
-			var ctor = typeof(ImageListStreamer).GetConstructor(BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance, null, new Type[] { typeof(SerializationInfo), typeof(StreamingContext) }, null);
-			if (ctor is null)
-				throw new InvalidOperationException();
-			var streamer = (ImageListStreamer)ctor.Invoke(new object[] { info, new StreamingContext(StreamingContextStates.All) });
-#pragma warning restore SYSLIB0050
-			imageList.ImageStream = streamer;
+		/// <exception cref="NotSupportedException">Always: image lists aren't supported</exception>
+		public static ImageListOptions ReadImageData(byte[] imageData) =>
+			throw new NotSupportedException(ImageListsNotSupported);
 
-			var opts = new ImageListOptions();
-			opts.ColorDepth = imageList.ColorDepth;
-			opts.ImageSize = imageList.ImageSize;
-			opts.TransparentColor = imageList.TransparentColor;
-
-			for (int i = 0; i < imageList.Images.Count; i++) {
-				var bitmap = imageList.Images[i];
-				var stream = new MemoryStream();
-				bitmap.Save(stream, ImageFormat.Bmp);
-				opts.ImageSources.Add(ImageResourceUtilities.CreateImageSource(stream.ToArray()));
-			}
-
-			return opts;
-		}
+		// Reading and writing the serialized ImageListStreamer format needs WinForms' native image list
+		// (comctl32), which isn't available on all platforms
+		const string ImageListsNotSupported = "Image list resources aren't supported";
 	}
 }
