@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Text.Editor;
@@ -30,14 +30,14 @@ using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.LeftSelection)]
 	[Name(PredefinedMarginNames.Spacer)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[Order(After = PredefinedMarginNames.LineNumber)]
 	[Order(After = PredefinedDsMarginNames.CustomLineNumber)]
-	sealed class SpacerMarginProvider : IWpfTextViewMarginProvider {
+	sealed class SpacerMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IClassificationFormatMapService classificationFormatMapService;
 		readonly IThemeClassificationTypeService themeClassificationTypeService;
 		readonly ITextFormatterProvider textFormatterProvider;
@@ -49,19 +49,19 @@ namespace dnSpy.Text.Editor {
 			this.textFormatterProvider = textFormatterProvider;
 		}
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new SpacerMargin(wpfTextViewHost);
 	}
 
-	sealed class SpacerMargin : FrameworkElement, IWpfTextViewMargin {
+	sealed class SpacerMargin : Control, IAvaloniaTextViewMargin {
 		const int SELECTION_MARGIN_WIDTH = 10;
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsSelectionMarginEnabled();
-		public double MarginSize => ActualWidth;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Width : 0;
+		public Control VisualElement => this;
 
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 
-		public SpacerMargin(IWpfTextViewHost wpfTextViewHost) {
+		public SpacerMargin(IAvaloniaTextViewHost wpfTextViewHost) {
 			this.wpfTextViewHost = wpfTextViewHost ?? throw new ArgumentNullException(nameof(wpfTextViewHost));
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
 			Width = SELECTION_MARGIN_WIDTH;
@@ -70,7 +70,7 @@ namespace dnSpy.Text.Editor {
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => IsVisible = Enabled;
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(marginName, PredefinedMarginNames.Spacer) ? this : null;

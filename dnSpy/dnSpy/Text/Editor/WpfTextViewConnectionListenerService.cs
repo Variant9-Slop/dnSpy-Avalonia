@@ -27,10 +27,10 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	sealed class WpfTextViewConnectionListenerService {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly ListenerInfo[] listenerInfos;
 
-		public WpfTextViewConnectionListenerService(IWpfTextView wpfTextView, Lazy<IWpfTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] wpfTextViewConnectionListeners, Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] textViewConnectionListeners) {
+		public WpfTextViewConnectionListenerService(IAvaloniaTextView wpfTextView, Lazy<IAvaloniaTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] wpfTextViewConnectionListeners, Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] textViewConnectionListeners) {
 			if (wpfTextViewConnectionListeners is null)
 				throw new ArgumentNullException(nameof(wpfTextViewConnectionListeners));
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
@@ -47,17 +47,17 @@ namespace dnSpy.Text.Editor {
 			public Collection<ITextBuffer> Buffers { get; }
 			public abstract IContentTypeAndTextViewRoleMetadata Metadata { get; }
 			protected ListenerInfo() => Buffers = new Collection<ITextBuffer>();
-			public abstract void SubjectBuffersConnected(IWpfTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers);
-			public abstract void SubjectBuffersDisconnected(IWpfTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers);
+			public abstract void SubjectBuffersConnected(IAvaloniaTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers);
+			public abstract void SubjectBuffersDisconnected(IAvaloniaTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers);
 		}
 
 		sealed class WpfTextViewListenerInfo : ListenerInfo {
-			Lazy<IWpfTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata> Lazy { get; }
+			Lazy<IAvaloniaTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata> Lazy { get; }
 			public override IContentTypeAndTextViewRoleMetadata Metadata => Lazy.Metadata;
-			public WpfTextViewListenerInfo(Lazy<IWpfTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata> lazy) => Lazy = lazy;
-			public override void SubjectBuffersConnected(IWpfTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
+			public WpfTextViewListenerInfo(Lazy<IAvaloniaTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata> lazy) => Lazy = lazy;
+			public override void SubjectBuffersConnected(IAvaloniaTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
 				Lazy.Value.SubjectBuffersConnected(textView, reason, subjectBuffers);
-			public override void SubjectBuffersDisconnected(IWpfTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
+			public override void SubjectBuffersDisconnected(IAvaloniaTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
 				Lazy.Value.SubjectBuffersDisconnected(textView, reason, subjectBuffers);
 		}
 
@@ -65,9 +65,9 @@ namespace dnSpy.Text.Editor {
 			Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata> Lazy { get; }
 			public override IContentTypeAndTextViewRoleMetadata Metadata => Lazy.Metadata;
 			public TextViewListenerInfo(Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata> lazy) => Lazy = lazy;
-			public override void SubjectBuffersConnected(IWpfTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
+			public override void SubjectBuffersConnected(IAvaloniaTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
 				Lazy.Value.SubjectBuffersConnected(textView, reason, subjectBuffers);
-			public override void SubjectBuffersDisconnected(IWpfTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
+			public override void SubjectBuffersDisconnected(IAvaloniaTextView textView, ConnectionReason reason, Collection<ITextBuffer> subjectBuffers) =>
 				Lazy.Value.SubjectBuffersDisconnected(textView, reason, subjectBuffers);
 		}
 

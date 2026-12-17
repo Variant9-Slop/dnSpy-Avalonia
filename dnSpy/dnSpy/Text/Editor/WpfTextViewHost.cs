@@ -20,10 +20,11 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Contracts.Themes;
@@ -34,13 +35,15 @@ using Microsoft.VisualStudio.Text.Operations;
 namespace dnSpy.Text.Editor {
 	sealed class WpfTextViewHost : ContentControl, IDsWpfTextViewHost {
 		public bool IsClosed { get; set; }
-		IWpfTextView IWpfTextViewHost.TextView => TextView;
+		IAvaloniaTextView IAvaloniaTextViewHost.TextView => TextView;
 		public IDsWpfTextView TextView { get; }
 		public event EventHandler? Closed;
-		public Control HostControl => this;
+		public TemplatedControl HostControl => this;
+		protected override Type StyleKeyOverride => typeof(ContentControl);
 
-		readonly IWpfTextViewMargin[] containerMargins;
+		readonly IAvaloniaTextViewMargin[] containerMargins;
 		readonly Grid grid;
+		readonly LayoutTransformControl zoomControl;
 		readonly IEditorOperationsFactoryService editorOperationsFactoryService;
 		readonly IThemeService themeService;
 
@@ -59,42 +62,50 @@ namespace dnSpy.Text.Editor {
 			UpdateIsInContrastMode();
 			UpdateBackground();
 
-			containerMargins = new IWpfTextViewMargin[5];
+			containerMargins = new IAvaloniaTextViewMargin[5];
 			containerMargins[0] = CreateContainerMargin(wpfTextViewMarginProviderCollectionProvider, PredefinedMarginNames.Top, true, 0, 0, 3);
 			containerMargins[1] = CreateContainerMargin(wpfTextViewMarginProviderCollectionProvider, PredefinedMarginNames.Bottom, true, 2, 0, 2);
 			containerMargins[2] = CreateContainerMargin(wpfTextViewMarginProviderCollectionProvider, PredefinedMarginNames.BottomRightCorner, true, 2, 2, 1);
 			containerMargins[3] = CreateContainerMargin(wpfTextViewMarginProviderCollectionProvider, PredefinedMarginNames.Left, false, 1, 0, 1);
 			containerMargins[4] = CreateContainerMargin(wpfTextViewMarginProviderCollectionProvider, PredefinedMarginNames.Right, false, 1, 2, 1);
-			Add(TextView.VisualElement, 1, 1, 1);
+			// The view is shown scaled by its zoom level, which the margins don't use
+			zoomControl = new LayoutTransformControl {
+				Child = TextView.VisualElement,
+				LayoutTransform = WpfTextView.CreateZoomTransform(TextView.ZoomLevel / 100),
+			};
+			TextView.ZoomLevelChanged += TextView_ZoomLevelChanged;
+			Add(zoomControl, 1, 1, 1);
 			TextView.SetContainer(grid);
 			Debug2.Assert(!containerMargins.Any(a => a is null));
 
 			if (setFocus) {
-				Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					if (!TextView.IsClosed)
 						TextView.VisualElement.Focus();
-				}));
+				}, DispatcherPriority.Render);
 			}
 		}
+
+		void TextView_ZoomLevelChanged(object? sender, ZoomLevelChangedEventArgs e) => zoomControl.LayoutTransform = e.ZoomTransform;
 
 		void ThemeService_ThemeChanged(object? sender, ThemeChangedEventArgs e) => UpdateIsInContrastMode();
 
 		void UpdateIsInContrastMode() =>
 			TextView.Options.GlobalOptions.SetOptionValue(DefaultTextViewHostOptions.IsInContrastModeId, themeService.Theme.IsHighContrast);
 
-		IWpfTextViewMargin CreateContainerMargin(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, string name, bool isHorizontal, int row, int column, int columnSpan) {
+		IAvaloniaTextViewMargin CreateContainerMargin(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, string name, bool isHorizontal, int row, int column, int columnSpan) {
 			var margin = new WpfTextViewContainerMargin(wpfTextViewMarginProviderCollectionProvider, this, name, isHorizontal);
 			Add(margin.VisualElement, row, column, columnSpan);
-			margin.VisualElement.AddHandler(MouseDownEvent, new MouseButtonEventHandler(Margin_VisualElement_MouseDown), true);
+			margin.VisualElement.AddHandler(PointerPressedEvent, Margin_VisualElement_PointerPressed, RoutingStrategies.Bubble, true);
 			return margin;
 		}
 
-		void Margin_VisualElement_MouseDown(object? sender, MouseButtonEventArgs e) {
+		void Margin_VisualElement_PointerPressed(object? sender, PointerPressedEventArgs e) {
 			if (!IsKeyboardFocusWithin)
 				TextView.VisualElement.Focus();
 		}
 
-		void Add(UIElement elem, int row, int column, int columnSpan) {
+		void Add(Control elem, int row, int column, int columnSpan) {
 			grid.Children.Add(elem);
 			if (row != 0)
 				Grid.SetRow(elem, row);
@@ -129,48 +140,48 @@ namespace dnSpy.Text.Editor {
 			Closed?.Invoke(this, EventArgs.Empty);
 			themeService.ThemeChanged -= ThemeService_ThemeChanged;
 			TextView.BackgroundBrushChanged -= TextView_BackgroundBrushChanged;
+			TextView.ZoomLevelChanged -= TextView_ZoomLevelChanged;
 			foreach (var margin in containerMargins) {
-				margin.VisualElement.MouseDown -= Margin_VisualElement_MouseDown;
+				margin.VisualElement.RemoveHandler(PointerPressedEvent, Margin_VisualElement_PointerPressed);
 				margin.Dispose();
 			}
 		}
 
-		public IWpfTextViewMargin? GetTextViewMargin(string marginName) {
+		public IAvaloniaTextViewMargin? GetTextViewMargin(string marginName) {
 			foreach (var margin in containerMargins) {
 				if (margin is null)
 					continue;
-				if (margin.GetTextViewMargin(marginName) is IWpfTextViewMargin result)
+				if (margin.GetTextViewMargin(marginName) is IAvaloniaTextViewMargin result)
 					return result;
 			}
 			return null;
 		}
 
-		static int GetScrollWheelLines() {
-			if (!SystemParameters.IsMouseWheelPresent)
-				return 1;
-			return SystemParameters.WheelScrollLines;
-		}
+		// Windows' default number of lines per wheel notch; Avalonia doesn't expose the system setting
+		static int GetScrollWheelLines() => 3;
 
-		protected override void OnMouseWheel(MouseWheelEventArgs e) {
+		// Delta is 1.0 per wheel notch
+		protected override void OnPointerWheelChanged(PointerWheelEventArgs e) {
 			if (!IsClosed && !e.Handled) {
 				e.Handled = true;
-				if (e.Delta == 0)
+				var delta = e.Delta.Y;
+				if (delta == 0)
 					return;
 
-				if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && CanMouseWheelZoom) {
+				if ((e.KeyModifiers & KeyModifiers.Control) != 0 && CanMouseWheelZoom) {
 					var editorOperations = editorOperationsFactoryService.GetEditorOperations(TextView);
-					if (e.Delta > 0)
+					if (delta > 0)
 						editorOperations.ZoomIn();
 					else
 						editorOperations.ZoomOut();
 				}
-				else if (Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift)) {
-					var pixelCount = -(double)e.Delta * TextView.FormattedLineSource.ColumnWidth * 10 / 120.0;
+				else if ((e.KeyModifiers & KeyModifiers.Shift) != 0) {
+					var pixelCount = -delta * TextView.FormattedLineSource.ColumnWidth * 10;
 					TextView.ViewScroller.ScrollViewportHorizontallyByPixels(pixelCount);
 				}
 				else {
 					int lines = GetScrollWheelLines();
-					var direction = e.Delta < 0 ? ScrollDirection.Down : ScrollDirection.Up;
+					var direction = delta < 0 ? ScrollDirection.Down : ScrollDirection.Up;
 					if (lines >= 0)
 						TextView.ViewScroller.ScrollViewportVerticallyByLines(direction, lines);
 					else
@@ -178,7 +189,7 @@ namespace dnSpy.Text.Editor {
 				}
 			}
 			else
-				base.OnMouseWheel(e);
+				base.OnPointerWheelChanged(e);
 		}
 
 		bool CanMouseWheelZoom =>

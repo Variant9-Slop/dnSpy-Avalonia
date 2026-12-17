@@ -27,17 +27,17 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
 	interface IWpfTextViewMarginProviderCollectionProvider {
-		IWpfTextViewMarginProviderCollection Create(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer, string marginContainerName);
+		IWpfTextViewMarginProviderCollection Create(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer, string marginContainerName);
 	}
 
 	[Export(typeof(IWpfTextViewMarginProviderCollectionProvider))]
 	sealed class WpfTextViewMarginProviderCollectionProvider : IWpfTextViewMarginProviderCollectionProvider {
-		readonly Lazy<IWpfTextViewMarginProvider, IWpfTextViewMarginMetadata>[] wpfTextViewMarginProviders;
+		readonly Lazy<IAvaloniaTextViewMarginProvider, IWpfTextViewMarginMetadata>[] wpfTextViewMarginProviders;
 
 		[ImportingConstructor]
-		WpfTextViewMarginProviderCollectionProvider([ImportMany] IEnumerable<Lazy<IWpfTextViewMarginProvider, IWpfTextViewMarginMetadata>> wpfTextViewMarginProviders) => this.wpfTextViewMarginProviders = Orderer.Order(wpfTextViewMarginProviders).ToArray();
+		WpfTextViewMarginProviderCollectionProvider([ImportMany] IEnumerable<Lazy<IAvaloniaTextViewMarginProvider, IWpfTextViewMarginMetadata>> wpfTextViewMarginProviders) => this.wpfTextViewMarginProviders = Orderer.Order(wpfTextViewMarginProviders).ToArray();
 
-		public IWpfTextViewMarginProviderCollection Create(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer, string marginContainerName) {
+		public IWpfTextViewMarginProviderCollection Create(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer, string marginContainerName) {
 			if (wpfTextViewHost is null)
 				throw new ArgumentNullException(nameof(wpfTextViewHost));
 			if (marginContainer is null)

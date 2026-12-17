@@ -19,8 +19,8 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Input;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
@@ -40,16 +40,19 @@ namespace dnSpy.Text.Editor {
 			Point = point;
 		}
 
-		static Point GetTextPoint(IWpfTextView wpfTextView, MouseEventArgs e) {
-			var pos = e.GetPosition(wpfTextView.VisualElement);
-			return new Point(wpfTextView.ViewportLeft + pos.X, wpfTextView.ViewportTop + pos.Y);
-		}
+		static Point GetTextPoint(IAvaloniaTextView wpfTextView, PointerEventArgs e) => GetTextPoint(wpfTextView, e.GetPosition(wpfTextView.VisualElement));
+		static Point GetTextPoint(IAvaloniaTextView wpfTextView, Point pos) =>
+			new Point(wpfTextView.ViewportLeft + pos.X, wpfTextView.ViewportTop + pos.Y);
 
-		public static MouseLocation Create(IWpfTextView wpfTextView, MouseEventArgs e, bool insertionPosition) {
+		public static MouseLocation Create(IAvaloniaTextView wpfTextView, PointerEventArgs e, bool insertionPosition) =>
+			Create(wpfTextView, e.GetPosition(wpfTextView.VisualElement), insertionPosition);
+
+		/// <summary>Creates a location from a pointer position in view coordinates</summary>
+		public static MouseLocation Create(IAvaloniaTextView wpfTextView, Point pointerPosition, bool insertionPosition) {
 			ITextViewLine textViewLine;
 			VirtualSnapshotPoint position;
 
-			var point = GetTextPoint(wpfTextView, e);
+			var point = GetTextPoint(wpfTextView, pointerPosition);
 			var line = wpfTextView.TextViewLines.GetTextViewLineContainingYCoordinate(point.Y);
 			if (line is not null)
 				textViewLine = line;
@@ -65,7 +68,7 @@ namespace dnSpy.Text.Editor {
 			return new MouseLocation(textViewLine, position, point);
 		}
 
-		public static MouseLocation? TryCreateTextOnly(IWpfTextView wpfTextView, MouseEventArgs e, bool fullLineHeight) {
+		public static MouseLocation? TryCreateTextOnly(IAvaloniaTextView wpfTextView, PointerEventArgs e, bool fullLineHeight) {
 			var point = GetTextPoint(wpfTextView, e);
 			var line = wpfTextView.TextViewLines.GetTextViewLineContainingYCoordinate(point.Y);
 			if (line is null)

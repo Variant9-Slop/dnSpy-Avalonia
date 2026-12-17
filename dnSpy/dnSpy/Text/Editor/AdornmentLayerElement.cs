@@ -17,19 +17,19 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	sealed class AdornmentLayerElement : IAdornmentLayerElement {
-		public UIElement Adornment { get; }
+		public Control Adornment { get; }
 		public AdornmentPositioningBehavior Behavior { get; }
 		public AdornmentRemovedCallback? RemovedCallback { get; }
 		public object Tag { get; }
 		public SnapshotSpan? VisualSpan { get; private set; }
 
-		public AdornmentLayerElement(AdornmentPositioningBehavior behavior, SnapshotSpan? visualSpan, object tag, UIElement adornment, AdornmentRemovedCallback? removedCallback) {
+		public AdornmentLayerElement(AdornmentPositioningBehavior behavior, SnapshotSpan? visualSpan, object tag, Control adornment, AdornmentRemovedCallback? removedCallback) {
 			Adornment = adornment;
 			Behavior = behavior;
 			RemovedCallback = removedCallback;

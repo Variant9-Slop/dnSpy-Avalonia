@@ -22,10 +22,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Contracts.Text.Editor.OptionsExtensionMethods;
 using dnSpy.Text.Formatting;
@@ -36,13 +36,13 @@ using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Editor {
-	abstract class LineNumberMarginBase : Canvas, IWpfTextViewMargin {
+	abstract class LineNumberMarginBase : Canvas, IAvaloniaTextViewMargin {
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsLineNumberMarginEnabled();
-		public double MarginSize => ActualWidth;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Width : 0;
+		public Control VisualElement => this;
 
 		readonly string marginName;
-		protected readonly IWpfTextViewHost wpfTextViewHost;
+		protected readonly IAvaloniaTextViewHost wpfTextViewHost;
 		readonly ITextFormatterProvider textFormatterProvider;
 		protected readonly IClassificationFormatMap classificationFormatMap;
 		readonly Layer textLayer;
@@ -53,7 +53,7 @@ namespace dnSpy.Text.Editor {
 		int currentMaxLineDigits;
 		double lineNumberTextRight;
 
-		protected LineNumberMarginBase(string marginName, IWpfTextViewHost wpfTextViewHost, IClassificationFormatMapService classificationFormatMapService, ITextFormatterProvider textFormatterProvider) {
+		protected LineNumberMarginBase(string marginName, IAvaloniaTextViewHost wpfTextViewHost, IClassificationFormatMapService classificationFormatMapService, ITextFormatterProvider textFormatterProvider) {
 			if (classificationFormatMapService is null)
 				throw new ArgumentNullException(nameof(classificationFormatMapService));
 			identityTagToLine = new Dictionary<object, Line>();
@@ -64,13 +64,13 @@ namespace dnSpy.Text.Editor {
 			this.textFormatterProvider = textFormatterProvider ?? throw new ArgumentNullException(nameof(textFormatterProvider));
 			Children.Add(textLayer);
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
-			IsVisibleChanged += LineNumberMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged += LineNumberMargin_IsVisibleInWindowChanged;
 			ClipToBounds = true;
 			IsHitTestVisible = false;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => IsVisible = Enabled;
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(marginName, this.marginName) ? this : null;
@@ -90,8 +90,8 @@ namespace dnSpy.Text.Editor {
 		void UpdateForceClearTypeIfNeeded() =>
 			TextFormattingUtilities.UpdateForceClearTypeIfNeeded(this, wpfTextViewHost.TextView.Options.IsForceClearTypeIfNeededEnabled(), classificationFormatMap);
 
-		void LineNumberMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (Visibility == Visibility.Visible) {
+		void LineNumberMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (IsVisible) {
 				if (!hasRegisteredEvents) {
 					RegisterEvents();
 					SetTop(textLayer, -wpfTextViewHost.TextView.ViewportTop);
@@ -111,8 +111,27 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
+		// Raised when the margin is added to or removed from a window, or when its own IsVisible changes
+		event EventHandler? IsVisibleInWindowChanged;
+
+		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnAttachedToVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnDetachedFromVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == IsVisibleProperty)
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
 		protected void RefreshMargin() {
-			if (Visibility == Visibility.Visible) {
+			if (IsVisible) {
 				OnTextPropertiesChanged();
 				UpdateLines(Array.Empty<ITextViewLine>(), Array.Empty<ITextViewLine>());
 			}
@@ -204,8 +223,8 @@ namespace dnSpy.Text.Editor {
 		Line CreateLine(ITextViewLine viewLine, LineNumberState lineNumberState, int lineNumber) {
 			var lineNumberString = GetLineNumberString(lineNumber);
 			var lineNumberSource = new LineNumberSource(lineNumberString, GetLineNumberTextFormattingRunProperties(viewLine, lineNumberState, lineNumber));
-			var textLine = textFormatter!.FormatLine(lineNumberSource, 0, 0, defaultTextParagraphProperties, null);
-			return new Line(lineNumber, textLine, lineNumberTextRight, viewLine.TextTop + viewLine.Baseline - textLine.TextBaseline);
+			var textLine = textFormatter!.FormatLine(lineNumberSource, 0, double.PositiveInfinity, defaultTextParagraphProperties!, null)!;
+			return new Line(lineNumber, textLine, lineNumberTextRight, viewLine.TextTop + viewLine.Baseline - textLine.Baseline);
 		}
 
 		protected abstract TextFormattingRunProperties GetLineNumberTextFormattingRunProperties(ITextViewLine viewLine, LineNumberState state, int lineNumber);
@@ -215,17 +234,11 @@ namespace dnSpy.Text.Editor {
 		void OnTextPropertiesChanged() {
 			OnTextPropertiesChangedCore();
 			useDisplayMode = wpfTextViewHost.TextView.FormattedLineSource.UseDisplayMode;
-			var textFormattingMode = useDisplayMode ? TextFormattingMode.Display : TextFormattingMode.Ideal;
 			var defaultProps = GetDefaultTextFormattingRunProperties();
 			if (defaultProps is null)
 				return;
-			var brush = defaultProps.BackgroundBrush ?? Brushes.Transparent;
-			if (brush.CanFreeze)
-				brush.Freeze();
-			Background = brush;
-#pragma warning disable CS0618 // Type or member is obsolete
-			var ft = new FormattedText("8", defaultProps.CultureInfo, FlowDirection.LeftToRight, defaultProps.Typeface, defaultProps.FontRenderingEmSize, defaultProps.ForegroundBrush, null, textFormattingMode);
-#pragma warning restore CS0618 // Type or member is obsolete
+			Background = defaultProps.BackgroundBrush ?? Brushes.Transparent;
+			var ft = new FormattedText("8", defaultProps.CultureInfo, FlowDirection.LeftToRight, defaultProps.Typeface, defaultProps.FontRenderingEmSize, defaultProps.ForegroundBrush);
 			currentMaxLineDigits = GetMaxLineDigits();
 			int maxLineNumberValue = Math.Min(int.MaxValue, (int)(Math.Pow(10, currentMaxLineDigits) - 1));
 			// Just in case non-digits are part of the string, calculate max string length
@@ -240,14 +253,14 @@ namespace dnSpy.Text.Editor {
 			textFormatter = textFormatterProvider.Create(useDisplayMode);
 		}
 
-		protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
-			base.OnRenderSizeChanged(sizeInfo);
+		protected override void OnSizeChanged(SizeChangedEventArgs e) {
+			base.OnSizeChanged(e);
 			if (Enabled)
 				UpdateLineNumberLayerSize();
 		}
 
 		void UpdateLineNumberLayerSize() =>
-			textLayer.OnSizeChanged(ActualWidth, wpfTextViewHost.TextView.ViewportHeight);
+			textLayer.OnSizeChanged(Bounds.Width, wpfTextViewHost.TextView.ViewportHeight);
 
 		void ClearLines() {
 			foreach (var line in identityTagToLine.Values)
@@ -285,7 +298,7 @@ namespace dnSpy.Text.Editor {
 		public void Dispose() {
 			DisposeCore();
 			wpfTextViewHost.TextView.Options.OptionChanged -= Options_OptionChanged;
-			IsVisibleChanged -= LineNumberMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged -= LineNumberMargin_IsVisibleInWindowChanged;
 			UnregisterEvents();
 			ClearLines();
 			textLayer.Dispose();
@@ -308,23 +321,34 @@ namespace dnSpy.Text.Editor {
 			}
 
 			public Visual GetOrCreateVisual() {
-				if (drawingVisual is null) {
-					drawingVisual = new DrawingVisual();
-					var dc = drawingVisual.RenderOpen();
-					textLine.Draw(dc, new Point(right - textLine.Width, top), InvertAxes.None);
-					dc.Close();
-				}
+				if (drawingVisual is null)
+					drawingVisual = new LineVisual(this);
 				return drawingVisual;
 			}
-			DrawingVisual? drawingVisual;
+			LineVisual? drawingVisual;
 
 			public void Dispose() {
 				drawingVisual = null;
+				isDisposed = true;
 				textLine.Dispose();
+			}
+			bool isDisposed;
+
+			sealed class LineVisual : Visual {
+				readonly Line owner;
+
+				public LineVisual(Line owner) => this.owner = owner;
+
+				public override void Render(DrawingContext context) {
+					// The text line is disposed with the line
+					if (owner.isDisposed)
+						return;
+					owner.textLine.Draw(context, new Point(owner.right - owner.textLine.Width, owner.top));
+				}
 			}
 		}
 
-		sealed class LineCollection : UIElement {
+		sealed class LineCollection : Control {
 			readonly List<LineInfo> lines;
 
 			readonly struct LineInfo {
@@ -338,9 +362,6 @@ namespace dnSpy.Text.Editor {
 
 			public LineCollection() => lines = new List<LineInfo>();
 
-			protected override int VisualChildrenCount => lines.Count;
-			protected override Visual GetVisualChild(int index) => lines[index].Visual;
-
 			public void AddVisibleLines(Line[] allVisibleLines) {
 				var currentLinesHash = new HashSet<Line>();
 				foreach (var info in lines)
@@ -348,13 +369,13 @@ namespace dnSpy.Text.Editor {
 				var newLinesHash = new HashSet<Line>(allVisibleLines);
 				foreach (var info in lines) {
 					if (!newLinesHash.Contains(info.Line))
-						RemoveVisualChild(info.Visual);
+						VisualChildren.Remove(info.Visual);
 				}
 				lines.Clear();
 				foreach (var line in allVisibleLines) {
 					lines.Add(new LineInfo(line));
 					if (!currentLinesHash.Contains(line))
-						AddVisualChild(line.GetOrCreateVisual());
+						VisualChildren.Add(line.GetOrCreateVisual());
 				}
 			}
 		}
@@ -371,7 +392,6 @@ namespace dnSpy.Text.Editor {
 				if (Width != width || Height != height) {
 					Width = width;
 					Height = height;
-					VisualScrollableAreaClip = new Rect(0, 0, Width, Height);
 				}
 			}
 
@@ -384,7 +404,7 @@ namespace dnSpy.Text.Editor {
 			public void Dispose() => Clear();
 		}
 
-		sealed class LineNumberSource : TextSource {
+		sealed class LineNumberSource : ITextSource {
 			readonly string text;
 			readonly TextRunProperties textRunProperties;
 
@@ -393,16 +413,12 @@ namespace dnSpy.Text.Editor {
 				this.textRunProperties = textRunProperties ?? throw new ArgumentNullException(nameof(textRunProperties));
 			}
 
-			public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit) =>
-				new TextSpan<CultureSpecificCharacterBufferRange>(0, new CultureSpecificCharacterBufferRange(CultureInfo.CurrentUICulture, new CharacterBufferRange(string.Empty, 0, 0)));
-			public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex) => textSourceCharacterIndex;
-
-			public override TextRun GetTextRun(int textSourceCharacterIndex) {
+			public TextRun GetTextRun(int textSourceCharacterIndex) {
 				if (textSourceCharacterIndex < 0)
 					throw new ArgumentOutOfRangeException(nameof(textSourceCharacterIndex));
 				if (textSourceCharacterIndex >= text.Length)
 					return endOfLine;
-				return new TextCharacters(text, textSourceCharacterIndex, text.Length - textSourceCharacterIndex, textRunProperties);
+				return new TextCharacters(text.AsMemory(textSourceCharacterIndex, text.Length - textSourceCharacterIndex), textRunProperties);
 			}
 			static readonly TextEndOfLine endOfLine = new TextEndOfLine(1);
 		}

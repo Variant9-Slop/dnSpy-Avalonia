@@ -26,6 +26,6 @@ namespace dnSpy.Text.Editor {
 		/// </summary>
 		/// <param name="wpfTextView">Text view</param>
 		/// <returns></returns>
-		ISpaceReservationStack Create(IWpfTextView wpfTextView);
+		ISpaceReservationStack Create(IAvaloniaTextView wpfTextView);
 	}
 }

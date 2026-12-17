@@ -20,20 +20,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.MEF;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	sealed class AdornmentLayerCollection : Canvas {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly List<AdornmentLayer> adornmentLayers;
 		readonly LayerKind layerKind;
 
-		public AdornmentLayerCollection(IWpfTextView wpfTextView, LayerKind layerKind) {
+		public AdornmentLayerCollection(IAvaloniaTextView wpfTextView, LayerKind layerKind) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.layerKind = layerKind;
 			adornmentLayers = new List<AdornmentLayer>();
@@ -67,17 +66,10 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void WpfTextView_LayoutChanged(object? sender, TextViewLayoutChangedEventArgs e) {
-			if (Width != wpfTextView.VisualElement.ActualWidth || Height != wpfTextView.VisualElement.ActualHeight) {
-				Width = wpfTextView.VisualElement.ActualWidth;
-				Height = wpfTextView.VisualElement.ActualHeight;
-				if (layerKind == LayerKind.Normal) {
-					// Needed when HW acceleration isn't enabled (virtual machine or remote desktop).
-					// https://msdn.microsoft.com/en-us/library/system.windows.media.visual.visualscrollableareaclip(v=vs.110).aspx
-					// It's ignored if HW acceleration is enabled.
-					// This will reduce the number of bytes sent over the network and should speed up the display
-					// if it's a slow connection.
-					VisualScrollableAreaClip = new Rect(0, 0, Width, Height);
-				}
+			var size = wpfTextView.VisualElement.Bounds.Size;
+			if (Width != size.Width || Height != size.Height) {
+				Width = size.Width;
+				Height = size.Height;
 			}
 
 			if (layerKind == LayerKind.Normal) {
@@ -91,7 +83,7 @@ namespace dnSpy.Text.Editor {
 			wpfTextView.LayoutChanged -= WpfTextView_LayoutChanged;
 		}
 
-		internal bool IsMouseOverOverlayLayerElement(MouseEventArgs e) {
+		internal bool IsMouseOverOverlayLayerElement(PointerEventArgs e) {
 			foreach (var layer in adornmentLayers) {
 				if (layer.IsMouseOverOverlayLayerElement(e))
 					return true;

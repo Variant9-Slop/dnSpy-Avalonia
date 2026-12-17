@@ -17,49 +17,40 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
+using System;
+using Avalonia;
+using Avalonia.Controls.Primitives;
 
 namespace dnSpy.Text.Editor {
 	abstract class DsScrollBar : ScrollBar {
-		protected DsScrollBar() => Scroll += DsScrollBar_Scroll;
+		protected override Type StyleKeyOverride => typeof(ScrollBar);
+
+		protected DsScrollBar() {
+			AllowAutoHide = false;
+			Scroll += DsScrollBar_Scroll;
+		}
 
 		void DsScrollBar_Scroll(object? sender, ScrollEventArgs e) => OnScroll(e);
 
-		// The ScrollBar class doesn't send a scroll event when the user Shift+Clicks
-		protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e) {
-			var old = isShiftClick;
-			isShiftClick = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
-			try {
-				base.OnPreviewMouseLeftButtonDown(e);
-			}
-			finally {
-				isShiftClick = old;
-			}
-		}
-		bool isShiftClick;
-
-		protected override void OnValueChanged(double oldValue, double newValue) {
-			base.OnValueChanged(oldValue, newValue);
-			if (isShiftClick)
-				OnScroll(new ScrollEventArgs(ScrollEventType.ThumbPosition, newValue));
-		}
-
 		protected abstract void OnScroll(ScrollEventArgs e);
 
-		// TODO: Hack so the correct context menu is shown in the text view
-		protected override void OnContextMenuOpening(ContextMenuEventArgs e) {
-			ClearValue(ContextMenuProperty);
-			base.OnContextMenuOpening(e);
-			var ctxMenu = ContextMenu;
-			if (ctxMenu is not null) {
-				if (IsEnabled) {
-					ctxMenu.PlacementTarget = this;
-					ctxMenu.IsOpen = true;
-				}
-				e.Handled = true;
-			}
+		// Raised when the scroll bar is added to or removed from a window, or when its own IsVisible changes
+		protected event EventHandler? IsVisibleInWindowChanged;
+
+		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnAttachedToVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnDetachedFromVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == IsVisibleProperty)
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 		}
 	}
 }

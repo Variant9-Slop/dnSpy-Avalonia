@@ -21,8 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
@@ -31,6 +31,8 @@ namespace dnSpy.Text.Editor {
 	static class MarkerHelper {
 		public static readonly Thickness LineMarkerPadding = new Thickness();
 		public static readonly Thickness TextMarkerPadding = new Thickness(0, 0, 0, 1);
+		// Windows' default caret width; Avalonia has no system caret width setting
+		const double CaretWidth = 1;
 
 		public static bool IsMultiLineSpan(ITextView textView, SnapshotSpan bufferSpan) {
 			var line1 = textView.GetTextViewLineContainingBufferPosition(bufferSpan.Start);
@@ -38,10 +40,10 @@ namespace dnSpy.Text.Editor {
 			return line1.ExtentIncludingLineBreak != line2.ExtentIncludingLineBreak;
 		}
 
-		public static Geometry? CreateGeometry(IWpfTextView textView, VirtualSnapshotSpan span, bool isMultiLine, bool clipToViewport = false) {
+		public static Geometry? CreateGeometry(IAvaloniaTextView textView, VirtualSnapshotSpan span, bool isMultiLine, bool clipToViewport = false) {
 			var padding = isMultiLine ? LineMarkerPadding : TextMarkerPadding;
 			var pos = span.Start;
-			PathGeometry? geo = null;
+			GeometryGroup? geo = null;
 			bool createOutlinedPath = false;
 
 			while (pos <= span.End) {
@@ -69,7 +71,7 @@ namespace dnSpy.Text.Editor {
 					}
 					else
 						textBounds = line.GetNormalizedTextBounds(extent.SnapshotSpan);
-					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, SystemParameters.CaretWidth, ref geo, ref createOutlinedPath);
+					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, CaretWidth, ref geo, ref createOutlinedPath);
 				}
 
 				if (line.IsLastDocumentLine())
@@ -77,15 +79,13 @@ namespace dnSpy.Text.Editor {
 				pos = new VirtualSnapshotPoint(line.GetPointAfterLineBreak());
 			}
 			if (createOutlinedPath)
-				geo = geo!.GetOutlinedPathGeometry();
-			if (geo is not null && geo.CanFreeze)
-				geo.Freeze();
+				return GetOutlinedGeometry(geo!);
 			return geo;
 		}
 
-		public static Geometry? CreateBoxGeometry(IWpfTextView textView, IList<VirtualSnapshotSpan> spans, bool isMultiLine, bool clipToViewport = false) {
+		public static Geometry? CreateBoxGeometry(IAvaloniaTextView textView, IList<VirtualSnapshotSpan> spans, bool isMultiLine, bool clipToViewport = false) {
 			var padding = isMultiLine ? LineMarkerPadding : TextMarkerPadding;
-			PathGeometry? geo = null;
+			GeometryGroup? geo = null;
 			bool createOutlinedPath = false;
 
 			foreach (var span in spans) {
@@ -113,17 +113,15 @@ namespace dnSpy.Text.Editor {
 					}
 					else
 						textBounds = line.GetNormalizedTextBounds(extent.SnapshotSpan);
-					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, SystemParameters.CaretWidth, ref geo, ref createOutlinedPath);
+					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, CaretWidth, ref geo, ref createOutlinedPath);
 				}
 			}
 			if (createOutlinedPath)
-				geo = geo!.GetOutlinedPathGeometry();
-			if (geo is not null && geo.CanFreeze)
-				geo.Freeze();
+				return GetOutlinedGeometry(geo!);
 			return geo;
 		}
 
-		public static void AddGeometries(IWpfTextView textView, Collection<TextBounds> textBounds, bool isLineGeometry, bool clipToViewport, Thickness padding, double minWidth, ref PathGeometry? geo, ref bool createOutlinedPath) {
+		public static void AddGeometries(IAvaloniaTextView textView, Collection<TextBounds> textBounds, bool isLineGeometry, bool clipToViewport, Thickness padding, double minWidth, ref GeometryGroup? geo, ref bool createOutlinedPath) {
 			foreach (var bounds in textBounds) {
 				double left = bounds.Left - padding.Left;
 				double right = bounds.Right + padding.Right;
@@ -150,11 +148,20 @@ namespace dnSpy.Text.Editor {
 				double height = Math.Min(bottom - top, MAX_HEIGHT);
 
 				if (geo is null)
-					geo = new PathGeometry { FillRule = FillRule.Nonzero };
+					geo = new GeometryGroup { FillRule = FillRule.NonZero };
 				else
 					createOutlinedPath = true;
-				geo.AddGeometry(new RectangleGeometry(new Rect(left, top, width, height)));
+				geo.Children.Add(new RectangleGeometry(new Rect(left, top, width, height)));
 			}
+		}
+
+		// The union of the rectangles, so a pen draws only the outer edges
+		public static Geometry GetOutlinedGeometry(GeometryGroup geo) {
+			var children = geo.Children;
+			Geometry result = children[0];
+			for (int i = 1; i < children.Count; i++)
+				result = new CombinedGeometry(GeometryCombineMode.Union, result, children[i]);
+			return result;
 		}
 	}
 }

@@ -19,42 +19,41 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.BottomRightCorner)]
 	[Name(BottomRightCornerMargin.NAME)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[GridCellLength(1.0), GridUnitType(GridUnitType.Star)]
-	sealed class BottomRightCornerMarginProvider : IWpfTextViewMarginProvider {
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+	sealed class BottomRightCornerMarginProvider : IAvaloniaTextViewMarginProvider {
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new BottomRightCornerMargin(wpfTextViewHost);
 	}
 
-	sealed class BottomRightCornerMargin : Canvas, IWpfTextViewMargin {
+	sealed class BottomRightCornerMargin : Canvas, IAvaloniaTextViewMargin {
 		public const string NAME = "BottomRightCornerMargin";
 
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsHorizontalScrollBarEnabled();
-		public double MarginSize => ActualHeight;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Height : 0;
+		public Control VisualElement => this;
 
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 
-		public BottomRightCornerMargin(IWpfTextViewHost wpfTextViewHost) {
+		public BottomRightCornerMargin(IAvaloniaTextViewHost wpfTextViewHost) {
 			this.wpfTextViewHost = wpfTextViewHost ?? throw new ArgumentNullException(nameof(wpfTextViewHost));
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
-			SetResourceReference(BackgroundProperty, "EnvironmentScrollBarBackground");
+			Bind(BackgroundProperty, this.GetResourceObservable("EnvironmentScrollBarBackground"));
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => IsVisible = Enabled;
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(NAME, marginName) ? this : null;

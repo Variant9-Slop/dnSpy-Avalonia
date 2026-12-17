@@ -18,25 +18,25 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.RightControl)]
 	[Name(PredefinedMarginNames.VerticalScrollBarContainer)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[GridCellLength(1.0), GridUnitType(GridUnitType.Star)]
-	sealed class VerticalScrollBarContainerMarginProvider : IWpfTextViewMarginProvider {
+	sealed class VerticalScrollBarContainerMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider;
 
 		[ImportingConstructor]
 		VerticalScrollBarContainerMarginProvider(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider) => this.wpfTextViewMarginProviderCollectionProvider = wpfTextViewMarginProviderCollectionProvider;
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new WpfTextViewContainerMargin(wpfTextViewMarginProviderCollectionProvider, wpfTextViewHost, PredefinedMarginNames.VerticalScrollBarContainer, false);
 	}
 }

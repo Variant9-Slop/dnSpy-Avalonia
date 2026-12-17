@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Text.Tagging;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Projection;
@@ -38,7 +38,7 @@ namespace dnSpy.Text.Tagging {
 		protected ITextBuffer TextBuffer { get; }
 
 		protected TagAggregatorBase(IBufferGraph bufferGraph, ITextBuffer textBuffer, TagAggregatorOptions options) {
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 			batchedTagsChangedList = new List<IMappingSpan>();
 			lockObj = new object();
 			BufferGraph = bufferGraph ?? throw new ArgumentNullException(nameof(bufferGraph));
@@ -145,7 +145,7 @@ namespace dnSpy.Text.Tagging {
 				lock (lockObj) {
 					batchedTagsChangedList.Add(mappingSpan ?? BufferGraph.CreateMappingSpan(span, SpanTrackingMode.EdgeExclusive));
 					if (batchedTagsChangedList.Count == 1)
-						dispatcher.BeginInvoke(new Action(RaiseOnUIThread), DispatcherPriority.Normal);
+						dispatcher.Post(RaiseOnUIThread, DispatcherPriority.Normal);
 				}
 			}
 		}
@@ -156,7 +156,7 @@ namespace dnSpy.Text.Tagging {
 			if (IsDisposed)
 				return;
 			if (!CanRaiseBatchedTagsChanged)
-				dispatcher.BeginInvoke(new Action(RaiseOnUIThread), DispatcherPriority.Normal);
+				dispatcher.Post(RaiseOnUIThread, DispatcherPriority.Normal);
 			else {
 				List<IMappingSpan> list;
 				lock (lockObj) {

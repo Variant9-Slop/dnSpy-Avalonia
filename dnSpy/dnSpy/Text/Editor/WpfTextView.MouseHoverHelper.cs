@@ -21,9 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 
@@ -38,22 +37,21 @@ namespace dnSpy.Text.Editor {
 			public MouseHoverHelper(WpfTextView owner) {
 				this.owner = owner;
 				handlers = new List<MouseHoverHandler>();
-				timer = new DispatcherTimer(DispatcherPriority.Normal, owner.Dispatcher);
+				timer = new DispatcherTimer(DispatcherPriority.Normal);
 				timer.Tick += Timer_Tick;
-				owner.MouseDown += WpfTextView_MouseDown;
-				owner.MouseLeftButtonDown += WpfTextView_MouseLeftButtonDown;
-				owner.MouseRightButtonDown += WpfTextView_MouseRightButtonDown;
-				owner.MouseLeave += WpfTextView_MouseLeave;
-				owner.MouseMove += WpfTextView_MouseMove;
-				owner.IsVisibleChanged += WpfTextView_IsVisibleChanged;
+				owner.PointerPressed += WpfTextView_PointerPressed;
+				owner.PointerExited += WpfTextView_PointerExited;
+				owner.PointerMoved += WpfTextView_PointerMoved;
+				owner.IsVisibleInWindowChanged += WpfTextView_IsVisibleInWindowChanged;
 			}
 
-			void WpfTextView_MouseMove(object? sender, MouseEventArgs e) {
+			void WpfTextView_PointerMoved(object? sender, PointerEventArgs e) {
 				if (owner.IsClosed || owner.IsMouseOverOverlayLayerElement(e)) {
 					ClearMouseHoverPositionAndStopTimer();
 					return;
 				}
-				if (e.LeftButton != MouseButtonState.Released || e.RightButton != MouseButtonState.Released || e.MiddleButton != MouseButtonState.Released)
+				var props = e.GetCurrentPoint(owner).Properties;
+				if (props.IsLeftButtonPressed || props.IsRightButtonPressed || props.IsMiddleButtonPressed)
 					return;
 
 				var loc = MouseLocation.TryCreateTextOnly(owner, e, fullLineHeight: false);
@@ -83,17 +81,15 @@ namespace dnSpy.Text.Editor {
 				}
 			}
 
-			void WpfTextView_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-				if (owner.IsClosed || !owner.IsVisible)
+			void WpfTextView_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+				if (owner.IsClosed || !owner.IsVisibleInWindow)
 					ClearMouseHoverPositionAndStopTimer();
 				else
 					UpdateTimer();
 			}
 
-			void WpfTextView_MouseDown(object? sender, MouseButtonEventArgs e) => StopTimer();
-			void WpfTextView_MouseLeftButtonDown(object? sender, MouseButtonEventArgs e) => StopTimer();
-			void WpfTextView_MouseRightButtonDown(object? sender, MouseButtonEventArgs e) => StopTimer();
-			void WpfTextView_MouseLeave(object? sender, MouseEventArgs e) => ClearMouseHoverPositionAndStopTimer();
+			void WpfTextView_PointerPressed(object? sender, PointerPressedEventArgs e) => StopTimer();
+			void WpfTextView_PointerExited(object? sender, PointerEventArgs e) => ClearMouseHoverPositionAndStopTimer();
 
 			public event EventHandler<MouseHoverEventArgs>? MouseHover {
 				add {
@@ -130,7 +126,7 @@ namespace dnSpy.Text.Editor {
 			Stopwatch? timerStart;
 
 			void Timer_Tick(object? sender, EventArgs e) {
-				if (owner.IsClosed || !owner.IsVisible || position is null || position.Value > owner.TextSnapshot.Length) {
+				if (owner.IsClosed || !owner.IsVisibleInWindow || position is null || position.Value > owner.TextSnapshot.Length) {
 					ClearMouseHoverPositionAndStopTimer();
 					return;
 				}
@@ -202,12 +198,10 @@ namespace dnSpy.Text.Editor {
 				StopTimer();
 				handlers.Clear();
 				timer.Tick -= Timer_Tick;
-				owner.MouseDown -= WpfTextView_MouseDown;
-				owner.MouseLeftButtonDown -= WpfTextView_MouseLeftButtonDown;
-				owner.MouseRightButtonDown -= WpfTextView_MouseRightButtonDown;
-				owner.MouseLeave -= WpfTextView_MouseLeave;
-				owner.MouseMove -= WpfTextView_MouseMove;
-				owner.IsVisibleChanged -= WpfTextView_IsVisibleChanged;
+				owner.PointerPressed -= WpfTextView_PointerPressed;
+				owner.PointerExited -= WpfTextView_PointerExited;
+				owner.PointerMoved -= WpfTextView_PointerMoved;
+				owner.IsVisibleInWindowChanged -= WpfTextView_IsVisibleInWindowChanged;
 			}
 
 			sealed class MouseHoverHandler {

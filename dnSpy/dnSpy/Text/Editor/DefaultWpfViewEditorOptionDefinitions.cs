@@ -23,7 +23,7 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	[Export(typeof(EditorOptionDefinition))]
-	sealed class ForceClearTypeIfNeededEditorOptionDefinition : WpfViewOptionDefinition<bool> {
+	sealed class ForceClearTypeIfNeededEditorOptionDefinition : AvaloniaViewOptionDefinition<bool> {
 		public override EditorOptionKey<bool> Key => DefaultDsWpfViewOptions.ForceClearTypeIfNeededId;
 		public override bool Default => true;
 	}

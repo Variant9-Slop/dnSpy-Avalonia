@@ -22,11 +22,13 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
@@ -46,13 +48,15 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
 	interface IDsWpfTextViewImpl : IDsWpfTextView {
-		bool IsMouseOverOverlayLayerElement(MouseEventArgs e);
+		bool IsMouseOverOverlayLayerElement(PointerEventArgs e);
+		/// <summary>Pointer position (view coordinates) of the last context menu request, or null if it came from the keyboard</summary>
+		Point? ContextRequestedPosition { get; }
 	}
 
 	sealed partial class WpfTextView : Canvas, IDsWpfTextView, ILineTransformSource, IDsWpfTextViewImpl {
 		public IBufferGraph BufferGraph { get; }
 		public PropertyCollection Properties { get; }
-		public FrameworkElement VisualElement => this;
+		public Control VisualElement => this;
 		public ITextViewRoleSet Roles { get; }
 		public IEditorOptions Options { get; }
 		public ICommandTargetCollection CommandTarget => RegisteredCommandElement.CommandTarget;
@@ -63,7 +67,7 @@ namespace dnSpy.Text.Editor {
 		TextSelection Selection { get; }
 		public IViewScroller ViewScroller { get; }
 		public bool HasAggregateFocus => IsKeyboardFocusWithin || spaceReservationStack.HasAggregateFocus;
-		public bool IsMouseOverViewOrAdornments => IsMouseOver || spaceReservationStack.IsMouseOver;
+		public bool IsMouseOverViewOrAdornments => IsPointerOver || spaceReservationStack.IsMouseOver;
 		public ITextBuffer TextBuffer => TextViewModel.EditBuffer;
 		public ITextSnapshot TextSnapshot => TextBuffer.CurrentSnapshot;
 		public ITextSnapshot VisualSnapshot => TextViewModel.VisualBuffer.CurrentSnapshot;
@@ -83,7 +87,7 @@ namespace dnSpy.Text.Editor {
 		public IFormattedLineSource? FormattedLineSource { get; private set; }
 		public bool InLayout { get; private set; }
 		ITextViewLineCollection ITextView.TextViewLines => TextViewLines;
-		IWpfTextViewLineCollection IWpfTextView.TextViewLines => TextViewLines;
+		IAvaloniaTextViewLineCollection IAvaloniaTextView.TextViewLines => TextViewLines;
 
 		public double MaxTextRightCoordinate {
 			get {
@@ -107,7 +111,7 @@ namespace dnSpy.Text.Editor {
 		readonly ISpaceReservationStack spaceReservationStack;
 		readonly IAdornmentLayerDefinitionService adornmentLayerDefinitionService;
 		readonly ILineTransformProviderService lineTransformProviderService;
-		readonly Lazy<IWpfTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] wpfTextViewCreationListeners;
+		readonly Lazy<IAvaloniaTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] wpfTextViewCreationListeners;
 		readonly Lazy<ITextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] textViewCreationListeners;
 		readonly AdornmentLayerCollection normalAdornmentLayerCollection;
 		readonly AdornmentLayerCollection overlayAdornmentLayerCollection;
@@ -116,7 +120,7 @@ namespace dnSpy.Text.Editor {
 		readonly List<PhysicalLine> visiblePhysicalLines;
 		readonly TextLayer textLayer;
 		readonly MouseScrollHelper mouseScrollHelper;
-		UIElement? container;
+		Control? container;
 
 #pragma warning disable CS0169
 		[Export(typeof(AdornmentLayerDefinition))]
@@ -138,7 +142,7 @@ namespace dnSpy.Text.Editor {
 		static readonly AdornmentLayerDefinition? selectionAdornmentLayerDefinition;
 #pragma warning restore CS0169
 
-		public WpfTextView(ITextViewModel textViewModel, ITextViewRoleSet roles, IEditorOptions parentOptions, IEditorOptionsFactoryService editorOptionsFactoryService, ICommandService commandService, ISmartIndentationService smartIndentationService, IFormattedTextSourceFactoryService formattedTextSourceFactoryService, IViewClassifierAggregatorService viewClassifierAggregatorService, ITextAndAdornmentSequencerFactoryService textAndAdornmentSequencerFactoryService, IClassificationFormatMapService classificationFormatMapService, IEditorFormatMapService editorFormatMapService, IAdornmentLayerDefinitionService adornmentLayerDefinitionService, ILineTransformProviderService lineTransformProviderService, ISpaceReservationStackProvider spaceReservationStackProvider, IWpfTextViewConnectionListenerServiceProvider wpfTextViewConnectionListenerServiceProvider, IBufferGraphFactoryService bufferGraphFactoryService, Lazy<IWpfTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] wpfTextViewCreationListeners, Lazy<ITextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] textViewCreationListeners) {
+		public WpfTextView(ITextViewModel textViewModel, ITextViewRoleSet roles, IEditorOptions parentOptions, IEditorOptionsFactoryService editorOptionsFactoryService, ICommandService commandService, ISmartIndentationService smartIndentationService, IFormattedTextSourceFactoryService formattedTextSourceFactoryService, IViewClassifierAggregatorService viewClassifierAggregatorService, ITextAndAdornmentSequencerFactoryService textAndAdornmentSequencerFactoryService, IClassificationFormatMapService classificationFormatMapService, IEditorFormatMapService editorFormatMapService, IAdornmentLayerDefinitionService adornmentLayerDefinitionService, ILineTransformProviderService lineTransformProviderService, ISpaceReservationStackProvider spaceReservationStackProvider, IWpfTextViewConnectionListenerServiceProvider wpfTextViewConnectionListenerServiceProvider, IBufferGraphFactoryService bufferGraphFactoryService, Lazy<IAvaloniaTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] wpfTextViewCreationListeners, Lazy<ITextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] textViewCreationListeners) {
 			if (roles is null)
 				throw new ArgumentNullException(nameof(roles));
 			if (editorOptionsFactoryService is null)
@@ -171,6 +175,7 @@ namespace dnSpy.Text.Editor {
 			invalidatedRegions = new List<SnapshotSpan>();
 			this.formattedTextSourceFactoryService = formattedTextSourceFactoryService ?? throw new ArgumentNullException(nameof(formattedTextSourceFactoryService));
 			zoomLevel = ZoomConstants.DefaultZoom;
+			zoomTransform = CreateZoomTransform(zoomLevel / 100);
 			DsImage.SetZoom(VisualElement, zoomLevel / 100);
 			this.adornmentLayerDefinitionService = adornmentLayerDefinitionService ?? throw new ArgumentNullException(nameof(adornmentLayerDefinitionService));
 			this.lineTransformProviderService = lineTransformProviderService ?? throw new ArgumentNullException(nameof(lineTransformProviderService));
@@ -180,7 +185,9 @@ namespace dnSpy.Text.Editor {
 			normalAdornmentLayerCollection = new AdornmentLayerCollection(this, LayerKind.Normal);
 			overlayAdornmentLayerCollection = new AdornmentLayerCollection(this, LayerKind.Overlay);
 			underlayAdornmentLayerCollection = new AdornmentLayerCollection(this, LayerKind.Underlay);
-			IsVisibleChanged += WpfTextView_IsVisibleChanged;
+			IsVisibleInWindowChanged += WpfTextView_IsVisibleInWindowChanged;
+			// Added before the context menu provider's handler, which reads it (WpfTextViewExtensions)
+			ContextRequested += WpfTextView_ContextRequested;
 			Properties = new PropertyCollection();
 			TextViewModel = textViewModel ?? throw new ArgumentNullException(nameof(textViewModel));
 			BufferGraph = bufferGraphFactoryService.CreateBufferGraph(TextViewModel.VisualBuffer);
@@ -203,9 +210,9 @@ namespace dnSpy.Text.Editor {
 			Children.Add(underlayAdornmentLayerCollection);
 			Children.Add(normalAdornmentLayerCollection);
 			Children.Add(overlayAdornmentLayerCollection);
-			Cursor = Cursors.IBeam;
+			Cursor = ibeamCursor;
 			Focusable = true;
-			FocusVisualStyle = null;
+			FocusAdorner = null;
 			InitializeOptions();
 
 			mouseScrollHelper = new MouseScrollHelper(this);
@@ -221,7 +228,7 @@ namespace dnSpy.Text.Editor {
 
 			UpdateBackground();
 			CreateFormattedLineSource(ViewportWidth);
-			InitializeZoom();
+			Loaded += WpfTextView_Loaded;
 			UpdateRemoveExtraTextLineVerticalPixels();
 
 			if (Roles.Contains(PredefinedTextViewRoles.Interactive))
@@ -251,13 +258,16 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void IDsWpfTextView.InvalidateClassifications(SnapshotSpan span) {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (span.Snapshot is null)
 				throw new ArgumentException();
 			InvalidateSpan(span);
 		}
 
-		void IDsWpfTextView.SetContainer(UIElement container) => this.container = container;
+		void IDsWpfTextView.SetContainer(Control container) {
+			this.container = container;
+			mouseScrollHelper.OnContainerChanged();
+		}
 
 		void DelayScreenRefresh() {
 			if (IsClosed)
@@ -266,7 +276,7 @@ namespace dnSpy.Text.Editor {
 				return;
 			int ms = Options.GetRefreshScreenOnChangeWaitMilliSeconds();
 			if (ms > 0)
-				screenRefreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.Normal, RefreshScreenHandler, Dispatcher);
+				screenRefreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.Normal, RefreshScreenHandler);
 			else
 				RefreshScreen();
 		}
@@ -306,14 +316,14 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void AggregateClassifier_ClassificationChanged(object? sender, ClassificationChangedEventArgs e) =>
-			Dispatcher.BeginInvoke(new Action(() => InvalidateSpan(e.ChangeSpan)), DispatcherPriority.Normal);
+			Dispatcher.UIThread.Post(() => InvalidateSpan(e.ChangeSpan), DispatcherPriority.Normal);
 
-		void ClassificationFormatMap_ClassificationFormatMappingChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() => {
+		void ClassificationFormatMap_ClassificationFormatMappingChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() => {
 			if (IsClosed)
 				return;
 			UpdateForceClearTypeIfNeeded();
 			InvalidateFormattedLineSource(true);
-		}), DispatcherPriority.Normal);
+		}, DispatcherPriority.Normal);
 
 		void EditorFormatMap_FormatMappingChanged(object? sender, FormatItemsEventArgs e) {
 			if (e.ChangedItems.Contains(EditorFormatMapConstants.TextViewBackgroundId))
@@ -322,14 +332,14 @@ namespace dnSpy.Text.Editor {
 
 		void UpdateBackground() {
 			var bgProps = editorFormatMap.GetProperties(EditorFormatMapConstants.TextViewBackgroundId);
-			Background = ResourceDictionaryUtilities.GetBackgroundBrush(bgProps, SystemColors.WindowBrush);
+			Background = ResourceDictionaryUtilities.GetBackgroundBrush(bgProps, Brushes.White);
 		}
 
 		void TextAndAdornmentSequencer_SequenceChanged(object? sender, TextAndAdornmentSequenceChangedEventArgs e) =>
-			Dispatcher.BeginInvoke(new Action(() => InvalidateSpans(e.Span.GetSpans(TextBuffer))), DispatcherPriority.Normal);
+			Dispatcher.UIThread.Post(() => InvalidateSpans(e.Span.GetSpans(TextBuffer)), DispatcherPriority.Normal);
 
 		void InvalidateSpans(IEnumerable<SnapshotSpan> spans) {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			int count = invalidatedRegions.Count;
 			invalidatedRegions.AddRange(spans);
 			if (invalidatedRegions.Count != count)
@@ -337,13 +347,13 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void InvalidateSpan(SnapshotSpan span) {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			invalidatedRegions.Add(span);
 			DelayLayoutLines();
 		}
 
 		void DelayLayoutLines(bool refreshAllLines = false) {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (IsClosed)
 				return;
 			if (refreshAllLines) {
@@ -353,7 +363,8 @@ namespace dnSpy.Text.Editor {
 			if (delayLayoutLinesInProgress)
 				return;
 			delayLayoutLinesInProgress = true;
-			Dispatcher.BeginInvoke(new Action(DelayLayoutLinesHandler), DispatcherPriority.DataBind);
+			// Runs before the next layout and render pass
+			Dispatcher.UIThread.Post(DelayLayoutLinesHandler, DispatcherPriority.Normal);
 		}
 		bool delayLayoutLinesInProgress;
 		readonly List<SnapshotSpan> invalidatedRegions;
@@ -361,7 +372,7 @@ namespace dnSpy.Text.Editor {
 
 		void DelayLayoutLinesHandler() => DoDelayDisplayLines();
 		void DoDelayDisplayLines() {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (IsClosed)
 				return;
 			if (!delayLayoutLinesInProgress)
@@ -384,15 +395,17 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void InvalidateFormattedLineSource(bool refreshAllLines) {
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			formattedLineSourceIsInvalidated = true;
 			DelayLayoutLines(refreshAllLines);
 		}
 
-		protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
-			base.OnPropertyChanged(e);
-			if (e.Property == TextOptions.TextFormattingModeProperty || e.Property == TextOptions.TextRenderingModeProperty)
-				InvalidateFormattedLineSource(true);
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == IsKeyboardFocusWithinProperty)
+				UpdateKeyboardFocus();
+			else if (change.Property == IsVisibleProperty)
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		void EditorOptions_OptionChanged(object? sender, EditorOptionChangedEventArgs e) {
@@ -431,7 +444,8 @@ namespace dnSpy.Text.Editor {
 			bool isAutoIndent = isWordWrap && (wordWrapStyle & WordWrapStyles.AutoIndent) != 0;
 			double wordWrapWidth = isWordWrap ? viewportWidthOverride : 0;
 			var maxAutoIndent = isAutoIndent ? viewportWidthOverride / 4 : 0;
-			bool useDisplayMode = TextOptions.GetTextFormattingMode(this) == TextFormattingMode.Display;
+			// Avalonia has a single text formatting mode
+			const bool useDisplayMode = false;
 			var classifier = Options.IsColorizationEnabled() ? aggregateClassifier : NullClassifier.Instance;
 
 			int tabSize = Options.GetTabSize();
@@ -457,11 +471,6 @@ namespace dnSpy.Text.Editor {
 				(wordWrapStyle & (WordWrapStyles.WordWrap | WordWrapStyles.VisibleGlyphs)) == (WordWrapStyles.WordWrap | WordWrapStyles.VisibleGlyphs));
 		}
 
-		protected override void OnIsKeyboardFocusWithinChanged(DependencyPropertyChangedEventArgs e) {
-			UpdateKeyboardFocus();
-			base.OnIsKeyboardFocusWithinChanged(e);
-		}
-
 		void SpaceReservationStack_GotAggregateFocus(object? sender, EventArgs e) => UpdateKeyboardFocus();
 		void SpaceReservationStack_LostAggregateFocus(object? sender, EventArgs e) => UpdateKeyboardFocus();
 
@@ -476,7 +485,7 @@ namespace dnSpy.Text.Editor {
 			// Needs to be delayed or HasAggregateFocus could become false when one of the
 			// space reservation agents gets the focus. Eg. we lose focus, then the agent
 			// gets focus.
-			Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (IsClosed)
 					return;
 				updateKeyboardFocusInProgress = false;
@@ -488,10 +497,10 @@ namespace dnSpy.Text.Editor {
 					else
 						LostAggregateFocus?.Invoke(this, EventArgs.Empty);
 				}
-			}));
+			}, DispatcherPriority.Background);
 		}
 
-		public new Brush? Background {
+		public new IBrush? Background {
 			get => base.Background;
 			set {
 				if (base.Background != value) {
@@ -517,13 +526,17 @@ namespace dnSpy.Text.Editor {
 					return;
 
 				zoomLevel = newValue;
+				zoomTransform = CreateZoomTransform(zoomLevel / 100);
 
-				metroWindow?.SetScaleTransform(this, zoomLevel / 100);
-				ZoomLevelChanged?.Invoke(this, new ZoomLevelChangedEventArgs(newValue, LayoutTransform));
+				ZoomLevelChanged?.Invoke(this, new ZoomLevelChangedEventArgs(newValue, zoomTransform));
 				DsImage.SetZoom(VisualElement, zoomLevel / 100);
 			}
 		}
 		double zoomLevel;
+
+		// The host shows the view scaled by this transform (WpfTextViewHost)
+		ITransform zoomTransform;
+		internal static ITransform CreateZoomTransform(double scale) => new ImmutableTransform(Matrix.CreateScale(scale, scale));
 
 		WpfTextViewLineCollection TextViewLines {
 			get {
@@ -543,8 +556,8 @@ namespace dnSpy.Text.Editor {
 		public double ViewportTop => viewportTop;
 		public double ViewportBottom => ViewportTop + ViewportHeight;
 		public double ViewportRight => ViewportLeft + ViewportWidth;
-		public double ViewportWidth => ActualWidth;
-		public double ViewportHeight => ActualHeight;
+		public double ViewportWidth => Bounds.Width;
+		public double ViewportHeight => Bounds.Height;
 		public double ViewportLeft {
 			get => viewportLeft;
 			set {
@@ -641,20 +654,20 @@ namespace dnSpy.Text.Editor {
 			editorFormatMap.FormatMappingChanged -= EditorFormatMap_FormatMappingChanged;
 			spaceReservationStack.GotAggregateFocus -= SpaceReservationStack_GotAggregateFocus;
 			spaceReservationStack.LostAggregateFocus -= SpaceReservationStack_LostAggregateFocus;
-			if (metroWindow is not null)
-				metroWindow.WindowDpiChanged -= MetroWindow_WindowDpiChanged;
+			IsVisibleInWindowChanged -= WpfTextView_IsVisibleInWindowChanged;
+			ContextRequested -= WpfTextView_ContextRequested;
 			mouseScrollHelper.OnClosed();
 		}
 
 		void InitializeOptions() {
-			UpdateOption(DefaultWpfViewOptions.ZoomLevelName);
+			UpdateOption(DefaultAvaloniaViewOptions.ZoomLevelName);
 			UpdateOption(DefaultDsWpfViewOptions.ForceClearTypeIfNeededName);
 		}
 
 		void UpdateOption(string optionId) {
 			if (IsClosed)
 				return;
-			if (optionId == DefaultWpfViewOptions.ZoomLevelName) {
+			if (optionId == DefaultAvaloniaViewOptions.ZoomLevelName) {
 				if (Roles.Contains(PredefinedTextViewRoles.Zoomable))
 					ZoomLevel = Options.ZoomLevel();
 			}
@@ -667,7 +680,7 @@ namespace dnSpy.Text.Editor {
 		bool IsVisiblePhysicalLinesSnapshot(ITextSnapshot snapshot) =>
 			visiblePhysicalLines.Count != 0 && visiblePhysicalLines[0].BufferSpan.Snapshot == snapshot;
 		ITextViewLine ITextView.GetTextViewLineContainingBufferPosition(SnapshotPoint bufferPosition) => GetTextViewLineContainingBufferPosition(bufferPosition);
-		public IWpfTextViewLine GetTextViewLineContainingBufferPosition(SnapshotPoint bufferPosition) {
+		public IAvaloniaTextViewLine GetTextViewLineContainingBufferPosition(SnapshotPoint bufferPosition) {
 			if (IsClosed)
 				throw new InvalidOperationException();
 			if (bufferPosition.Snapshot != TextSnapshot)
@@ -721,7 +734,7 @@ namespace dnSpy.Text.Editor {
 		void DisplayLines(SnapshotPoint bufferPosition, double verticalDistance, ViewRelativePosition relativeTo, double viewportWidthOverride, double viewportHeightOverride, double? newViewportTop) {
 			if (IsClosed)
 				throw new InvalidOperationException();
-			Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (bufferPosition.Snapshot != TextSnapshot)
 				throw new ArgumentException();
 			if (relativeTo != ViewRelativePosition.Top && relativeTo != ViewRelativePosition.Bottom)
@@ -862,11 +875,11 @@ namespace dnSpy.Text.Editor {
 			return md.LayerKind;
 		}
 
-		protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
+		protected override void OnSizeChanged(SizeChangedEventArgs e) {
 			if (!IsClosed) {
-				if (sizeInfo.PreviousSize.Height != sizeInfo.NewSize.Height)
+				if (e.PreviousSize.Height != e.NewSize.Height)
 					ViewportHeightChanged?.Invoke(this, EventArgs.Empty);
-				if (sizeInfo.PreviousSize.Width != sizeInfo.NewSize.Width) {
+				if (e.PreviousSize.Width != e.NewSize.Width) {
 					ViewportWidthChanged?.Invoke(this, EventArgs.Empty);
 					if ((Options.WordWrapStyle() & WordWrapStyles.WordWrap) != 0)
 						InvalidateFormattedLineSource(true);
@@ -875,7 +888,7 @@ namespace dnSpy.Text.Editor {
 				RaiseLayoutChanged();
 				InvalidateFormattedLineSource(false);
 			}
-			base.OnRenderSizeChanged(sizeInfo);
+			base.OnSizeChanged(e);
 		}
 
 		void UpdateVisibleLines() => UpdateVisibleLines(ViewportWidth, ViewportHeight);
@@ -886,38 +899,10 @@ namespace dnSpy.Text.Editor {
 				line.SetVisibleArea(new Rect(ViewportLeft, ViewportTop, viewportWidthOverride, ViewportHeightOverride));
 		}
 
-		void InitializeZoom() {
-			var window = Window.GetWindow(this);
-			metroWindow = window as MetroWindow;
-			if (window is not null && metroWindow is null)
-				return;
-			if (metroWindow is not null) {
-				metroWindow.WindowDpiChanged += MetroWindow_WindowDpiChanged;
-				MetroWindow_WindowDpiChanged(metroWindow, EventArgs.Empty);
-				ZoomLevelChanged?.Invoke(this, new ZoomLevelChangedEventArgs(ZoomLevel, LayoutTransform));
-				return;
-			}
-
-			Loaded += WpfTextView_Loaded;
-		}
-		MetroWindow? metroWindow;
-
+		// Margins created after the view get the zoom once the view is in a window
 		void WpfTextView_Loaded(object? sender, RoutedEventArgs e) {
 			Loaded -= WpfTextView_Loaded;
-			var window = Window.GetWindow(this);
-			metroWindow = window as MetroWindow;
-			Debug2.Assert(window is not null);
-			if (metroWindow is not null) {
-				metroWindow.WindowDpiChanged += MetroWindow_WindowDpiChanged;
-				MetroWindow_WindowDpiChanged(metroWindow, EventArgs.Empty);
-				ZoomLevelChanged?.Invoke(this, new ZoomLevelChangedEventArgs(ZoomLevel, LayoutTransform));
-				return;
-			}
-		}
-
-		void MetroWindow_WindowDpiChanged(object? sender, EventArgs e) {
-			Debug2.Assert(sender is not null && sender == metroWindow);
-			((MetroWindow)sender).SetScaleTransform(this, ZoomLevel / 100);
+			ZoomLevelChanged?.Invoke(this, new ZoomLevelChangedEventArgs(ZoomLevel, zoomTransform));
 		}
 
 		ILineTransformProvider LineTransformProvider {
@@ -956,18 +941,36 @@ namespace dnSpy.Text.Editor {
 			if (queueSpaceReservationStackRefreshInProgress)
 				return;
 			queueSpaceReservationStackRefreshInProgress = true;
-			Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (IsClosed)
 					return;
 				queueSpaceReservationStackRefreshInProgress = false;
 				spaceReservationStack.Refresh();
-			}));
+			}, DispatcherPriority.Background);
 		}
 		bool queueSpaceReservationStackRefreshInProgress;
 
-		void WpfTextView_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) =>
+		void WpfTextView_IsVisibleInWindowChanged(object? sender, EventArgs e) =>
 			QueueSpaceReservationStackRefresh();
 
-		public bool IsMouseOverOverlayLayerElement(MouseEventArgs e) => overlayAdornmentLayerCollection.IsMouseOverOverlayLayerElement(e);
+		// The view is shown or hidden when it's added to or removed from a window, or when its own IsVisible changes
+		bool IsVisibleInWindow => IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null;
+		event EventHandler? IsVisibleInWindowChanged;
+		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnAttachedToVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnDetachedFromVisualTree(e);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		public bool IsMouseOverOverlayLayerElement(PointerEventArgs e) => overlayAdornmentLayerCollection.IsMouseOverOverlayLayerElement(e);
+
+		static readonly Cursor ibeamCursor = new Cursor(StandardCursorType.Ibeam);
+
+		public Point? ContextRequestedPosition { get; private set; }
+		void WpfTextView_ContextRequested(object? sender, ContextRequestedEventArgs e) =>
+			ContextRequestedPosition = e.TryGetPosition(this, out var position) ? position : null;
 	}
 }

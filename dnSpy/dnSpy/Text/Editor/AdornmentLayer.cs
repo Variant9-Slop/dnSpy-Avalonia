@@ -21,9 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Text.MEF;
 using Microsoft.VisualStudio.Text;
@@ -32,23 +31,23 @@ using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Editor {
 	sealed class AdornmentLayer : Canvas, IAdornmentLayer {
-		public IWpfTextView TextView { get; }
+		public IAvaloniaTextView TextView { get; }
 		public MetadataAndOrder<IAdornmentLayersMetadata> Info { get; }
 		public bool IsEmpty => adornmentLayerElements.Count == 0;
 		public ReadOnlyCollection<IAdornmentLayerElement> Elements => new ReadOnlyCollection<IAdornmentLayerElement>(adornmentLayerElements.ToArray());
 		readonly List<AdornmentLayerElement> adornmentLayerElements;
 		readonly LayerKind layerKind;
 
-		public AdornmentLayer(IWpfTextView textView, LayerKind layerKind, MetadataAndOrder<IAdornmentLayersMetadata> info) {
+		public AdornmentLayer(IAvaloniaTextView textView, LayerKind layerKind, MetadataAndOrder<IAdornmentLayersMetadata> info) {
 			TextView = textView ?? throw new ArgumentNullException(nameof(textView));
 			this.layerKind = layerKind;
 			Info = info;
 			adornmentLayerElements = new List<AdornmentLayerElement>();
 		}
 
-		public bool AddAdornment(SnapshotSpan visualSpan, object tag, UIElement adornment) =>
+		public bool AddAdornment(SnapshotSpan visualSpan, object tag, Control adornment) =>
 			AddAdornment(AdornmentPositioningBehavior.TextRelative, visualSpan, tag, adornment, null);
-		public bool AddAdornment(AdornmentPositioningBehavior behavior, SnapshotSpan? visualSpan, object tag, UIElement adornment, AdornmentRemovedCallback? removedCallback) {
+		public bool AddAdornment(AdornmentPositioningBehavior behavior, SnapshotSpan? visualSpan, object tag, Control adornment, AdornmentRemovedCallback? removedCallback) {
 			if (adornment is null)
 				throw new ArgumentNullException(nameof(adornment));
 			if (visualSpan is null && behavior == AdornmentPositioningBehavior.TextRelative)
@@ -71,7 +70,7 @@ namespace dnSpy.Text.Editor {
 			return canAdd;
 		}
 
-		public void RemoveAdornment(UIElement adornment) {
+		public void RemoveAdornment(Control adornment) {
 			if (adornment is null)
 				throw new ArgumentNullException(nameof(adornment));
 			for (int i = 0; i < adornmentLayerElements.Count; i++) {
@@ -85,10 +84,9 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		internal bool IsMouseOverOverlayLayerElement(MouseEventArgs e) {
-			foreach (UIElement? elem in Children) {
-				Debug2.Assert(elem is not null);
-				if (elem.IsMouseOver)
+		internal bool IsMouseOverOverlayLayerElement(PointerEventArgs e) {
+			foreach (var elem in Children) {
+				if (elem.IsPointerOver)
 					return true;
 			}
 			return false;

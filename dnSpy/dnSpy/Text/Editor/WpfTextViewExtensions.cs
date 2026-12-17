@@ -18,13 +18,13 @@
 */
 
 using System;
-using System.Windows.Input;
+using Avalonia;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	static class WpfTextViewExtensions {
-		public static TextEditorPosition? GetTextEditorPosition(this IWpfTextView textView, bool openedFromKeyboard) {
+		public static TextEditorPosition? GetTextEditorPosition(this IAvaloniaTextView textView, bool openedFromKeyboard) {
 			if (textView is null)
 				throw new ArgumentNullException(nameof(textView));
 			if (openedFromKeyboard)
@@ -38,10 +38,13 @@ namespace dnSpy.Text.Editor {
 			return new TextEditorPosition(textView.Caret.Position.VirtualBufferPosition);
 		}
 
-		static TextEditorPosition? GetTextEditorPositionFromMouse(IWpfTextView textView) {
-			if (!textView.VisualElement.IsVisible)
+		// The pointer position comes from the context menu request (the view records it)
+		static TextEditorPosition? GetTextEditorPositionFromMouse(IAvaloniaTextView textView) {
+			if (!textView.VisualElement.IsEffectivelyVisible)
 				return null;
-			var loc = MouseLocation.Create(textView, new MouseEventArgs(Mouse.PrimaryDevice, 0), insertionPosition: true);
+			if ((textView as IDsWpfTextViewImpl)?.ContextRequestedPosition is not Point pointerPosition)
+				return null;
+			var loc = MouseLocation.Create(textView, pointerPosition, insertionPosition: true);
 			if (loc.Point.Y < textView.ViewportTop || loc.Point.Y >= textView.ViewportBottom)
 				return null;
 			if (loc.Point.X < textView.ViewportLeft || loc.Point.X >= textView.ViewportRight)

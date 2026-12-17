@@ -21,6 +21,6 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	interface IWpfTextViewConnectionListenerServiceProvider {
-		void Create(IWpfTextView wpfTextView);
+		void Create(IAvaloniaTextView wpfTextView);
 	}
 }

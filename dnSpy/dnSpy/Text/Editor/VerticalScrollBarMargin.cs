@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls.Primitives;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -28,47 +29,46 @@ using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.VerticalScrollBarContainer)]
 	[Name(PredefinedMarginNames.VerticalScrollBar)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
-	sealed class VerticalScrollBarMarginProvider : IWpfTextViewMarginProvider {
+	sealed class VerticalScrollBarMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IScrollMapFactoryService scrollMapFactoryService;
 
 		[ImportingConstructor]
 		VerticalScrollBarMarginProvider(IScrollMapFactoryService scrollMapFactoryService) => this.scrollMapFactoryService = scrollMapFactoryService;
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new VerticalScrollBarMargin(scrollMapFactoryService, wpfTextViewHost);
 	}
 
-	sealed class VerticalScrollBarMargin : DsScrollBar, IWpfTextViewMargin {
+	sealed class VerticalScrollBarMargin : DsScrollBar, IAvaloniaTextViewMargin {
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsVerticalScrollBarEnabled();
-		public double MarginSize => ActualWidth;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Width : 0;
+		public Control VisualElement => this;
 		SnapshotPoint FirstVisibleLinePoint =>
 			wpfTextViewHost.TextView.TextViewLines?.FirstVisibleLine.Start ??
 			new SnapshotPoint(wpfTextViewHost.TextView.TextSnapshot, 0);
 
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 		readonly IScrollMap scrollMap;
 
-		public VerticalScrollBarMargin(IScrollMapFactoryService scrollMapFactoryService, IWpfTextViewHost wpfTextViewHost) {
+		public VerticalScrollBarMargin(IScrollMapFactoryService scrollMapFactoryService, IAvaloniaTextViewHost wpfTextViewHost) {
 			if (scrollMapFactoryService is null)
 				throw new ArgumentNullException(nameof(scrollMapFactoryService));
 			this.wpfTextViewHost = wpfTextViewHost ?? throw new ArgumentNullException(nameof(wpfTextViewHost));
 			scrollMap = scrollMapFactoryService.Create(wpfTextViewHost.TextView, true);
-			IsVisibleChanged += VerticalScrollBarMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged += VerticalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
-			SetResourceReference(StyleProperty, typeof(ScrollBar));
 			HorizontalAlignment = HorizontalAlignment.Center;
-			Orientation = System.Windows.Controls.Orientation.Vertical;
+			Orientation = Orientation.Vertical;
 			SmallChange = 1;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => Visibility = Enabled ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden;
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedMarginNames.VerticalScrollBar, marginName) ? this : null;
@@ -116,8 +116,8 @@ namespace dnSpy.Text.Editor {
 				UpdateVisibility();
 		}
 
-		void VerticalScrollBarMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (Visibility == Visibility.Visible) {
+		void VerticalScrollBarMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (IsVisible) {
 				RegisterEvents();
 				UpdateMinMax();
 				LargeChange = scrollMap.ThumbSize;
@@ -152,7 +152,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		public void Dispose() {
-			IsVisibleChanged -= VerticalScrollBarMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged -= VerticalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfTextViewHost.TextView.Options.OptionChanged -= Options_OptionChanged;
 			UnregisterEvents();
 			(scrollMap as IDisposable)?.Dispose();

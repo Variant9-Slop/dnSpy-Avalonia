@@ -18,22 +18,21 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
-	class WpfTextViewContainerMargin : Grid, IWpfTextViewMargin {
+	class WpfTextViewContainerMargin : Grid, IAvaloniaTextViewMargin {
 		public bool Enabled => true;
-		public double MarginSize => isHorizontal ? ActualHeight : ActualWidth;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => isHorizontal ? Bounds.Height : Bounds.Width;
+		public Control VisualElement => this;
 
 		readonly IWpfTextViewMarginProviderCollection wpfTextViewMarginProviderCollection;
 		readonly string name;
 		readonly bool isHorizontal;
 		WpfTextViewMarginInfo[] margins;
 
-		public WpfTextViewContainerMargin(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, IWpfTextViewHost wpfTextViewHost, string name, bool isHorizontal) {
+		public WpfTextViewContainerMargin(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, IAvaloniaTextViewHost wpfTextViewHost, string name, bool isHorizontal) {
 			if (wpfTextViewMarginProviderCollectionProvider is null)
 				throw new ArgumentNullException(nameof(wpfTextViewMarginProviderCollectionProvider));
 			if (wpfTextViewHost is null)

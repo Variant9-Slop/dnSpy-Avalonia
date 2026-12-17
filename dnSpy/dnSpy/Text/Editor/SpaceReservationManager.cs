@@ -20,8 +20,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Adornments;
 using Microsoft.VisualStudio.Text.Editor;
@@ -44,10 +45,10 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly List<ISpaceReservationAgent> spaceReservationAgents;
 
-		public SpaceReservationManager(IWpfTextView wpfTextView) {
+		public SpaceReservationManager(IAvaloniaTextView wpfTextView) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			spaceReservationAgents = new List<ISpaceReservationAgent>();
 			Agents = new ReadOnlyCollection<ISpaceReservationAgent>(spaceReservationAgents);
@@ -83,7 +84,7 @@ namespace dnSpy.Text.Editor {
 			return true;
 		}
 
-		public ISpaceReservationAgent CreatePopupAgent(ITrackingSpan visualSpan, PopupStyles style, UIElement content) {
+		public ISpaceReservationAgent CreatePopupAgent(ITrackingSpan visualSpan, PopupStyles style, Control content) {
 			if (wpfTextView.IsClosed)
 				throw new InvalidOperationException();
 			if (visualSpan is null)
@@ -140,13 +141,13 @@ namespace dnSpy.Text.Editor {
 			if (spaceReservationAgents.Count == 0)
 				return;
 
-			bool isVisible = wpfTextView.VisualElement.IsVisible;
+			bool isVisible = wpfTextView.VisualElement.IsEffectivelyVisible && TopLevel.GetTopLevel(wpfTextView.VisualElement) is not null;
 			for (int i = spaceReservationAgents.Count - 1; i >= 0; i--) {
 				var agent = spaceReservationAgents[i];
 				var geometry = isVisible ? agent.PositionAndDisplay(reservedSpace) : null;
 				if (geometry is null)
 					RemoveAgent(agent);
-				else if (!geometry.IsEmpty())
+				else if (geometry.Bounds != default)
 					reservedSpace.Children.Add(geometry);
 			}
 

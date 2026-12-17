@@ -20,13 +20,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Editor {
-	sealed class TextLayer : UIElement {
+	sealed class TextLayer : Control {
 		readonly List<LineInfo> lines;
 
 		readonly struct LineInfo {
@@ -45,17 +45,14 @@ namespace dnSpy.Text.Editor {
 			adornmentLayer.AddAdornment(AdornmentPositioningBehavior.OwnerControlled, null, null, this, null);
 		}
 
-		protected override int VisualChildrenCount => lines.Count;
-		protected override Visual GetVisualChild(int index) => lines[index].Visual;
-
-		public void AddVisibleLines(List<IWpfTextViewLine> allVisibleLines) {
+		public void AddVisibleLines(List<IAvaloniaTextViewLine> allVisibleLines) {
 			var currentLinesHash = new HashSet<IFormattedLine>();
 			foreach (var info in lines)
 				currentLinesHash.Add(info.Line);
 			var newLinesHash = new HashSet<IFormattedLine>(allVisibleLines.Cast<IFormattedLine>());
 			foreach (var info in lines) {
 				if (!newLinesHash.Contains(info.Line)) {
-					RemoveVisualChild(info.Visual);
+					VisualChildren.Remove(info.Visual);
 					if (info.Line.IsValid)
 						info.Line.RemoveVisual();
 				}
@@ -64,7 +61,7 @@ namespace dnSpy.Text.Editor {
 			foreach (IFormattedLine line in allVisibleLines) {
 				lines.Add(new LineInfo(line));
 				if (!currentLinesHash.Contains(line))
-					AddVisualChild(line.GetOrCreateVisual());
+					VisualChildren.Add(line.GetOrCreateVisual());
 			}
 		}
 

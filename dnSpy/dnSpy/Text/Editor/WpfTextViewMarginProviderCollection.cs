@@ -33,11 +33,11 @@ namespace dnSpy.Text.Editor {
 	}
 
 	readonly struct WpfTextViewMarginInfo {
-		public IWpfTextViewMarginProvider Provider { get; }
+		public IAvaloniaTextViewMarginProvider Provider { get; }
 		public IWpfTextViewMarginMetadata Metadata { get; }
-		public IWpfTextViewMargin Margin { get; }
+		public IAvaloniaTextViewMargin Margin { get; }
 
-		public WpfTextViewMarginInfo(IWpfTextViewMarginProvider provider, IWpfTextViewMarginMetadata metadata, IWpfTextViewMargin margin) {
+		public WpfTextViewMarginInfo(IAvaloniaTextViewMarginProvider provider, IWpfTextViewMarginMetadata metadata, IAvaloniaTextViewMargin margin) {
 			Provider = provider;
 			Metadata = metadata;
 			Margin = margin;
@@ -45,15 +45,15 @@ namespace dnSpy.Text.Editor {
 	}
 
 	sealed class WpfTextViewMarginProviderCollection : IWpfTextViewMarginProviderCollection {
-		readonly Lazy<IWpfTextViewMarginProvider, IWpfTextViewMarginMetadata>[] wpfTextViewMarginProviders;
-		readonly IWpfTextViewHost wpfTextViewHost;
-		readonly IWpfTextViewMargin marginContainer;
+		readonly Lazy<IAvaloniaTextViewMarginProvider, IWpfTextViewMarginMetadata>[] wpfTextViewMarginProviders;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewMargin marginContainer;
 		WpfTextViewMarginInfo[] currentMargins;
 
 		public WpfTextViewMarginInfo[] Margins => currentMargins;
 		public event EventHandler? MarginsChanged;
 
-		public WpfTextViewMarginProviderCollection(Lazy<IWpfTextViewMarginProvider, IWpfTextViewMarginMetadata>[] wpfTextViewMarginProviders, IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer, string marginContainerName) {
+		public WpfTextViewMarginProviderCollection(Lazy<IAvaloniaTextViewMarginProvider, IWpfTextViewMarginMetadata>[] wpfTextViewMarginProviders, IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer, string marginContainerName) {
 			if (wpfTextViewMarginProviders is null)
 				throw new ArgumentNullException(nameof(wpfTextViewMarginProviders));
 			if (wpfTextViewHost is null)
@@ -75,7 +75,7 @@ namespace dnSpy.Text.Editor {
 		void UpdateMargins() {
 			var newInfos = new List<WpfTextViewMarginInfo>();
 
-			var existingInfos = new Dictionary<IWpfTextViewMarginProvider, WpfTextViewMarginInfo>();
+			var existingInfos = new Dictionary<IAvaloniaTextViewMarginProvider, WpfTextViewMarginInfo>();
 			foreach (var info in currentMargins) {
 				Debug.Assert(!existingInfos.ContainsKey(info.Provider));
 				existingInfos[info.Provider] = info;

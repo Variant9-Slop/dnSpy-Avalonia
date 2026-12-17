@@ -37,11 +37,11 @@ namespace dnSpy.Text.Editor {
 	[TextViewRole(PredefinedTextViewRoles.Printable)]
 	[TextViewRole(PredefinedDsTextViewRoles.CanHaveLineCompressor)]
 	sealed class LineCompressorProvider : ILineTransformSourceProvider {
-		public ILineTransformSource Create(IWpfTextView textView) => new LineCompressor(textView);
+		public ILineTransformSource Create(IAvaloniaTextView textView) => new LineCompressor(textView);
 	}
 
 	sealed class LineCompressor : ILineTransformSource {
-		readonly IWpfTextView textView;
+		readonly IAvaloniaTextView textView;
 		bool compressEmptyOrWhitespaceLines;
 		bool compressNonLetterLines;
 		const double SCALE = 0.75;
@@ -53,7 +53,7 @@ namespace dnSpy.Text.Editor {
 			NoLettersDigits,
 		}
 
-		public LineCompressor(IWpfTextView textView) {
+		public LineCompressor(IAvaloniaTextView textView) {
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
 			textView.Closed += TextView_Closed;
 			textView.Options.OptionChanged += Options_OptionChanged;

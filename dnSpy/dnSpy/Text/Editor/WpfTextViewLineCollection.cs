@@ -22,24 +22,24 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Editor {
-	sealed class WpfTextViewLineCollection : IWpfTextViewLineCollection {
-		readonly IWpfTextView textView;
-		readonly ReadOnlyCollection<IWpfTextViewLine> lines;
+	sealed class WpfTextViewLineCollection : IAvaloniaTextViewLineCollection {
+		readonly IAvaloniaTextView textView;
+		readonly ReadOnlyCollection<IAvaloniaTextViewLine> lines;
 		readonly ITextSnapshot snapshot;
 
-		public WpfTextViewLineCollection(IWpfTextView textView, ITextSnapshot snapshot, IList<IWpfTextViewLine> lines) {
+		public WpfTextViewLineCollection(IAvaloniaTextView textView, ITextSnapshot snapshot, IList<IAvaloniaTextViewLine> lines) {
 			if (lines is null)
 				throw new ArgumentNullException(nameof(lines));
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
 			this.snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
-			this.lines = new ReadOnlyCollection<IWpfTextViewLine>(lines);
+			this.lines = new ReadOnlyCollection<IAvaloniaTextViewLine>(lines);
 			IsValid = true;
 			if (lines.Count == 0)
 				formattedSpan = new SnapshotSpan(snapshot, new Span(0, 0));
@@ -48,7 +48,7 @@ namespace dnSpy.Text.Editor {
 			Debug.Assert(this.lines.Count > 0);
 		}
 
-		public IWpfTextViewLine this[int index] => lines[index];
+		public IAvaloniaTextViewLine this[int index] => lines[index];
 #pragma warning disable CS8643 // Nullability of reference types in explicit interface specifier doesn't match interface implemented by the type.
 		ITextViewLine IList<ITextViewLine>.this[int index] {
 #pragma warning restore CS8643 // Nullability of reference types in explicit interface specifier doesn't match interface implemented by the type.
@@ -59,7 +59,7 @@ namespace dnSpy.Text.Editor {
 		public int Count => lines.Count;
 		public bool IsReadOnly => true;
 
-		public ReadOnlyCollection<IWpfTextViewLine> WpfTextViewLines {
+		public ReadOnlyCollection<IAvaloniaTextViewLine> AvaloniaTextViewLines {
 			get {
 				if (!IsValid)
 					throw new ObjectDisposedException(nameof(WpfTextViewLineCollection));
@@ -70,7 +70,7 @@ namespace dnSpy.Text.Editor {
 		ITextViewLine ITextViewLineCollection.FirstVisibleLine => FirstVisibleLine;
 		ITextViewLine ITextViewLineCollection.LastVisibleLine => LastVisibleLine;
 
-		public IWpfTextViewLine FirstVisibleLine {
+		public IAvaloniaTextViewLine FirstVisibleLine {
 			get {
 				if (!IsValid)
 					throw new ObjectDisposedException(nameof(WpfTextViewLineCollection));
@@ -82,7 +82,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public IWpfTextViewLine LastVisibleLine {
+		public IAvaloniaTextViewLine LastVisibleLine {
 			get {
 				if (!IsValid)
 					throw new ObjectDisposedException(nameof(WpfTextViewLineCollection));
@@ -168,13 +168,11 @@ namespace dnSpy.Text.Editor {
 				throw new ArgumentException();
 
 			bool createOutlinedPath = false;
-			PathGeometry? geo = null;
+			GeometryGroup? geo = null;
 			var textBounds = GetNormalizedTextBounds(bufferSpan);
 			MarkerHelper.AddGeometries(textView, textBounds, isLineGeometry, clipToViewport, padding, 0, ref geo, ref createOutlinedPath);
 			if (createOutlinedPath)
-				geo = geo!.GetOutlinedPathGeometry();
-			if (geo is not null && geo.CanFreeze)
-				geo.Freeze();
+				return MarkerHelper.GetOutlinedGeometry(geo!);
 			return geo;
 		}
 
@@ -234,7 +232,7 @@ namespace dnSpy.Text.Editor {
 
 		ITextViewLine? ITextViewLineCollection.GetTextViewLineContainingBufferPosition(SnapshotPoint bufferPosition) =>
 			GetTextViewLineContainingBufferPosition(bufferPosition);
-		public IWpfTextViewLine? GetTextViewLineContainingBufferPosition(SnapshotPoint bufferPosition) {
+		public IAvaloniaTextViewLine? GetTextViewLineContainingBufferPosition(SnapshotPoint bufferPosition) {
 			if (!IsValid)
 				throw new ObjectDisposedException(nameof(WpfTextViewLineCollection));
 			if (bufferPosition.Snapshot != snapshot)
@@ -282,7 +280,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		public bool Contains(ITextViewLine item) => IndexOf(item) >= 0;
-		public int IndexOf(ITextViewLine item) => lines.IndexOf((item as IWpfTextViewLine)!);
+		public int IndexOf(ITextViewLine item) => lines.IndexOf((item as IAvaloniaTextViewLine)!);
 
 		public void Add(ITextViewLine item) => throw new NotSupportedException();
 

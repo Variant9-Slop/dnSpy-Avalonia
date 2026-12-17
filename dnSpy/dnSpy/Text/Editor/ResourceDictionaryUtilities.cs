@@ -17,20 +17,15 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text.Classification;
 
 namespace dnSpy.Text.Editor {
 	static class ResourceDictionaryUtilities {
-		public static Brush? GetForegroundBrush(ResourceDictionary dict, Brush? defaultBrush = null) => GetBrush(dict, EditorFormatDefinition.ForegroundBrushId, defaultBrush);
-		public static Brush? GetBackgroundBrush(ResourceDictionary dict, Brush? defaultBrush = null) => GetBrush(dict, EditorFormatDefinition.BackgroundBrushId, defaultBrush);
+		public static IBrush? GetForegroundBrush(ResourceDictionary dict, IBrush? defaultBrush = null) => GetBrush(dict, EditorFormatDefinition.ForegroundBrushId, defaultBrush);
+		public static IBrush? GetBackgroundBrush(ResourceDictionary dict, IBrush? defaultBrush = null) => GetBrush(dict, EditorFormatDefinition.BackgroundBrushId, defaultBrush);
 
-		public static Brush? GetBrush(ResourceDictionary dict, string prop, Brush? defaultBrush = null) {
-			var brush = dict[prop] as Brush ?? defaultBrush;
-			if (brush is not null && brush.CanFreeze)
-				brush.Freeze();
-			return brush;
-		}
+		public static IBrush? GetBrush(ResourceDictionary dict, string prop, IBrush? defaultBrush = null) => dict[prop] as IBrush ?? defaultBrush;
 	}
 }

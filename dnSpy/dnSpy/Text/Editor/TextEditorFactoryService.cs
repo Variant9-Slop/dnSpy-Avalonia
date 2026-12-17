@@ -45,7 +45,7 @@ namespace dnSpy.Text.Editor {
 		readonly IEditorOptionsFactoryService editorOptionsFactoryService;
 		readonly ICommandService commandService;
 		readonly ISmartIndentationService smartIndentationService;
-		readonly Lazy<IWpfTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] wpfTextViewCreationListeners;
+		readonly Lazy<IAvaloniaTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] wpfTextViewCreationListeners;
 		readonly Lazy<ITextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>[] textViewCreationListeners;
 		readonly IFormattedTextSourceFactoryService formattedTextSourceFactoryService;
 		readonly IViewClassifierAggregatorService viewClassifierAggregatorService;
@@ -89,10 +89,10 @@ namespace dnSpy.Text.Editor {
 		};
 
 		sealed class GuidObjectsProvider : IGuidObjectsProvider {
-			readonly IWpfTextView wpfTextView;
+			readonly IAvaloniaTextView wpfTextView;
 			readonly Func<GuidObjectsProviderArgs, IEnumerable<GuidObject>>? createGuidObjects;
 
-			public GuidObjectsProvider(IWpfTextView wpfTextView, Func<GuidObjectsProviderArgs, IEnumerable<GuidObject>>? createGuidObjects) {
+			public GuidObjectsProvider(IAvaloniaTextView wpfTextView, Func<GuidObjectsProviderArgs, IEnumerable<GuidObject>>? createGuidObjects) {
 				this.wpfTextView = wpfTextView;
 				this.createGuidObjects = createGuidObjects;
 			}
@@ -111,7 +111,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		[ImportingConstructor]
-		TextEditorFactoryService(ITextBufferFactoryService textBufferFactoryService, IEditorOptionsFactoryService editorOptionsFactoryService, ICommandService commandService, ISmartIndentationService smartIndentationService, [ImportMany] IEnumerable<Lazy<IWpfTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>> wpfTextViewCreationListeners, [ImportMany] IEnumerable<Lazy<ITextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>> textViewCreationListeners, IFormattedTextSourceFactoryService formattedTextSourceFactoryService, IViewClassifierAggregatorService viewClassifierAggregatorService, ITextAndAdornmentSequencerFactoryService textAndAdornmentSequencerFactoryService, IClassificationFormatMapService classificationFormatMapService, IEditorFormatMapService editorFormatMapService, IAdornmentLayerDefinitionService adornmentLayerDefinitionService, ILineTransformProviderService lineTransformProviderService, IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, IMenuService menuService, IEditorOperationsFactoryService editorOperationsFactoryService, ISpaceReservationStackProvider spaceReservationStackProvider, IWpfTextViewConnectionListenerServiceProvider wpfTextViewConnectionListenerServiceProvider, IBufferGraphFactoryService bufferGraphFactoryService, [ImportMany] IEnumerable<Lazy<ITextViewModelProvider, IContentTypeAndTextViewRoleMetadata>> textViewModelProviders, IContentTypeRegistryService contentTypeRegistryService, IThemeService themeService, Lazy<ITextViewUndoManagerProvider> textViewUndoManagerProvider) {
+		TextEditorFactoryService(ITextBufferFactoryService textBufferFactoryService, IEditorOptionsFactoryService editorOptionsFactoryService, ICommandService commandService, ISmartIndentationService smartIndentationService, [ImportMany] IEnumerable<Lazy<IAvaloniaTextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>> wpfTextViewCreationListeners, [ImportMany] IEnumerable<Lazy<ITextViewCreationListener, IDeferrableContentTypeAndTextViewRoleMetadata>> textViewCreationListeners, IFormattedTextSourceFactoryService formattedTextSourceFactoryService, IViewClassifierAggregatorService viewClassifierAggregatorService, ITextAndAdornmentSequencerFactoryService textAndAdornmentSequencerFactoryService, IClassificationFormatMapService classificationFormatMapService, IEditorFormatMapService editorFormatMapService, IAdornmentLayerDefinitionService adornmentLayerDefinitionService, ILineTransformProviderService lineTransformProviderService, IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, IMenuService menuService, IEditorOperationsFactoryService editorOperationsFactoryService, ISpaceReservationStackProvider spaceReservationStackProvider, IWpfTextViewConnectionListenerServiceProvider wpfTextViewConnectionListenerServiceProvider, IBufferGraphFactoryService bufferGraphFactoryService, [ImportMany] IEnumerable<Lazy<ITextViewModelProvider, IContentTypeAndTextViewRoleMetadata>> textViewModelProviders, IContentTypeRegistryService contentTypeRegistryService, IThemeService themeService, Lazy<ITextViewUndoManagerProvider> textViewUndoManagerProvider) {
 			this.textBufferFactoryService = textBufferFactoryService;
 			this.editorOptionsFactoryService = editorOptionsFactoryService;
 			this.commandService = commandService;
@@ -137,10 +137,10 @@ namespace dnSpy.Text.Editor {
 			this.textViewUndoManagerProvider = textViewUndoManagerProvider;
 		}
 
-		public IWpfTextView CreateTextView() => CreateTextView((TextViewCreatorOptions?)null);
+		public IAvaloniaTextView CreateTextView() => CreateTextView((TextViewCreatorOptions?)null);
 		public IDsWpfTextView CreateTextView(TextViewCreatorOptions? options) => CreateTextView(textBufferFactoryService.CreateTextBuffer(), DefaultRoles, options);
 
-		public IWpfTextView CreateTextView(ITextBuffer textBuffer) =>
+		public IAvaloniaTextView CreateTextView(ITextBuffer textBuffer) =>
 			CreateTextView(textBuffer, (TextViewCreatorOptions?)null);
 		public IDsWpfTextView CreateTextView(ITextBuffer textBuffer, TextViewCreatorOptions? options) {
 			if (textBuffer is null)
@@ -148,7 +148,7 @@ namespace dnSpy.Text.Editor {
 			return CreateTextView(new TextDataModel(textBuffer), DefaultRoles, editorOptionsFactoryService.GlobalOptions, options);
 		}
 
-		public IWpfTextView CreateTextView(ITextBuffer textBuffer, ITextViewRoleSet roles) =>
+		public IAvaloniaTextView CreateTextView(ITextBuffer textBuffer, ITextViewRoleSet roles) =>
 			CreateTextView(textBuffer, roles, (TextViewCreatorOptions?)null);
 		public IDsWpfTextView CreateTextView(ITextBuffer textBuffer, ITextViewRoleSet roles, TextViewCreatorOptions? options) {
 			if (textBuffer is null)
@@ -158,7 +158,7 @@ namespace dnSpy.Text.Editor {
 			return CreateTextView(new TextDataModel(textBuffer), roles, editorOptionsFactoryService.GlobalOptions, options);
 		}
 
-		public IWpfTextView CreateTextView(ITextBuffer textBuffer, ITextViewRoleSet roles, IEditorOptions parentOptions) =>
+		public IAvaloniaTextView CreateTextView(ITextBuffer textBuffer, ITextViewRoleSet roles, IEditorOptions parentOptions) =>
 			CreateTextView(textBuffer, roles, parentOptions, null);
 		public IDsWpfTextView CreateTextView(ITextBuffer textBuffer, ITextViewRoleSet roles, IEditorOptions parentOptions, TextViewCreatorOptions? options) {
 			if (textBuffer is null)
@@ -170,7 +170,7 @@ namespace dnSpy.Text.Editor {
 			return CreateTextView(new TextDataModel(textBuffer), roles, parentOptions, options);
 		}
 
-		public IWpfTextView CreateTextView(ITextDataModel dataModel, ITextViewRoleSet roles, IEditorOptions parentOptions) =>
+		public IAvaloniaTextView CreateTextView(ITextDataModel dataModel, ITextViewRoleSet roles, IEditorOptions parentOptions) =>
 			CreateTextView(dataModel, roles, parentOptions, null);
 		public IDsWpfTextView CreateTextView(ITextDataModel dataModel, ITextViewRoleSet roles, IEditorOptions parentOptions, TextViewCreatorOptions? options) {
 			if (dataModel is null)
@@ -194,7 +194,7 @@ namespace dnSpy.Text.Editor {
 			return new TextViewModel(dataModel);
 		}
 
-		public IWpfTextView CreateTextView(ITextViewModel viewModel, ITextViewRoleSet roles, IEditorOptions parentOptions) =>
+		public IAvaloniaTextView CreateTextView(ITextViewModel viewModel, ITextViewRoleSet roles, IEditorOptions parentOptions) =>
 			CreateTextView(viewModel, roles, parentOptions, null);
 		public IDsWpfTextView CreateTextView(ITextViewModel viewModel, ITextViewRoleSet roles, IEditorOptions parentOptions, TextViewCreatorOptions? options) {
 			if (viewModel is null)
@@ -222,7 +222,7 @@ namespace dnSpy.Text.Editor {
 			return wpfTextView;
 		}
 
-		public IWpfTextViewHost CreateTextViewHost(IWpfTextView wpfTextView, bool setFocus) {
+		public IAvaloniaTextViewHost CreateTextViewHost(IAvaloniaTextView wpfTextView, bool setFocus) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			var dsWpfTextView = wpfTextView as IDsWpfTextView;

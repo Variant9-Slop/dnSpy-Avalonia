@@ -27,16 +27,16 @@ using Microsoft.VisualStudio.Text.Editor;
 namespace dnSpy.Text.Editor {
 	[Export(typeof(IWpfTextViewConnectionListenerServiceProvider))]
 	sealed class WpfTextViewConnectionListenerServiceProvider : IWpfTextViewConnectionListenerServiceProvider {
-		readonly Lazy<IWpfTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] wpfTextViewConnectionListeners;
+		readonly Lazy<IAvaloniaTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] wpfTextViewConnectionListeners;
 		readonly Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>[] textViewConnectionListeners;
 
 		[ImportingConstructor]
-		WpfTextViewConnectionListenerServiceProvider([ImportMany] IEnumerable<Lazy<IWpfTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>> wpfTextViewConnectionListeners, [ImportMany] IEnumerable<Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>> textViewConnectionListeners) {
+		WpfTextViewConnectionListenerServiceProvider([ImportMany] IEnumerable<Lazy<IAvaloniaTextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>> wpfTextViewConnectionListeners, [ImportMany] IEnumerable<Lazy<ITextViewConnectionListener, IContentTypeAndTextViewRoleMetadata>> textViewConnectionListeners) {
 			this.wpfTextViewConnectionListeners = wpfTextViewConnectionListeners.ToArray();
 			this.textViewConnectionListeners = textViewConnectionListeners.ToArray();
 		}
 
-		public void Create(IWpfTextView wpfTextView) {
+		public void Create(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			new WpfTextViewConnectionListenerService(wpfTextView, wpfTextViewConnectionListeners, textViewConnectionListeners);

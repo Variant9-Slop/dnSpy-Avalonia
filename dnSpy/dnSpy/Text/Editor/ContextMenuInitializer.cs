@@ -18,47 +18,48 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using dnSpy.Contracts.Menus;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	sealed class ContextMenuInitializer : IContextMenuInitializer {
-		readonly IWpfTextView textView;
-		readonly FrameworkElement ctrl;
+		readonly IAvaloniaTextView textView;
 
-		public ContextMenuInitializer(IWpfTextView textView)
-			: this(textView, textView.VisualElement) {
-		}
-
-		public ContextMenuInitializer(IWpfTextView textView, FrameworkElement ctrl) {
+		public ContextMenuInitializer(IAvaloniaTextView textView) =>
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
-			this.ctrl = ctrl ?? throw new ArgumentNullException(nameof(ctrl));
-		}
 
 		public void Initialize(IMenuItemContext context, ContextMenu menu) {
 			if (!TrySetPlacement(context, menu))
-				ClearPlacementProperties();
+				ClearPlacementProperties(menu);
 		}
 
+		// Placement and offsets are the menu's own; the offsets are in the window's units, so they include the
+		// view's zoom
 		bool TrySetPlacement(IMenuItemContext context, ContextMenu menu) {
 			if (!context.OpenedFromKeyboard)
 				return false;
 
 			var line = textView.Caret.ContainingTextViewLine;
-			menu.HorizontalOffset = Math.Min(Math.Max(0, textView.Caret.Right - textView.ViewportLeft), textView.ViewportWidth);
-			menu.VerticalOffset = Math.Min(Math.Max(0, line.TextBottom - textView.ViewportTop), textView.ViewportHeight);
-			ContextMenuService.SetPlacement(ctrl, PlacementMode.Relative);
-			ContextMenuService.SetPlacementTarget(ctrl, textView.VisualElement);
-			menu.Closed += (s, e2) => ClearPlacementProperties();
+			var zoom = textView.ZoomLevel / 100;
+			menu.HorizontalOffset = Math.Min(Math.Max(0, textView.Caret.Right - textView.ViewportLeft), textView.ViewportWidth) * zoom;
+			menu.VerticalOffset = Math.Min(Math.Max(0, line.TextBottom - textView.ViewportTop), textView.ViewportHeight) * zoom;
+			menu.Placement = PlacementMode.AnchorAndGravity;
+			menu.PlacementAnchor = PopupAnchor.TopLeft;
+			menu.PlacementGravity = PopupGravity.BottomRight;
+			menu.PlacementTarget = textView.VisualElement;
+			menu.Closed += (s, e2) => ClearPlacementProperties(menu);
 			return true;
 		}
 
-		void ClearPlacementProperties() {
-			ctrl.ClearValue(ContextMenuService.PlacementProperty);
-			ctrl.ClearValue(ContextMenuService.PlacementTargetProperty);
+		static void ClearPlacementProperties(ContextMenu menu) {
+			menu.ClearValue(ContextMenu.HorizontalOffsetProperty);
+			menu.ClearValue(ContextMenu.VerticalOffsetProperty);
+			menu.ClearValue(ContextMenu.PlacementProperty);
+			menu.ClearValue(ContextMenu.PlacementAnchorProperty);
+			menu.ClearValue(ContextMenu.PlacementGravityProperty);
+			menu.ClearValue(ContextMenu.PlacementTargetProperty);
 		}
 	}
 }

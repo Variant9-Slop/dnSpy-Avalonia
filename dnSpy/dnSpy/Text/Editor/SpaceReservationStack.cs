@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows.Media;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
@@ -47,11 +47,11 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly string[] spaceReservationManagerNames;
 		readonly SpaceReservationManager?[] spaceReservationManagers;
 
-		public SpaceReservationStack(IWpfTextView wpfTextView, string[] spaceReservationManagerNames) {
+		public SpaceReservationStack(IAvaloniaTextView wpfTextView, string[] spaceReservationManagerNames) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			this.spaceReservationManagerNames = spaceReservationManagerNames ?? throw new ArgumentNullException(nameof(spaceReservationManagerNames));
 			spaceReservationManagers = new SpaceReservationManager[spaceReservationManagerNames.Length];

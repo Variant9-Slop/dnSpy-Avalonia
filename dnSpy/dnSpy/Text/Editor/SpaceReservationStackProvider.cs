@@ -32,7 +32,7 @@ namespace dnSpy.Text.Editor {
 		[ImportingConstructor]
 		SpaceReservationStackProvider([ImportMany] IEnumerable<Lazy<SpaceReservationManagerDefinition, IOrderable>> spaceReservationManagerDefinitions) => spaceReservationManagerNames = Orderer.Order(spaceReservationManagerDefinitions).Select(a => a.Metadata.Name).ToArray();
 
-		public ISpaceReservationStack Create(IWpfTextView wpfTextView) {
+		public ISpaceReservationStack Create(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			return wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(SpaceReservationStack), () => new SpaceReservationStack(wpfTextView, spaceReservationManagerNames));

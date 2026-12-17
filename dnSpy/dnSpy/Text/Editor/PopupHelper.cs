@@ -17,9 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Media;
-using dnSpy.Contracts.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Immutable;
 using dnSpy.Controls;
 using Microsoft.VisualStudio.Text.Editor;
 
@@ -28,55 +28,54 @@ namespace dnSpy.Text.Editor {
 		const double maxHeightMultiplier = 0.8;
 		const double maxWidthMultiplier = 0.8;
 
-		public static Size GetMaxSize(IWpfTextView wpfTextView) {
+		// Without screen information (no window), popups aren't limited to a screen
+		public static Rect GetScreenRect(IAvaloniaTextView wpfTextView) {
 			var screen = new Screen(wpfTextView.VisualElement);
-			var screenRect = screen.IsValid ? screen.DisplayRect : SystemParameters.WorkArea;
+			return screen.IsValid ? screen.DisplayRect : new Rect(0, 0, double.PositiveInfinity, double.PositiveInfinity);
+		}
+
+		public static Size GetMaxSize(IAvaloniaTextView wpfTextView) {
+			var screenRect = GetScreenRect(wpfTextView);
 			var size = TransformFromDevice(wpfTextView, screenRect.Size);
 			return new Size(size.Width * maxWidthMultiplier, size.Height * maxHeightMultiplier);
 		}
 
-		public static void SetScaleTransform(IWpfTextView? wpfTextView, FrameworkElement popupElement) {
+		// The popup's content is the child of popupElement, which scales it like the text view
+		public static void SetScaleTransform(IAvaloniaTextView? wpfTextView, LayoutTransformControl popupElement) {
 			if (wpfTextView is null)
 				return;
-			var metroWindow = Window.GetWindow(wpfTextView.VisualElement) as MetroWindow;
-			if (metroWindow is null)
-				return;
-			metroWindow.SetScaleTransform(popupElement, wpfTextView.ZoomLevel / 100);
+			var scale = wpfTextView.ZoomLevel / 100;
+			popupElement.LayoutTransform = new ImmutableTransform(Matrix.CreateScale(scale, scale));
 
 			var maxSize = GetMaxSize(wpfTextView);
-			popupElement.MaxWidth = maxSize.Width;
-			popupElement.MaxHeight = maxSize.Height;
+			popupElement.MaxWidth = maxSize.Width * scale;
+			popupElement.MaxHeight = maxSize.Height * scale;
 		}
 
-		public static Size TransformFromDevice(IWpfTextView wpfTextView, Size size) {
+		static double GetRenderScaling(IAvaloniaTextView wpfTextView) => TopLevel.GetTopLevel(wpfTextView.VisualElement)?.RenderScaling ?? 1;
+
+		public static Size TransformFromDevice(IAvaloniaTextView wpfTextView, Size size) {
 			var zoomMultiplier = wpfTextView.ZoomLevel == 0 ? 1 : 100 / wpfTextView.ZoomLevel;
-			var source = PresentationSource.FromVisual(wpfTextView.VisualElement);
-			var transformFromDevice = source?.CompositionTarget.TransformFromDevice ?? Matrix.Identity;
-			var wpfRect = transformFromDevice.Transform(new Point(size.Width, size.Height));
-			var width = wpfRect.X * zoomMultiplier;
-			var height = wpfRect.Y * zoomMultiplier;
+			var scaling = GetRenderScaling(wpfTextView);
+			var width = size.Width / scaling * zoomMultiplier;
+			var height = size.Height / scaling * zoomMultiplier;
 			return new Size(width, height);
 		}
 
-		public static Size TransformToDevice(IWpfTextView wpfTextView, Size size) {
+		public static Size TransformToDevice(IAvaloniaTextView wpfTextView, Size size) {
 			var zoomMultiplier = wpfTextView.ZoomLevel == 0 ? 1 : wpfTextView.ZoomLevel / 100;
-			var source = PresentationSource.FromVisual(wpfTextView.VisualElement);
-			var transformToDevice = source?.CompositionTarget.TransformToDevice ?? Matrix.Identity;
-			var wpfRect = transformToDevice.Transform(new Point(size.Width, size.Height));
-			var width = wpfRect.X * zoomMultiplier;
-			var height = wpfRect.Y * zoomMultiplier;
+			var scaling = GetRenderScaling(wpfTextView);
+			var width = size.Width * scaling * zoomMultiplier;
+			var height = size.Height * scaling * zoomMultiplier;
 			return new Size(width, height);
 		}
 
-		public static Rect TransformFromDevice(IWpfTextView wpfTextView, Rect rect) {
-			var zoomMultiplier = wpfTextView.ZoomLevel == 0 ? 1 : 100 / wpfTextView.ZoomLevel;
-			var source = PresentationSource.FromVisual(wpfTextView.VisualElement);
-			var transformFromDevice = source?.CompositionTarget.TransformFromDevice ?? Matrix.Identity;
+		// Returns the rectangle relative to the text view's top left corner, in the units of popup offsets (the
+		// window's, so the view's zoom is included)
+		public static Rect TransformFromDevice(IAvaloniaTextView wpfTextView, Rect rect) {
+			var scaling = GetRenderScaling(wpfTextView);
 			var viewPoint = wpfTextView.VisualElement.PointToScreen(new Point(0, 0));
-			var fixedRect = new Rect((rect.Left - viewPoint.X) * zoomMultiplier, (rect.Top - viewPoint.Y) * zoomMultiplier, rect.Width * zoomMultiplier, rect.Height * zoomMultiplier);
-			var topLeft = transformFromDevice.Transform(fixedRect.TopLeft);
-			var bottomRight = transformFromDevice.Transform(fixedRect.BottomRight);
-			return new Rect(topLeft, bottomRight);
+			return new Rect((rect.Left - viewPoint.X) / scaling, (rect.Top - viewPoint.Y) / scaling, rect.Width / scaling, rect.Height / scaling);
 		}
 	}
 }

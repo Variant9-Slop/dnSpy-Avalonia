@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
+using Avalonia;
 using dnSpy.Text.Formatting;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -40,9 +40,9 @@ namespace dnSpy.Text.Editor {
 
 			public double NewViewportTop { get; private set; }
 			public List<PhysicalLine>? AllVisiblePhysicalLines { get; private set; }
-			public List<IWpfTextViewLine>? AllVisibleLines { get; private set; }
-			public List<IWpfTextViewLine>? NewOrReformattedLines { get; private set; }
-			public List<IWpfTextViewLine>? TranslatedLines { get; private set; }
+			public List<IAvaloniaTextViewLine>? AllVisibleLines { get; private set; }
+			public List<IAvaloniaTextViewLine>? NewOrReformattedLines { get; private set; }
+			public List<IAvaloniaTextViewLine>? TranslatedLines { get; private set; }
 			readonly double requestedViewportTop;
 
 			public LayoutHelper(ILineTransformProvider lineTransformProvider, double newViewportTop, HashSet<ITextViewLine> oldVisibleLines, List<PhysicalLine> oldLines, IFormattedLineSource formattedLineSource, ITextViewModel textViewModel, ITextSnapshot visualSnapshot, ITextSnapshot editSnapshot) {
@@ -94,7 +94,7 @@ namespace dnSpy.Text.Editor {
 				}
 
 				// Include a hidden line before the first line and one after the last line,
-				// just like in VS' IWpfTextViewLine collection.
+				// just like in VS' IAvaloniaTextViewLine collection.
 				var firstInfo = infos[0];
 				var prevLine = AddLineTransform(GetLineBefore(firstInfo.Line), firstInfo.Y, ViewRelativePosition.Bottom);
 				if (prevLine is not null)
@@ -115,11 +115,11 @@ namespace dnSpy.Text.Editor {
 				var newTop = GetNewViewportTop(infos, NewViewportTop);
 				var delta = -NewViewportTop + newTop;
 				NewViewportTop = newTop;
-				var visibleLines = new HashSet<IWpfTextViewLine>();
+				var visibleLines = new HashSet<IAvaloniaTextViewLine>();
 				var visibleArea = new Rect(viewportLeft, NewViewportTop, viewportWidthOverride, viewportHeightOverride);
-				NewOrReformattedLines = new List<IWpfTextViewLine>();
-				TranslatedLines = new List<IWpfTextViewLine>();
-				AllVisibleLines = new List<IWpfTextViewLine>();
+				NewOrReformattedLines = new List<IAvaloniaTextViewLine>();
+				TranslatedLines = new List<IAvaloniaTextViewLine>();
+				AllVisibleLines = new List<IAvaloniaTextViewLine>();
 				foreach (var info in infos) {
 					var line = info.Line;
 					visibleLines.Add(line);
@@ -203,7 +203,7 @@ namespace dnSpy.Text.Editor {
 					lineInfos.Add(new LineInfo(currentLine, y));
 					y += currentLine.Height;
 				}
-				Debug.Assert(new HashSet<IWpfTextViewLine>(lineInfos.Select(a => a.Line)).Count == lineInfos.Count);
+				Debug.Assert(new HashSet<IAvaloniaTextViewLine>(lineInfos.Select(a => a.Line)).Count == lineInfos.Count);
 
 				// At least one line must be included
 				if (lineInfos.Count == 0)

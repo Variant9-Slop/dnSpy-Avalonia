@@ -19,45 +19,45 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls.Primitives;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.HorizontalScrollBarContainer)]
 	[Name(PredefinedMarginNames.HorizontalScrollBar)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
-	sealed class HorizontalScrollBarMarginProvider : IWpfTextViewMarginProvider {
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+	sealed class HorizontalScrollBarMarginProvider : IAvaloniaTextViewMarginProvider {
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new HorizontalScrollBarMargin(wpfTextViewHost);
 	}
 
-	sealed class HorizontalScrollBarMargin : DsScrollBar, IWpfTextViewMargin {
+	sealed class HorizontalScrollBarMargin : DsScrollBar, IAvaloniaTextViewMargin {
 		public bool Enabled => wpfTextViewHost.TextView.Options.IsHorizontalScrollBarEnabled();
-		public double MarginSize => ActualHeight;
-		public FrameworkElement VisualElement => this;
+		public double MarginSize => IsVisible ? Bounds.Height : 0;
+		public Control VisualElement => this;
 		bool IsWordWrap => (wpfTextViewHost.TextView.Options.WordWrapStyle() & WordWrapStyles.WordWrap) != 0;
 
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 
-		public HorizontalScrollBarMargin(IWpfTextViewHost wpfTextViewHost) {
+		public HorizontalScrollBarMargin(IAvaloniaTextViewHost wpfTextViewHost) {
 			this.wpfTextViewHost = wpfTextViewHost ?? throw new ArgumentNullException(nameof(wpfTextViewHost));
-			IsVisibleChanged += HorizontalScrollBarMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged += HorizontalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
-			SetResourceReference(StyleProperty, typeof(ScrollBar));
 			VerticalAlignment = VerticalAlignment.Top;
-			Orientation = System.Windows.Controls.Orientation.Horizontal;
+			Orientation = Orientation.Horizontal;
 			SmallChange = 12.0;
 			Minimum = 0;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => Visibility = Enabled ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden;
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedMarginNames.HorizontalScrollBar, marginName) ? this : null;
@@ -80,8 +80,8 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void HorizontalScrollBarMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (Visibility == Visibility.Visible) {
+		void HorizontalScrollBarMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (IsVisible) {
 				RegisterEvents();
 				IsEnabled = !IsWordWrap;
 				LargeChange = wpfTextViewHost.TextView.ViewportWidth;
@@ -118,7 +118,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		public void Dispose() {
-			IsVisibleChanged -= HorizontalScrollBarMargin_IsVisibleChanged;
+			IsVisibleInWindowChanged -= HorizontalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfTextViewHost.TextView.Options.OptionChanged -= Options_OptionChanged;
 			UnregisterEvents();
 		}

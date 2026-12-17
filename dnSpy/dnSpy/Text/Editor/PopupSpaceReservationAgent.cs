@@ -20,11 +20,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
-using dnSpy.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Adornments;
 using Microsoft.VisualStudio.Text.Editor;
@@ -33,20 +35,21 @@ using Microsoft.VisualStudio.Text.Formatting;
 namespace dnSpy.Text.Editor {
 	sealed class PopupSpaceReservationAgent : ISpaceReservationAgent {
 		bool IsVisible => popup.Child is not null;
-		public bool HasFocus => IsVisible && popup.IsKeyboardFocusWithin;
-		public bool IsMouseOver => IsVisible && popup.IsMouseOver;
+		public bool HasFocus => IsVisible && content.IsKeyboardFocusWithin;
+		public bool IsMouseOver => IsVisible && content.IsPointerOver;
 		public event EventHandler? GotFocus;
 		public event EventHandler? LostFocus;
 
 		readonly ISpaceReservationManager spaceReservationManager;
-		readonly IWpfTextView wpfTextView;
-		readonly UIElement content;
+		readonly IAvaloniaTextView wpfTextView;
+		readonly Control content;
 		readonly Popup popup;
+		readonly LayoutTransformControl popupChild;
 		PopupStyles style;
 		ITrackingSpan visualSpan;
 		double popupZoomLevel = double.NaN;
 
-		public PopupSpaceReservationAgent(ISpaceReservationManager spaceReservationManager, IWpfTextView wpfTextView, ITrackingSpan visualSpan, PopupStyles style, UIElement content) {
+		public PopupSpaceReservationAgent(ISpaceReservationManager spaceReservationManager, IAvaloniaTextView wpfTextView, ITrackingSpan visualSpan, PopupStyles style, Control content) {
 			if ((style & (PopupStyles.DismissOnMouseLeaveText | PopupStyles.DismissOnMouseLeaveTextOrContent)) == (PopupStyles.DismissOnMouseLeaveText | PopupStyles.DismissOnMouseLeaveTextOrContent))
 				throw new ArgumentOutOfRangeException(nameof(style));
 			this.spaceReservationManager = spaceReservationManager ?? throw new ArgumentNullException(nameof(spaceReservationManager));
@@ -54,19 +57,30 @@ namespace dnSpy.Text.Editor {
 			this.visualSpan = visualSpan ?? throw new ArgumentNullException(nameof(visualSpan));
 			this.style = style;
 			this.content = content ?? throw new ArgumentNullException(nameof(content));
+			popupChild = new LayoutTransformControl();
 			popup = new Popup {
 				PlacementTarget = wpfTextView.VisualElement,
-				Placement = PlacementMode.Relative,
-				Visibility = Visibility.Collapsed,
+				// Offsets are relative to the top left corner of the text view
+				Placement = PlacementMode.AnchorAndGravity,
+				PlacementAnchor = PopupAnchor.TopLeft,
+				PlacementGravity = PopupGravity.BottomRight,
+				IsVisible = false,
 				IsOpen = false,
-				AllowsTransparency = true,
 				UseLayoutRounding = true,
-				SnapsToDevicePixels = true,
 			};
 		}
 
-		void Content_GotFocus(object? sender, RoutedEventArgs e) => GotFocus?.Invoke(this, EventArgs.Empty);
-		void Content_LostFocus(object? sender, RoutedEventArgs e) => LostFocus?.Invoke(this, EventArgs.Empty);
+		// Avalonia styles the popup's content only when the popup is in the logical tree (as its ContextMenu does,
+		// the parent is set each time it opens). Done before the content is measured.
+		void AttachContent() {
+			((ISetLogicalParent)popup).SetParent(null);
+			((ISetLogicalParent)popup).SetParent(wpfTextView.VisualElement);
+			popupChild.Child = content;
+			popup.Child = popupChild;
+		}
+
+		void Content_GotFocus(object? sender, FocusChangedEventArgs e) => GotFocus?.Invoke(this, EventArgs.Empty);
+		void Content_LostFocus(object? sender, FocusChangedEventArgs e) => LostFocus?.Invoke(this, EventArgs.Empty);
 
 		internal void Update(ITrackingSpan visualSpan, PopupStyles style) {
 			if ((style & (PopupStyles.DismissOnMouseLeaveText | PopupStyles.DismissOnMouseLeaveTextOrContent)) == (PopupStyles.DismissOnMouseLeaveText | PopupStyles.DismissOnMouseLeaveTextOrContent))
@@ -128,24 +142,25 @@ namespace dnSpy.Text.Editor {
 
 		Size ToScreenSize(Size size) => PopupHelper.TransformToDevice(wpfTextView, size);
 
-		Rect WpfTextViewRectToScreenRect(Rect wpfTextViewRect) {
-			wpfTextViewRect.X -= wpfTextView.ViewportLeft;
-			wpfTextViewRect.Y -= wpfTextView.ViewportTop;
-			return ToScreenRect(wpfTextViewRect);
-		}
+		Rect WpfTextViewRectToScreenRect(Rect wpfTextViewRect) =>
+			ToScreenRect(wpfTextViewRect.Translate(new Vector(-wpfTextView.ViewportLeft, -wpfTextView.ViewportTop)));
 
 		Rect ToScreenRect(Rect wpfRect) => new Rect(ToScreenPoint(wpfRect.TopLeft), ToScreenPoint(wpfRect.BottomRight));
-		Point ToScreenPoint(Point point) => wpfTextView.VisualElement.PointToScreen(point);
+		Point ToScreenPoint(Point point) {
+			var screenPoint = wpfTextView.VisualElement.PointToScreen(point);
+			return new Point(screenPoint.X, screenPoint.Y);
+		}
 
 		public Geometry? PositionAndDisplay(Geometry reservedSpace) {
 			var spanBoundsTmp = GetVisualSpanBounds();
-			if (spanBoundsTmp is null || spanBoundsTmp.Value.IsEmpty)
+			if (spanBoundsTmp is null)
 				return null;
 			var spanBounds = WpfTextViewRectToScreenRect(spanBoundsTmp.Value);
+			if (!popup.IsOpen)
+				AttachContent();
 			var desiredSize = ToScreenSize(PopupSize);
 
-			var screen = new Screen(wpfTextView.VisualElement);
-			var screenRect = screen.IsValid ? screen.DisplayRect : SystemParameters.WorkArea;
+			var screenRect = PopupHelper.GetScreenRect(wpfTextView);
 
 			Rect? popupRect = null;
 			if ((style & PopupStyles.PositionClosest) != 0) {
@@ -168,15 +183,11 @@ namespace dnSpy.Text.Editor {
 				AddEvents();
 
 			if (popupZoomLevel != wpfTextView.ZoomLevel) {
-				// Must set IsOpen to false when setting a new scale transform
-				popup.IsOpen = false;
-				PopupHelper.SetScaleTransform(wpfTextView, popup);
+				PopupHelper.SetScaleTransform(wpfTextView, popupChild);
 				popupZoomLevel = wpfTextView.ZoomLevel;
 			}
-			if (!isOpen) {
-				popup.Child = content;
-				popup.Visibility = Visibility.Visible;
-			}
+			if (!isOpen)
+				popup.IsVisible = true;
 			popup.VerticalOffset = viewRelativeRect.Top;
 			popup.HorizontalOffset = viewRelativeRect.Left;
 			popup.IsOpen = true;
@@ -238,7 +249,7 @@ namespace dnSpy.Text.Editor {
 			if (!OverlapsReservedSpace(reservedSpace, rect1))
 				yield return rect1;
 
-			var unionBounds = Rect.Union(reservedSpace.Bounds, spanBounds);
+			var unionBounds = reservedSpace.Bounds.Union(spanBounds);
 			if ((style & PopupStyles.PositionLeftOrRight) != 0) {
 				bool preferLeft = (style & PopupStyles.PreferLeftOrTopPosition) != 0;
 				var rect2 = preferLeft ?
@@ -262,7 +273,7 @@ namespace dnSpy.Text.Editor {
 		}
 
 		Rect GetPosition(Rect screenRect, Size desiredSize, Rect spanBounds, Rect reservedBounds, PopupStyles style) {
-			Debug.Assert(Rect.Union(reservedBounds, spanBounds) == reservedBounds);
+			Debug.Assert(reservedBounds.Union(spanBounds) == reservedBounds);
 			double left, top;
 			if ((style & PopupStyles.PositionLeftOrRight) != 0) {
 				bool preferLeft = (style & PopupStyles.PreferLeftOrTopPosition) != 0;
@@ -287,32 +298,30 @@ namespace dnSpy.Text.Editor {
 			return new Rect(left, top, desiredSize.Width, desiredSize.Height);
 		}
 
-		bool IsMouseOverSpan(MouseEventArgs e) {
+		bool IsMouseOverSpan(PointerEventArgs e) {
 			var rect = GetVisualSpanBounds();
 			if (rect is null)
 				return false;
-			var point = e.MouseDevice.GetPosition(wpfTextView.VisualElement);
-			point.X += wpfTextView.ViewportLeft;
-			point.Y += wpfTextView.ViewportTop;
+			var point = e.GetPosition(wpfTextView.VisualElement) + new Point(wpfTextView.ViewportLeft, wpfTextView.ViewportTop);
 			return rect.Value.Contains(point);
 		}
 
-		bool IsMouseOverValidLocation(MouseEventArgs e) {
+		bool IsMouseOverValidLocation(PointerEventArgs e) {
 			if (IsMouseOverSpan(e))
 				return true;
 			if ((style & PopupStyles.DismissOnMouseLeaveTextOrContent) != 0)
-				return content.IsMouseOver;
+				return content.IsPointerOver;
 			return false;
 		}
 
-		void Content_MouseLeave(object? sender, MouseEventArgs e) {
+		void Content_PointerExited(object? sender, PointerEventArgs e) {
 			if (!popup.IsOpen)
 				return;
 			if (!IsMouseOverValidLocation(e))
 				spaceReservationManager.RemoveAgent(this);
 		}
 
-		void VisualElement_PreviewMouseMove(object? sender, MouseEventArgs e) {
+		void VisualElement_PreviewPointerMoved(object? sender, PointerEventArgs e) {
 			if (!popup.IsOpen)
 				return;
 			if (!IsMouseOverValidLocation(e))
@@ -320,42 +329,40 @@ namespace dnSpy.Text.Editor {
 		}
 
 		void WpfTextView_LostAggregateFocus(object? sender, EventArgs e) => spaceReservationManager.RemoveAgent(this);
-		void Window_LocationChanged(object? sender, EventArgs e) => spaceReservationManager.RemoveAgent(this);
+		void Window_PositionChanged(object? sender, PixelPointEventArgs e) => spaceReservationManager.RemoveAgent(this);
 		void Content_SizeChanged(object? sender, SizeChangedEventArgs e) => wpfTextView.QueueSpaceReservationStackRefresh();
 
 		void AddEvents() {
 			wpfTextView.LostAggregateFocus += WpfTextView_LostAggregateFocus;
-			if (content is FrameworkElement fwElem)
-				fwElem.SizeChanged += Content_SizeChanged;
-			var window = Window.GetWindow(wpfTextView.VisualElement);
-			if (window is not null)
-				window.LocationChanged += Window_LocationChanged;
+			content.SizeChanged += Content_SizeChanged;
+			if (TopLevel.GetTopLevel(wpfTextView.VisualElement) is Window window)
+				window.PositionChanged += Window_PositionChanged;
 			content.GotFocus += Content_GotFocus;
 			content.LostFocus += Content_LostFocus;
 			if ((style & (PopupStyles.DismissOnMouseLeaveText | PopupStyles.DismissOnMouseLeaveTextOrContent)) != 0) {
-				wpfTextView.VisualElement.AddHandler(UIElement.PreviewMouseMoveEvent, new MouseEventHandler(VisualElement_PreviewMouseMove), true);
+				wpfTextView.VisualElement.AddHandler(InputElement.PointerMovedEvent, VisualElement_PreviewPointerMoved, RoutingStrategies.Tunnel, true);
 				if ((style & PopupStyles.DismissOnMouseLeaveTextOrContent) != 0)
-					content.AddHandler(UIElement.MouseLeaveEvent, new MouseEventHandler(Content_MouseLeave), true);
+					content.AddHandler(InputElement.PointerExitedEvent, Content_PointerExited, RoutingStrategies.Direct, true);
 			}
 		}
 
 		void RemoveEvents() {
 			wpfTextView.LostAggregateFocus -= WpfTextView_LostAggregateFocus;
-			if (content is FrameworkElement fwElem)
-				fwElem.SizeChanged -= Content_SizeChanged;
-			var window = Window.GetWindow(wpfTextView.VisualElement);
-			if (window is not null)
-				window.LocationChanged -= Window_LocationChanged;
+			content.SizeChanged -= Content_SizeChanged;
+			if (TopLevel.GetTopLevel(wpfTextView.VisualElement) is Window window)
+				window.PositionChanged -= Window_PositionChanged;
 			content.GotFocus -= Content_GotFocus;
 			content.LostFocus -= Content_LostFocus;
-			wpfTextView.VisualElement.PreviewMouseMove -= VisualElement_PreviewMouseMove;
-			content.MouseLeave -= Content_MouseLeave;
+			wpfTextView.VisualElement.RemoveHandler(InputElement.PointerMovedEvent, VisualElement_PreviewPointerMoved);
+			content.RemoveHandler(InputElement.PointerExitedEvent, Content_PointerExited);
 		}
 
 		public void Hide() {
 			popup.Child = null;
-			popup.Visibility = Visibility.Collapsed;
+			popupChild.Child = null;
+			popup.IsVisible = false;
 			popup.IsOpen = false;
+			((ISetLogicalParent)popup).SetParent(null);
 			RemoveEvents();
 		}
 	}
