@@ -22,8 +22,8 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Language.Intellisense;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Text;
@@ -48,7 +48,7 @@ namespace dnSpy.Roslyn.Intellisense.Completions {
 			this.taggedTextElementProviderService = taggedTextElementProviderService;
 		}
 
-		public UIElement? GetUIElement(Completion itemToRender, ICompletionSession context, UIElementType elementType) {
+		public Control? GetUIElement(Completion itemToRender, ICompletionSession context, UIElementType elementType) {
 			if (elementType != UIElementType.Tooltip)
 				return null;
 
@@ -107,7 +107,7 @@ namespace dnSpy.Roslyn.Intellisense.Completions {
 					return elemProvider.Create(string.Empty, description.TaggedParts, colorize);
 			}
 
-			void InitializeDefaultDocumentation() => Visibility = Visibility.Collapsed;
+			void InitializeDefaultDocumentation() => IsVisible = false;
 			void AsyncToolTipContent_Unloaded(object? sender, RoutedEventArgs e) => Cancel();
 			void Session_Dismissed(object? sender, EventArgs e) => Cancel();
 

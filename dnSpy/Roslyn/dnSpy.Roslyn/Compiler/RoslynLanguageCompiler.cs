@@ -194,7 +194,7 @@ namespace dnSpy.Roslyn.Compiler {
 			options.Roles.Add(PredefinedDsTextViewRoles.RoslynCodeEditor);
 			options.Roles.Add(TextViewRole);
 			var codeEditor = codeEditorProvider.Create(options);
-			codeEditor.TextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, AppearanceCategory);
+			codeEditor.TextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, AppearanceCategory);
 			codeEditor.TextView.Options.SetOptionValue(DefaultTextViewHostOptions.GlyphMarginId, true);
 
 			var textBuffer = codeEditor.TextView.TextBuffer;

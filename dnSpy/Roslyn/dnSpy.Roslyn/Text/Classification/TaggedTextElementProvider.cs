@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.Immutable;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text.Classification;
 using Microsoft.CodeAnalysis;
 using Microsoft.VisualStudio.Text.Classification;
@@ -37,7 +37,7 @@ namespace dnSpy.Roslyn.Text.Classification {
 			this.textElementProvider = textElementProvider ?? throw new ArgumentNullException(nameof(textElementProvider));
 		}
 
-		public FrameworkElement Create(string tag, ImmutableArray<TaggedText> taggedParts, bool colorize) {
+		public Control Create(string tag, ImmutableArray<TaggedText> taggedParts, bool colorize) {
 			var context = TaggedTextClassifierContext.Create(tag, taggedParts, colorize);
 			return textElementProvider.CreateTextElement(classificationFormatMap, context, contentType, TextElementFlags.None);
 		}

@@ -8,6 +8,16 @@
       "dnSpy\\dnSpy.Contracts.Logic\\dnSpy.Contracts.Logic.csproj",
       "dnSpy\\dnSpy.Decompiler\\dnSpy.Decompiler.csproj",
       "dnSpy\\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia\\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia.csproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn.CSharp.EditorFeatures\\dnSpy.Roslyn.CSharp.EditorFeatures.csproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn.CSharp.Internal\\dnSpy.Roslyn.CSharp.Internal.csproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn.EditorFeatures\\dnSpy.Roslyn.EditorFeatures.csproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn.Internal\\dnSpy.Roslyn.Internal.csproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn.VisualBasic.EditorFeatures\\dnSpy.Roslyn.VisualBasic.EditorFeatures.vbproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn.VisualBasic.Internal\\dnSpy.Roslyn.VisualBasic.Internal.vbproj",
+      "dnSpy\\Roslyn\\dnSpy.Roslyn\\dnSpy.Roslyn.csproj",
+      "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\Core\\ExpressionCompiler\\ExpressionCompiler.csproj",
+      "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\CSharp\\CSharpExpressionCompiler\\CSharpExpressionCompiler.csproj",
+      "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\VisualBasic\\BasicExpressionCompiler\\BasicExpressionCompiler.vbproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Metadata\\dnSpy.Debugger.DotNet.Metadata.csproj"
     ]
   }
