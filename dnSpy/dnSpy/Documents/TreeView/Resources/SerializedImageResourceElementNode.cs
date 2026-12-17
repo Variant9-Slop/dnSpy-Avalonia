@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Windows.Media;
+using Avalonia.Media.Imaging;
 using dnlib.DotNet;
 using dnlib.DotNet.Resources;
 using dnSpy.Contracts.Decompiler;
@@ -50,8 +50,8 @@ namespace dnSpy.Documents.TreeView.Resources {
 	}
 
 	sealed class SerializedImageResourceElementNodeImpl : SerializedImageResourceElementNode {
-		public ImageSource ImageSource => imageSource!;
-		ImageSource? imageSource;
+		public Bitmap ImageSource => imageSource!;
+		Bitmap? imageSource;
 		byte[]? imageData;
 
 		public override Guid Guid => new Guid(DocumentTreeViewConstants.SERIALIZED_IMAGE_RESOURCE_ELEMENT_NODE);
@@ -68,7 +68,7 @@ namespace dnSpy.Documents.TreeView.Resources {
 		public override void WriteShort(IDecompilerOutput output, IDecompiler decompiler, bool showOffset) {
 			if (output is IDocumentViewerOutput documentViewerOutput) {
 				documentViewerOutput.AddUIElement(() => {
-					return new System.Windows.Controls.Image {
+					return new Avalonia.Controls.Image {
 						Source = ImageSource,
 					};
 				});

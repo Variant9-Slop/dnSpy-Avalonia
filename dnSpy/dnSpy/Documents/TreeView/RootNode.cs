@@ -19,7 +19,9 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
+using System.Linq;
+using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Images;
@@ -47,16 +49,16 @@ namespace dnSpy.Documents.TreeView {
 
 		public override bool CanDrop(DragEventArgs e, int index) {
 			if (!Context.CanDragAndDrop) {
-				e.Effects = DragDropEffects.None;
+				e.DragEffects = DragDropEffects.None;
 				return false;
 			}
 
-			if (e.Data.GetDataPresent(DocumentTreeViewConstants.DATAFORMAT_COPIED_ROOT_NODES) || e.Data.GetDataPresent(DataFormats.FileDrop)) {
-				e.Effects = DragDropEffects.Move;
+			if (e.DataTransfer.Contains(DocumentTreeViewConstants.DATAFORMAT_COPIED_ROOT_NODES) || e.DataTransfer.Contains(DataFormat.File)) {
+				e.DragEffects = DragDropEffects.Move;
 				return true;
 			}
 
-			e.Effects = DragDropEffects.None;
+			e.DragEffects = DragDropEffects.None;
 			return false;
 		}
 
@@ -65,13 +67,14 @@ namespace dnSpy.Documents.TreeView {
 			if (!Context.CanDragAndDrop)
 				return;
 
-			if (e.Data.GetData(DocumentTreeViewConstants.DATAFORMAT_COPIED_ROOT_NODES) is int[] nodeIndexes) {
+			if (e.DataTransfer.TryGetValue(DocumentTreeViewConstants.DATAFORMAT_COPIED_ROOT_NODES) is int[] nodeIndexes) {
 				Debug2.Assert(DropNodes is not null);
 				DropNodes?.Invoke(index, nodeIndexes);
 				return;
 			}
 
-			if (e.Data.GetData(DataFormats.FileDrop) is string[] filenames) {
+			if (e.DataTransfer.TryGetFiles() is IStorageItem[] items) {
+				var filenames = items.Select(a => a.TryGetLocalPath()).OfType<string>().ToArray();
 				Debug2.Assert(DropFiles is not null);
 				DropFiles?.Invoke(index, filenames);
 				return;

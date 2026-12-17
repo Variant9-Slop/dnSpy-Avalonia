@@ -21,8 +21,10 @@ using System;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Media;
+using System.Threading.Tasks;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 using dnSpy.Contracts.TreeView;
 using ICSharpCode.TreeView;
 
@@ -43,7 +45,7 @@ namespace dnSpy.TreeView {
 		public override object? ToolTip => treeNodeImpl.Data.ToolTip;
 		protected override void LoadChildren() => treeNodeImpl.TreeView.AddChildren(treeNodeImpl);
 		public override bool ShowExpander => treeNodeImpl.Data.ShowExpander(base.ShowExpander);
-		public override Brush Foreground => treeNodeImpl.TreeView.GetNodeForegroundBrush();
+		public override IBrush Foreground => treeNodeImpl.TreeView.GetNodeForegroundBrush();
 
 		public void RefreshUI() {
 			RaisePropertyChanged(nameof(Icon));
@@ -83,9 +85,9 @@ namespace dnSpy.TreeView {
 
 		public override bool CanDrag(SharpTreeNode[] nodes) =>
 			treeNodeImpl.Data.CanDrag(nodes.OfType<DsSharpTreeNode>().Select(a => a.TreeNodeImpl.Data).ToArray());
-		public override void StartDrag(DependencyObject dragSource, SharpTreeNode[] nodes) =>
-			treeNodeImpl.Data.StartDrag(dragSource, nodes.OfType<DsSharpTreeNode>().Select(a => a.TreeNodeImpl.Data).ToArray());
-		public override IDataObject Copy(SharpTreeNode[] nodes) =>
+		public override Task StartDragAsync(PointerPressedEventArgs triggerEvent, SharpTreeNode[] nodes) =>
+			treeNodeImpl.Data.StartDragAsync(triggerEvent, nodes.OfType<DsSharpTreeNode>().Select(a => a.TreeNodeImpl.Data).ToArray());
+		public override IDataTransfer Copy(SharpTreeNode[] nodes) =>
 			treeNodeImpl.Data.Copy(nodes.OfType<DsSharpTreeNode>().Select(a => a.TreeNodeImpl.Data).ToArray());
 		public override bool CanDrop(DragEventArgs e, int index) =>
 			treeNodeImpl.Data.CanDrop(e, index);

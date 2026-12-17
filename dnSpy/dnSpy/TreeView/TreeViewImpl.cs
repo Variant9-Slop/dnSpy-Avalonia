@@ -21,9 +21,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Media;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Settings.AppearanceCategory;
@@ -40,7 +42,7 @@ namespace dnSpy.TreeView {
 
 		public Guid Guid { get; }
 
-		public Control UIObject => sharpTreeView;
+		public TemplatedControl UIObject => sharpTreeView;
 		readonly SharpTreeView sharpTreeView;
 
 		object? IStackedContentChild.UIObject => sharpTreeView;
@@ -52,7 +54,7 @@ namespace dnSpy.TreeView {
 			}
 		}
 
-		public TreeNodeData[] SelectedItems => Convert(sharpTreeView.SelectedItems);
+		public TreeNodeData[] SelectedItems => Convert(sharpTreeView.SelectedItems!);
 		public TreeNodeData[] TopLevelSelection => Convert(sharpTreeView.GetTopLevelSelection());
 
 		readonly ITreeViewServiceImpl treeViewService;
@@ -73,24 +75,17 @@ namespace dnSpy.TreeView {
 			sharpTreeView = new SharpTreeView();
 			sharpTreeView.SelectionChanged += SharpTreeView_SelectionChanged;
 			sharpTreeView.CanDragAndDrop = options.CanDragAndDrop;
-			sharpTreeView.AllowDrop = options.AllowDrop;
+			DragDrop.SetAllowDrop(sharpTreeView, options.AllowDrop);
 			sharpTreeView.AllowDropOrder = options.AllowDrop;
-			VirtualizingPanel.SetIsVirtualizing(sharpTreeView, options.IsVirtualizing);
-			VirtualizingPanel.SetVirtualizationMode(sharpTreeView, options.VirtualizationMode);
-			AutomationPeerMemoryLeakWorkaround.SetInitialize(sharpTreeView, true);
 			sharpTreeView.SelectionMode = options.SelectionMode;
 			sharpTreeView.BorderThickness = new Thickness(0);
 			sharpTreeView.ShowRoot = false;
 			sharpTreeView.ShowLines = false;
 
+			// Otherwise the implicit SharpTreeView and SharpTreeViewItem themes are used
 			if (options.IsGridView) {
-				sharpTreeView.SetResourceReference(ItemsControl.ItemContainerStyleProperty, SharpGridView.ItemContainerStyleKey);
-				sharpTreeView.SetResourceReference(FrameworkElement.StyleProperty, "SharpTreeViewGridViewStyle");
-			}
-			else {
-				// Clear the value set by the constructor. This is required or our style won't be used.
-				sharpTreeView.ClearValue(ItemsControl.ItemContainerStyleProperty);
-				sharpTreeView.SetResourceReference(FrameworkElement.StyleProperty, typeof(SharpTreeView));
+				sharpTreeView.Bind(ItemsControl.ItemContainerThemeProperty, sharpTreeView.GetResourceObservable("GridViewItemContainerStyleKey"));
+				sharpTreeView.Bind(StyledElement.ThemeProperty, sharpTreeView.GetResourceObservable("SharpTreeViewGridViewStyle"));
 			}
 
 			sharpTreeView.GetPreviewInsideTextBackground = () => themeService.Theme.GetColor(ColorType.SystemColorsHighlight).Background;
@@ -216,18 +211,19 @@ namespace dnSpy.TreeView {
 			if (sharpTreeView.SelectionMode == SelectionMode.Single)
 				sharpTreeView.SelectedItem = null;
 			else
-				sharpTreeView.SelectedItems.Clear();
+				sharpTreeView.SelectedItems!.Clear();
 			var nodes = items.Where(a => a is not null).Select(a => (TreeNodeImpl)a.TreeNode).ToArray();
 			if (nodes.Length > 0) {
 				sharpTreeView.FocusNode(nodes[0].Node);
 				sharpTreeView.SelectedItem = nodes[0].Node;
 			}
+			// SelectedItems would list an already selected node twice, so only the others are added
 			foreach (var node in nodes) {
 				if (sharpTreeView.SelectionMode == SelectionMode.Single) {
 					sharpTreeView.SelectedItem = node.Node;
 					break;
 				}
-				else
+				else if (!sharpTreeView.SelectedItems!.Contains(node.Node))
 					sharpTreeView.SelectedItems.Add(node.Node);
 			}
 		}
@@ -298,8 +294,9 @@ namespace dnSpy.TreeView {
 			return isExpanded;
 		}
 
-		internal Brush GetNodeForegroundBrush() {
-			var brush = sharpTreeView.TryFindResource(foregroundBrushResourceKey) as Brush;
+		internal IBrush GetNodeForegroundBrush() {
+			sharpTreeView.TryFindResource(foregroundBrushResourceKey, sharpTreeView.ActualThemeVariant, out var value);
+			var brush = value as IBrush;
 			Debug2.Assert(brush is not null);
 			return brush;
 		}

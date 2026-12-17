@@ -1,0 +1,298 @@
+<!--
+	Copyright (c) AlphaSierraPapa for the SharpDevelop Team (for details please see \doc\copyright.txt)
+	This code is distributed under the GNU LGPL (for details please see \doc\license.txt)
+
+	Default look of the tree view. Include it in the application's resources:
+	<ResourceInclude Source="avares://ICSharpCode.TreeView/Themes/Generic.axaml" />
+	Colours come from the Sharp*Brush keys below; an application can override them.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:tv="using:ICSharpCode.TreeView">
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="SharpTreeViewWindowBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="SharpTreeViewWindowTextBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="SharpTreeViewControlTextBrush" Color="#FF000000" />
+            <SolidColorBrush x:Key="SharpTreeViewGrayTextBrush" Color="#FF6D6D6D" />
+            <SolidColorBrush x:Key="SharpTreeViewHighlightBrush" Color="#FF0078D7" />
+            <SolidColorBrush x:Key="SharpTreeViewHighlightTextBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="SharpTreeViewBorderBrush" Color="#FFABADB3" />
+            <SolidColorBrush x:Key="SharpTreeViewEditBorderBrush" Color="#FF7F9DB9" />
+            <SolidColorBrush x:Key="SharpTreeViewLinesBrush" Color="#FFD3D3D3" />
+            <SolidColorBrush x:Key="SharpTreeViewAlternationBrush" Color="#FFF5F5F5" />
+            <SolidColorBrush x:Key="SharpTreeViewExpanderBorderBrush" Color="#FF7898B5" />
+            <SolidColorBrush x:Key="SharpTreeViewExpanderGlyphBrush" Color="#FF000000" />
+            <LinearGradientBrush x:Key="SharpTreeViewExpanderBackground" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FFFFFFFF" Offset=".2" />
+                <GradientStop Color="#FFC0B7A6" Offset="1" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="SharpTreeViewWindowBrush" Color="#FF1E1E1E" />
+            <SolidColorBrush x:Key="SharpTreeViewWindowTextBrush" Color="#FFF1F1F1" />
+            <SolidColorBrush x:Key="SharpTreeViewControlTextBrush" Color="#FFF1F1F1" />
+            <SolidColorBrush x:Key="SharpTreeViewGrayTextBrush" Color="#FF808080" />
+            <SolidColorBrush x:Key="SharpTreeViewHighlightBrush" Color="#FF0078D7" />
+            <SolidColorBrush x:Key="SharpTreeViewHighlightTextBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="SharpTreeViewBorderBrush" Color="#FF3F3F46" />
+            <SolidColorBrush x:Key="SharpTreeViewEditBorderBrush" Color="#FF3399FF" />
+            <SolidColorBrush x:Key="SharpTreeViewLinesBrush" Color="#FF464646" />
+            <SolidColorBrush x:Key="SharpTreeViewAlternationBrush" Color="#FF252526" />
+            <SolidColorBrush x:Key="SharpTreeViewExpanderBorderBrush" Color="#FF8A8A8A" />
+            <SolidColorBrush x:Key="SharpTreeViewExpanderGlyphBrush" Color="#FFF1F1F1" />
+            <LinearGradientBrush x:Key="SharpTreeViewExpanderBackground" StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FF3C3C3C" Offset=".2" />
+                <GradientStop Color="#FF2A2A2A" Offset="1" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <ControlTheme x:Key="ExpandCollapseToggleStyle"
+                  TargetType="ToggleButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Width="9"
+                        Height="9"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource SharpTreeViewExpanderBorderBrush}"
+                        Background="{DynamicResource SharpTreeViewExpanderBackground}"
+                        CornerRadius="1">
+                    <Path Name="ExpandPath"
+                          Margin="1,1,1,1"
+                          Fill="{DynamicResource SharpTreeViewExpanderGlyphBrush}"
+                          Data="M 0 2 L 0 3 L 2 3 L 2 5 L 3 5 L 3 3 L 5 3 L 5 2 L 3 2 L 3 0 L 2 0 L 2 2 Z" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:checked /template/ Path#ExpandPath">
+            <Setter Property="Data" Value="M 0 2 L 0 3 L 5 3 L 5 2 Z" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type tv:InsertMarker}"
+                  TargetType="tv:InsertMarker">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <Border VerticalAlignment="Center"
+                            Height="2"
+                            Background="{DynamicResource SharpTreeViewHighlightBrush}" />
+                    <Path Data="m 0 0 l 3 3 l -3 3"
+                          Fill="{DynamicResource SharpTreeViewHighlightBrush}"
+                          HorizontalAlignment="Left" />
+                    <Path Data="m 0 0 l -3 3 l 3 3"
+                          Fill="{DynamicResource SharpTreeViewHighlightBrush}"
+                          HorizontalAlignment="Right" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type tv:EditTextBox}"
+                  TargetType="tv:EditTextBox">
+        <Setter Property="Foreground" Value="{DynamicResource SharpTreeViewControlTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SharpTreeViewWindowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SharpTreeViewEditBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="0 1 2 0" />
+        <Setter Property="CaretBrush" Value="{DynamicResource SharpTreeViewControlTextBrush}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource SharpTreeViewHighlightBrush}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource SharpTreeViewHighlightTextBrush}" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="DragDrop.AllowDrop" Value="True" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        Padding="{TemplateBinding Padding}">
+                    <ScrollViewer Name="PART_ScrollViewer"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Hidden">
+                        <TextPresenter Name="PART_TextPresenter"
+                                       CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                       CaretBrush="{TemplateBinding CaretBrush}"
+                                       CaretIndex="{TemplateBinding CaretIndex}"
+                                       LineHeight="{TemplateBinding LineHeight}"
+                                       LetterSpacing="{TemplateBinding LetterSpacing}"
+                                       PasswordChar="{TemplateBinding PasswordChar}"
+                                       RevealPassword="{TemplateBinding RevealPassword}"
+                                       SelectionBrush="{TemplateBinding SelectionBrush}"
+                                       SelectionEnd="{TemplateBinding SelectionEnd}"
+                                       SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                       SelectionStart="{TemplateBinding SelectionStart}"
+                                       Text="{TemplateBinding Text, Mode=TwoWay}"
+                                       TextAlignment="{TemplateBinding TextAlignment}"
+                                       TextWrapping="{TemplateBinding TextWrapping}"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                       Cursor="IBeam" />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type tv:SharpTreeView}"
+                  TargetType="tv:SharpTreeView">
+        <Setter Property="Background" Value="{DynamicResource SharpTreeViewWindowBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SharpTreeViewWindowTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SharpTreeViewBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <!-- Scrolling stops at row boundaries: the rows have one height, and the wheel moves to the next
+             boundary past 50 px (3 rows of 17 px). -->
+        <Setter Property="ScrollViewer.VerticalSnapPointsType" Value="Mandatory" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <VirtualizingStackPanel AreVerticalSnapPointsRegular="True" />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="border"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="1">
+                    <ScrollViewer Name="PART_ScrollViewer"
+                                  AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
+                                  BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}"
+                                  HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                                  VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+                                  IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}"
+                                  VerticalSnapPointsType="{TemplateBinding (ScrollViewer.VerticalSnapPointsType)}">
+                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                        Margin="{TemplateBinding Padding}"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^[ShowRoot=False]">
+            <Setter Property="Padding" Value="5 0 0 0" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type tv:SharpTreeViewItem}"
+                  TargetType="tv:SharpTreeViewItem"
+                  x:DataType="tv:SharpTreeNode">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent">
+                    <Border Background="{TemplateBinding Background}">
+                        <tv:SharpTreeNodeView Name="nodeView"
+                                              HorizontalAlignment="Left">
+                            <!-- A node without its own brush uses the row's (inherited from the tree). Unset doesn't
+                                 inherit, it gives the default. Template priority, so the selected and disabled styles
+                                 override it. -->
+                            <tv:SharpTreeNodeView.Foreground>
+                                <MultiBinding Converter="{x:Static tv:FirstNonNullConverter.Instance}" Priority="Template">
+                                    <Binding Path="Foreground" />
+                                    <Binding Path="$parent[tv:SharpTreeViewItem].Foreground" />
+                                </MultiBinding>
+                            </tv:SharpTreeNodeView.Foreground>
+                        </tv:SharpTreeNodeView>
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^[(tv|SharpTreeView.ShowAlternation)=True]:nth-child(2n)">
+            <Setter Property="Background" Value="{DynamicResource SharpTreeViewAlternationBrush}" />
+        </Style>
+        <Style Selector="^:selected /template/ tv|SharpTreeNodeView#nodeView">
+            <Setter Property="TextBackground" Value="{DynamicResource SharpTreeViewHighlightBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SharpTreeViewHighlightTextBrush}" />
+        </Style>
+        <Style Selector="^:disabled /template/ tv|SharpTreeNodeView#nodeView">
+            <Setter Property="Foreground" Value="{DynamicResource SharpTreeViewGrayTextBrush}" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type tv:SharpTreeNodeView}"
+                  TargetType="tv:SharpTreeNodeView"
+                  x:DataType="tv:SharpTreeNode">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <tv:LinesRenderer Name="linesRenderer"
+                                      ClipToBounds="True"
+                                      Stroke="{DynamicResource SharpTreeViewLinesBrush}"
+                                      IsVisible="{Binding $parent[tv:SharpTreeView].ShowLines}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Panel Name="spacer" />
+                        <ToggleButton Name="expander"
+                                      Theme="{StaticResource ExpandCollapseToggleStyle}"
+                                      IsChecked="{Binding IsExpanded}"
+                                      Classes.shown="{Binding ShowExpander}"
+                                      Margin="0 0 7 0"
+                                      VerticalAlignment="Center" />
+                        <Border Name="checkBoxContainer"
+                                Width="16"
+                                Margin="0 0 3 0"
+                                IsVisible="{Binding IsCheckable}">
+                            <CheckBox IsChecked="{Binding IsChecked}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal"
+                                    Background="Transparent"
+                                    ToolTip.Tip="{Binding ToolTip}">
+                            <ContentControl Name="icon"
+                                            Content="{Binding Icon, Priority=Template}"
+                                            Classes.expanded="{Binding IsExpanded}"
+                                            Classes.cut="{Binding IsCut}"
+                                            IsVisible="{Binding ShowIcon}"
+                                            Width="16"
+                                            Height="16"
+                                            Margin="0 0 5 1"
+                                            VerticalAlignment="Center"
+                                            Focusable="False">
+                                <ContentControl.DataTemplates>
+                                    <DataTemplate DataType="IImage">
+                                        <Image Source="{Binding}" />
+                                    </DataTemplate>
+                                </ContentControl.DataTemplates>
+                            </ContentControl>
+                            <Border Name="textContainer"
+                                    Background="{TemplateBinding TextBackground}"
+                                    IsVisible="{Binding !IsEditing}">
+                                <ContentControl Content="{Binding Text}"
+                                                Margin="2 0 6 0"
+                                                VerticalAlignment="Center"
+                                                Focusable="False" />
+                            </Border>
+                            <Border Name="textEditorContainer" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ ToggleButton#expander">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="^ /template/ ToggleButton#expander.shown">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+        <Style Selector="^ /template/ ContentControl#icon.expanded">
+            <Setter Property="Content" Value="{Binding ExpandedIcon}" />
+        </Style>
+        <Style Selector="^ /template/ ContentControl#icon.cut">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+    </ControlTheme>
+
+</ResourceDictionary>

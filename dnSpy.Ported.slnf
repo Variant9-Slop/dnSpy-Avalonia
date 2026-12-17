@@ -20,7 +20,8 @@
       "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\Core\\ExpressionCompiler\\ExpressionCompiler.csproj",
       "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\CSharp\\CSharpExpressionCompiler\\CSharpExpressionCompiler.csproj",
       "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\VisualBasic\\BasicExpressionCompiler\\BasicExpressionCompiler.vbproj",
-      "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Metadata\\dnSpy.Debugger.DotNet.Metadata.csproj"
+      "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Metadata\\dnSpy.Debugger.DotNet.Metadata.csproj",
+      "Libraries\\ICSharpCode.TreeView.Avalonia\\ICSharpCode.TreeView.Avalonia.csproj"
     ]
   }
 }

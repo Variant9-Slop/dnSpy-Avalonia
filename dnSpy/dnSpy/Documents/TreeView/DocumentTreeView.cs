@@ -25,8 +25,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows.Controls;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
@@ -117,8 +116,6 @@ namespace dnSpy.Documents.TreeView {
 
 			var options = new TreeViewOptions {
 				AllowDrop = true,
-				IsVirtualizing = true,
-				VirtualizationMode = VirtualizationMode.Recycling,
 				TreeViewListener = this,
 				RootNode = new RootNode {
 					DropNodes = OnDropNodes,
@@ -131,7 +128,6 @@ namespace dnSpy.Documents.TreeView {
 			TreeView.SelectionChanged += TreeView_SelectionChanged;
 			DocumentService = documentService;
 			DotNetImageService = dotNetImageService;
-			dispatcher = Dispatcher.CurrentDispatcher;
 			DocumentService.SetDispatcher(AddAction);
 			documentService.CollectionChanged += DocumentService_CollectionChanged;
 			decompilerService.DecompilerChanged += DecompilerService_DecompilerChanged;
@@ -148,19 +144,16 @@ namespace dnSpy.Documents.TreeView {
 			InitializeDocumentTreeNodeGroups();
 		}
 
-		readonly Dispatcher dispatcher;
 		internal void AddAction(Action callback) {
-			if (!dispatcher.HasShutdownFinished && !dispatcher.HasShutdownStarted) {
-				bool callInvoke;
-				lock (actionsToCall) {
-					actionsToCall.Add(callback);
-					callInvoke = actionsToCall.Count == 1;
-				}
-				if (callInvoke) {
-					// Always notify with a delay because adding stuff to the tree view could
-					// cause some problems with the tree view or the list box it derives from.
-					dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(CallActions));
-				}
+			bool callInvoke;
+			lock (actionsToCall) {
+				actionsToCall.Add(callback);
+				callInvoke = actionsToCall.Count == 1;
+			}
+			if (callInvoke) {
+				// Always notify with a delay because adding stuff to the tree view could
+				// cause some problems with the tree view or the list box it derives from.
+				Dispatcher.UIThread.Post(CallActions, DispatcherPriority.Background);
 			}
 		}
 

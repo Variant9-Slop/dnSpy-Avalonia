@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Windows.Media;
+using Avalonia.Media.Imaging;
 using dnlib.DotNet;
 using dnlib.DotNet.Resources;
 using dnlib.IO;
@@ -121,7 +121,7 @@ namespace dnSpy.Documents.TreeView.Resources {
 	}
 
 	sealed class ImageResourceNodeImpl : ImageResourceNode {
-		readonly ImageSource imageSource;
+		readonly Bitmap imageSource;
 		readonly byte[] imageData;
 
 		public override Guid Guid => new Guid(DocumentTreeViewConstants.IMAGE_RESOURCE_NODE_GUID);
@@ -137,7 +137,7 @@ namespace dnSpy.Documents.TreeView.Resources {
 			var documentViewerOutput = output as IDocumentViewerOutput;
 			if (documentViewerOutput is not null) {
 				documentViewerOutput.AddUIElement(() => {
-					return new System.Windows.Controls.Image {
+					return new Avalonia.Controls.Image {
 						Source = imageSource,
 					};
 				});
@@ -158,7 +158,7 @@ namespace dnSpy.Documents.TreeView.Resources {
 	}
 
 	sealed class ImageResourceElementNodeImpl : ImageResourceElementNode {
-		ImageSource? imageSource;
+		Bitmap? imageSource;
 		byte[]? imageData;
 
 		public override Guid Guid => new Guid(DocumentTreeViewConstants.IMAGE_RESOURCE_ELEMENT_NODE_GUID);
@@ -177,7 +177,7 @@ namespace dnSpy.Documents.TreeView.Resources {
 				decompiler.WriteCommentBegin(output, true);
 				output.WriteOffsetComment(this, showOffset);
 				documentViewerOutput.AddUIElement(() => {
-					return new System.Windows.Controls.Image {
+					return new Avalonia.Controls.Image {
 						Source = imageSource,
 					};
 				});

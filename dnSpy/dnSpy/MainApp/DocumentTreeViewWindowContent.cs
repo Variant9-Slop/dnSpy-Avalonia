@@ -20,13 +20,16 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
 using dnSpy.Contracts.TreeView;
@@ -59,7 +62,7 @@ namespace dnSpy.MainApp {
 		public const AppToolWindowLocation DEFAULT_LOCATION = AppToolWindowLocation.DefaultVertical;
 
 		public override IInputElement? FocusedElement => null;
-		public override FrameworkElement? ZoomElement => treeView.UIObject;
+		public override Control? ZoomElement => treeView.UIObject;
 		public override Guid Guid => THE_GUID;
 		public override string Title => dnSpy_Resources.AssemblyExplorerTitle;
 		public override object? UIObject => treeView.UIObject;
@@ -75,23 +78,22 @@ namespace dnSpy.MainApp {
 		public void Focus() => treeView.Focus();
 	}
 
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class ShowDocumentTreeViewCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand ShowDocumentTreeViewRoutedCommand = new RoutedCommand("ShowDocumentTreeViewRoutedCommand", typeof(ShowDocumentTreeViewCommandLoader));
+		public ICommand ShowDocumentTreeViewCommand { get; }
 
 		[ImportingConstructor]
-		ShowDocumentTreeViewCommandLoader(IWpfCommandService wpfCommandService, IDsToolWindowService toolWindowService) =>
-			wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW).Add(
-				ShowDocumentTreeViewRoutedCommand,
-				(s, e) => toolWindowService.Show(DocumentTreeViewWindowContent.THE_GUID),
-				(s, e) => e.CanExecute = true,
-				ModifierKeys.Control | ModifierKeys.Alt, Key.L);
+		ShowDocumentTreeViewCommandLoader(IWpfCommandService wpfCommandService, IDsToolWindowService toolWindowService) {
+			ShowDocumentTreeViewCommand = new RelayCommand(a => toolWindowService.Show(DocumentTreeViewWindowContent.THE_GUID));
+			wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW).Add(ShowDocumentTreeViewCommand, KeyModifiers.Control | KeyModifiers.Alt, Key.L);
+		}
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_VIEW_GUID, Header = "res:AssemblyExplorerCommand", InputGestureText = "res:AssemblyExplorerKey", Icon = DsImagesAttribute.Assembly, Group = MenuConstants.GROUP_APP_MENU_VIEW_WINDOWS, Order = 10)]
 	sealed class ShowDocumentTreeViewCommand : MenuItemCommand {
-		ShowDocumentTreeViewCommand()
-			: base(ShowDocumentTreeViewCommandLoader.ShowDocumentTreeViewRoutedCommand) {
+		[ImportingConstructor]
+		ShowDocumentTreeViewCommand(ShowDocumentTreeViewCommandLoader loader)
+			: base(loader.ShowDocumentTreeViewCommand) {
 		}
 	}
 }

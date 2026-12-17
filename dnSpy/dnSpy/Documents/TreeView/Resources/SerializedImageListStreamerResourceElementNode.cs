@@ -36,16 +36,9 @@ namespace dnSpy.Documents.TreeView.Resources {
 	sealed class SerializedImageListStreamerResourceElementNodeProvider : IResourceNodeProvider {
 		public DocumentTreeNodeData? Create(ModuleDef module, Resource resource, ITreeNodeGroup treeNodeGroup) => null;
 
-		public DocumentTreeNodeData? Create(ModuleDef module, ResourceElement resourceElement, ITreeNodeGroup treeNodeGroup) {
-			var serializedData = resourceElement.ResourceData as BinaryResourceData;
-			if (serializedData is null)
-				return null;
-
-			if (SerializedImageListStreamerUtilities.GetImageData(module, serializedData.TypeName, serializedData.Data, out var imageData))
-				return new SerializedImageListStreamerResourceElementNodeImpl(treeNodeGroup, resourceElement, imageData);
-
-			return null;
-		}
+		// Image list data can't be read (SerializedImageListStreamerUtilities.ReadImageData throws), so image
+		// lists are shown by the generic serialized resource node
+		public DocumentTreeNodeData? Create(ModuleDef module, ResourceElement resourceElement, ITreeNodeGroup treeNodeGroup) => null;
 	}
 
 	sealed class SerializedImageListStreamerResourceElementNodeImpl : SerializedImageListStreamerResourceElementNode {
@@ -72,7 +65,7 @@ namespace dnSpy.Documents.TreeView.Resources {
 						output.Write(" ", BoxedTextColor.Text);
 					var imageSource = imageListOptions.ImageSources[i];
 					documentViewerOutput.AddUIElement(() => {
-						return new System.Windows.Controls.Image {
+						return new Avalonia.Controls.Image {
 							Source = imageSource,
 						};
 					});

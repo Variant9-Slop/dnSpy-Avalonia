@@ -22,17 +22,24 @@
 
 using System;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
 using dnSpy.Contracts.Images;
 using ICSharpCode.TreeView;
 
 namespace dnSpy.Controls {
 	sealed class FastTreeNodeView : SharpTreeNodeView {
-		static FastTreeNodeView() => DefaultStyleKeyProperty.OverrideMetadata(typeof(FastTreeNodeView),
-				new FrameworkPropertyMetadata(typeof(FastTreeNodeView)));
+		static FastTreeNodeView() {
+			AffectsRender<FastTreeNodeView>(TextBackgroundProperty);
+			ToolTip.ToolTipOpeningEvent.AddClassHandler<FastTreeNodeView>((s, e) => s.OnToolTipOpening(e));
+		}
+
+		protected override Type StyleKeyOverride => typeof(FastTreeNodeView);
 
 #pragma warning disable CS8618 // Non-nullable field is uninitialized.
 		ToggleButton expander;
@@ -46,11 +53,10 @@ namespace dnSpy.Controls {
 			if (expander is not null)
 				return;
 
-			ToolTip = toolTipDummy;
+			ToolTip.SetTip(this, toolTipDummy);
 
-			expander = new ToggleButton {
-				Style = (Style)FindResource("ExpandCollapseToggleStyle")
-			};
+			expander = new ToggleButton();
+			expander.Bind(ThemeProperty, this.GetResourceObservable("ExpandCollapseToggleStyle"));
 			icon = new DsImage {
 				Width = 16,
 				Height = 16,
@@ -64,37 +70,24 @@ namespace dnSpy.Controls {
 				Focusable = false
 			};
 
-			expander.Checked += (sender, e) => { if (Node is not null) Node.IsExpanded = true; };
-			expander.Unchecked += (sender, e) => { if (Node is not null) Node.IsExpanded = false; };
+			expander.IsCheckedChanged += (sender, e) => { if (Node is not null && expander.IsChecked is bool isChecked) Node.IsExpanded = isChecked; };
 
-			AddVisualChild(expander);
-			AddVisualChild(icon);
-			AddVisualChild(content);
+			LogicalChildren.Add(expander);
+			LogicalChildren.Add(icon);
+			LogicalChildren.Add(content);
+			VisualChildren.Add(expander);
+			VisualChildren.Add(icon);
+			VisualChildren.Add(content);
 
 			UpdateChildren(Node);
 		}
 
-		protected override void OnToolTipOpening(ToolTipEventArgs e) {
-			if (ToolTip == toolTipDummy) {
-				ToolTip = Node is null ? null : Node.ToolTip;
-				if (ToolTip is null)
-					e.Handled = true;
+		void OnToolTipOpening(CancelRoutedEventArgs e) {
+			if (ToolTip.GetTip(this) == toolTipDummy) {
+				ToolTip.SetTip(this, Node is null ? null : Node.ToolTip);
+				if (ToolTip.GetTip(this) is null)
+					e.Cancel = true;
 			}
-			base.OnToolTipOpening(e);
-		}
-
-		protected override int VisualChildrenCount => 3;
-
-		protected override Visual? GetVisualChild(int index) {
-			switch (index) {
-				case 0:
-					return expander;
-				case 1:
-					return icon;
-				case 2:
-					return content;
-			}
-			return null;
 		}
 
 		double indent = 0;
@@ -145,12 +138,12 @@ namespace dnSpy.Controls {
 			return new Size(indent + expander.DesiredSize.Width + iconWidth + content.DesiredSize.Width, height);
 		}
 
-		protected override void OnRender(DrawingContext drawingContext) {
+		public override void Render(DrawingContext drawingContext) {
 			var x = indent + expander.DesiredSize.Width;
 			var w = content.DesiredSize.Width;
 			if (!icon.ImageReference.IsDefault)
 				w += icon.DesiredSize.Width;
-			var h = RenderSize.Height;
+			var h = Bounds.Height;
 			drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(x, 0, w, h));
 
 			if (!icon.ImageReference.IsDefault) {
@@ -177,8 +170,8 @@ namespace dnSpy.Controls {
 			if (expander.IsChecked != node.IsExpanded)
 				expander.IsChecked = node.IsExpanded;
 
-			if (ToolTip != toolTipDummy)
-				ToolTip = toolTipDummy;
+			if (ToolTip.GetTip(this) != toolTipDummy)
+				ToolTip.SetTip(this, toolTipDummy);
 
 			if (content.Content != node.Text)
 				content.Content = node.Text;
@@ -187,16 +180,16 @@ namespace dnSpy.Controls {
 			if (!ImageReference_Equals(icon.ImageReference, newSrc))
 				icon.ImageReference = newSrc;
 
-			var newVis = !icon.ImageReference.IsDefault && node.ShowIcon ? Visibility.Visible : Visibility.Collapsed;
-			if (icon.Visibility != newVis)
-				icon.Visibility = newVis;
+			var newVis = !icon.ImageReference.IsDefault && node.ShowIcon;
+			if (icon.IsVisible != newVis)
+				icon.IsVisible = newVis;
 
-			if ((ParentTreeView.ShowRootExpander || ParentTreeView.Root != node) && node.ShowExpander)
-				newVis = Visibility.Visible;
-			else
-				newVis = Visibility.Hidden;
-			if (expander.Visibility != newVis)
-				expander.Visibility = newVis;
+			// A hidden expander keeps its space
+			newVis = (ParentTreeView.ShowRootExpander || ParentTreeView.Root != node) && node.ShowExpander;
+			if (expander.IsHitTestVisible != newVis) {
+				expander.IsHitTestVisible = newVis;
+				expander.Opacity = newVis ? 1 : 0;
+			}
 		}
 
 		static bool ImageReference_Equals(ImageReference a, ImageReference b) => a.Assembly == b.Assembly && a.Name == b.Name;

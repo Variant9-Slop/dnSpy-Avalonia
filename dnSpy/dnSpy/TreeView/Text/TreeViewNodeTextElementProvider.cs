@@ -18,7 +18,7 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.TreeView.Text;
@@ -36,7 +36,7 @@ namespace dnSpy.TreeView.Text {
 			classificationFormatMap = classificationFormatMapService.GetClassificationFormatMap(AppearanceCategoryConstants.UIMisc);
 		}
 
-		public FrameworkElement CreateTextElement(TreeViewNodeClassifierContext context, string contentType, TextElementFlags flags) =>
+		public Control CreateTextElement(TreeViewNodeClassifierContext context, string contentType, TextElementFlags flags) =>
 			textElementProvider.CreateTextElement(classificationFormatMap, context, contentType, flags);
 	}
 }
