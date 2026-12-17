@@ -20,15 +20,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Hex.Editor {
-	sealed class TextLayer : UIElement {
+	sealed class TextLayer : Control {
 		readonly List<LineInfo> lines;
 
 		readonly struct LineInfo {
@@ -47,9 +47,6 @@ namespace dnSpy.Hex.Editor {
 			adornmentLayer.AddAdornment(VSTE.AdornmentPositioningBehavior.OwnerControlled, (HexBufferSpan?)null, null, this, null);
 		}
 
-		protected override int VisualChildrenCount => lines.Count;
-		protected override Visual GetVisualChild(int index) => lines[index].Visual;
-
 		public void AddVisibleLines(List<WpfHexViewLine> allVisibleLines) {
 			var currentLinesHash = new HashSet<HexFormattedLine>();
 			foreach (var info in lines)
@@ -57,7 +54,7 @@ namespace dnSpy.Hex.Editor {
 			var newLinesHash = new HashSet<HexFormattedLine>(allVisibleLines.Cast<HexFormattedLine>());
 			foreach (var info in lines) {
 				if (!newLinesHash.Contains(info.Line)) {
-					RemoveVisualChild(info.Visual);
+					VisualChildren.Remove(info.Visual);
 					if (info.Line.IsValid)
 						info.Line.RemoveVisual();
 				}
@@ -66,7 +63,7 @@ namespace dnSpy.Hex.Editor {
 			foreach (HexFormattedLine line in allVisibleLines) {
 				lines.Add(new LineInfo(line));
 				if (!currentLinesHash.Contains(line))
-					AddVisualChild(line.GetOrCreateVisual());
+					VisualChildren.Add(line.GetOrCreateVisual());
 			}
 		}
 

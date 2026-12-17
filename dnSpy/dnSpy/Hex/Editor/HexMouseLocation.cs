@@ -18,8 +18,8 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
 
@@ -35,12 +35,12 @@ namespace dnSpy.Hex.Editor {
 			Point = point;
 		}
 
-		static Point GetTextPoint(WpfHexView wpfHexView, MouseEventArgs e) {
+		static Point GetTextPoint(WpfHexView wpfHexView, PointerEventArgs e) {
 			var pos = e.GetPosition(wpfHexView.VisualElement);
 			return new Point(wpfHexView.ViewportLeft + pos.X, wpfHexView.ViewportTop + pos.Y);
 		}
 
-		public static HexMouseLocation Create(WpfHexView wpfHexView, MouseEventArgs e, bool insertionPosition) {
+		public static HexMouseLocation Create(WpfHexView wpfHexView, PointerEventArgs e, bool insertionPosition) {
 			HexViewLine hexViewLine;
 			int position;
 
@@ -60,7 +60,7 @@ namespace dnSpy.Hex.Editor {
 			return new HexMouseLocation(hexViewLine, position, point);
 		}
 
-		public static HexMouseLocation? TryCreateTextOnly(WpfHexView wpfHexView, MouseEventArgs e, bool fullLineHeight) {
+		public static HexMouseLocation? TryCreateTextOnly(WpfHexView wpfHexView, PointerEventArgs e, bool fullLineHeight) {
 			var point = GetTextPoint(wpfHexView, e);
 			var line = wpfHexView.HexViewLines.GetHexViewLineContainingYCoordinate(point.Y);
 			if (line is null)

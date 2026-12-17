@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls.Primitives;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
 using TE = dnSpy.Text.Editor;
@@ -39,12 +40,17 @@ namespace dnSpy.Hex.Editor {
 
 	sealed class HorizontalScrollBarMargin : WpfHexViewMargin {
 		public override bool Enabled => wpfHexViewHost.HexView.Options.IsHorizontalScrollBarEnabled();
-		public override double MarginSize => theScrollBar.ActualHeight;
-		public override FrameworkElement VisualElement => theScrollBar;
+		public override double MarginSize => theScrollBar.IsVisible ? theScrollBar.Bounds.Height : 0;
+		public override Control VisualElement => theScrollBar;
 
 		sealed class TheScrollBar : TE.DsScrollBar {
 			readonly HorizontalScrollBarMargin owner;
 			public TheScrollBar(HorizontalScrollBarMargin owner) => this.owner = owner;
+			// The margin handles its scroll bar's visibility changes
+			public new event EventHandler? IsVisibleInWindowChanged {
+				add => base.IsVisibleInWindowChanged += value;
+				remove => base.IsVisibleInWindowChanged -= value;
+			}
 			protected override void OnScroll(ScrollEventArgs e) => owner.OnScroll(Value);
 		}
 
@@ -54,17 +60,16 @@ namespace dnSpy.Hex.Editor {
 		public HorizontalScrollBarMargin(WpfHexViewHost wpfHexViewHost) {
 			theScrollBar = new TheScrollBar(this);
 			this.wpfHexViewHost = wpfHexViewHost ?? throw new ArgumentNullException(nameof(wpfHexViewHost));
-			theScrollBar.IsVisibleChanged += HorizontalScrollBarMargin_IsVisibleChanged;
+			theScrollBar.IsVisibleInWindowChanged += HorizontalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfHexViewHost.HexView.Options.OptionChanged += Options_OptionChanged;
-			theScrollBar.SetResourceReference(FrameworkElement.StyleProperty, typeof(ScrollBar));
 			theScrollBar.VerticalAlignment = VerticalAlignment.Top;
-			theScrollBar.Orientation = System.Windows.Controls.Orientation.Horizontal;
+			theScrollBar.Orientation = Orientation.Horizontal;
 			theScrollBar.SmallChange = 12.0;
 			theScrollBar.Minimum = 0;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => theScrollBar.Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => theScrollBar.Visibility = Enabled ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden;
 
 		public override HexViewMargin? GetHexViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedHexMarginNames.HorizontalScrollBar, marginName) ? this : null;
@@ -80,8 +85,8 @@ namespace dnSpy.Hex.Editor {
 				UpdateVisibility();
 		}
 
-		void HorizontalScrollBarMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (theScrollBar.Visibility == Visibility.Visible) {
+		void HorizontalScrollBarMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (theScrollBar.IsVisible) {
 				RegisterEvents();
 				theScrollBar.IsEnabled = true;
 				theScrollBar.LargeChange = wpfHexViewHost.HexView.ViewportWidth;
@@ -118,7 +123,7 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		protected override void DisposeCore() {
-			theScrollBar.IsVisibleChanged -= HorizontalScrollBarMargin_IsVisibleChanged;
+			theScrollBar.IsVisibleInWindowChanged -= HorizontalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfHexViewHost.HexView.Options.OptionChanged -= Options_OptionChanged;
 			UnregisterEvents();
 		}

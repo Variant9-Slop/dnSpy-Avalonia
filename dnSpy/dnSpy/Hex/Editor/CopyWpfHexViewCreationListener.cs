@@ -18,9 +18,10 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows.Input;
 using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Hex.Editor;
+using dnSpy.Contracts.MVVM;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Hex.Editor {
@@ -28,10 +29,10 @@ namespace dnSpy.Hex.Editor {
 	[VSTE.TextViewRole(PredefinedHexViewRoles.Interactive)]
 	sealed class CopyWpfHexViewCreationListener : WpfHexViewCreationListener {
 		public override void HexViewCreated(WpfHexView hexView) {
-			hexView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Cut, (s, e) => hexView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Cut), (s, e) => e.CanExecute = hexView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Cut) == CommandTargetStatus.Handled));
-			hexView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (s, e) => hexView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Copy), (s, e) => e.CanExecute = hexView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Copy) == CommandTargetStatus.Handled));
-			hexView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Paste, (s, e) => hexView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Paste), (s, e) => e.CanExecute = hexView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Paste) == CommandTargetStatus.Handled));
-			hexView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.SelectAll, (s, e) => hexView.CommandTarget.Execute(CommandConstants.HexEditorGroup, (int)HexEditorIds.SELECTALL), (s, e) => e.CanExecute = hexView.CommandTarget.CanExecute(CommandConstants.HexEditorGroup, (int)HexEditorIds.SELECTALL) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(hexView.VisualElement, FocusCommandId.Cut, new RelayCommand(a => hexView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Cut), a => hexView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Cut) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(hexView.VisualElement, FocusCommandId.Copy, new RelayCommand(a => hexView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Copy), a => hexView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Copy) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(hexView.VisualElement, FocusCommandId.Paste, new RelayCommand(a => hexView.CommandTarget.Execute(CommandConstants.StandardGroup, (int)StandardIds.Paste), a => hexView.CommandTarget.CanExecute(CommandConstants.StandardGroup, (int)StandardIds.Paste) == CommandTargetStatus.Handled));
+			ControlCommands.AddFocusHandler(hexView.VisualElement, FocusCommandId.SelectAll, new RelayCommand(a => hexView.CommandTarget.Execute(CommandConstants.HexEditorGroup, (int)HexEditorIds.SELECTALL), a => hexView.CommandTarget.CanExecute(CommandConstants.HexEditorGroup, (int)HexEditorIds.SELECTALL) == CommandTargetStatus.Handled));
 		}
 	}
 }

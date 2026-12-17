@@ -17,9 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Media;
-using dnSpy.Contracts.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Controls;
 
@@ -28,55 +28,54 @@ namespace dnSpy.Hex.Editor {
 		const double maxHeightMultiplier = 0.8;
 		const double maxWidthMultiplier = 0.8;
 
-		public static Size GetMaxSize(WpfHexView wpfHexView) {
+		// Without screen information (no window), popups aren't limited to a screen
+		public static Rect GetScreenRect(WpfHexView wpfHexView) {
 			var screen = new Screen(wpfHexView.VisualElement);
-			var screenRect = screen.IsValid ? screen.DisplayRect : SystemParameters.WorkArea;
+			return screen.IsValid ? screen.DisplayRect : new Rect(0, 0, double.PositiveInfinity, double.PositiveInfinity);
+		}
+
+		public static Size GetMaxSize(WpfHexView wpfHexView) {
+			var screenRect = GetScreenRect(wpfHexView);
 			var size = TransformFromDevice(wpfHexView, screenRect.Size);
 			return new Size(size.Width * maxWidthMultiplier, size.Height * maxHeightMultiplier);
 		}
 
-		public static void SetScaleTransform(WpfHexView wpfHexView, FrameworkElement popupElement) {
+		// The popup's content is the child of popupElement, which scales it like the hex view
+		public static void SetScaleTransform(WpfHexView wpfHexView, LayoutTransformControl popupElement) {
 			if (wpfHexView is null)
 				return;
-			var metroWindow = Window.GetWindow(wpfHexView.VisualElement) as MetroWindow;
-			if (metroWindow is null)
-				return;
-			metroWindow.SetScaleTransform(popupElement, wpfHexView.ZoomLevel / 100);
+			var scale = wpfHexView.ZoomLevel / 100;
+			popupElement.LayoutTransform = new ImmutableTransform(Matrix.CreateScale(scale, scale));
 
 			var maxSize = GetMaxSize(wpfHexView);
-			popupElement.MaxWidth = maxSize.Width;
-			popupElement.MaxHeight = maxSize.Height;
+			popupElement.MaxWidth = maxSize.Width * scale;
+			popupElement.MaxHeight = maxSize.Height * scale;
 		}
+
+		static double GetRenderScaling(WpfHexView wpfHexView) => TopLevel.GetTopLevel(wpfHexView.VisualElement)?.RenderScaling ?? 1;
 
 		public static Size TransformFromDevice(WpfHexView wpfHexView, Size size) {
 			var zoomMultiplier = wpfHexView.ZoomLevel == 0 ? 1 : 100 / wpfHexView.ZoomLevel;
-			var source = PresentationSource.FromVisual(wpfHexView.VisualElement);
-			var transformFromDevice = source?.CompositionTarget.TransformFromDevice ?? Matrix.Identity;
-			var wpfRect = transformFromDevice.Transform(new Point(size.Width, size.Height));
-			var width = wpfRect.X * zoomMultiplier;
-			var height = wpfRect.Y * zoomMultiplier;
+			var scaling = GetRenderScaling(wpfHexView);
+			var width = size.Width / scaling * zoomMultiplier;
+			var height = size.Height / scaling * zoomMultiplier;
 			return new Size(width, height);
 		}
 
 		public static Size TransformToDevice(WpfHexView wpfHexView, Size size) {
 			var zoomMultiplier = wpfHexView.ZoomLevel == 0 ? 1 : wpfHexView.ZoomLevel / 100;
-			var source = PresentationSource.FromVisual(wpfHexView.VisualElement);
-			var transformToDevice = source?.CompositionTarget.TransformToDevice ?? Matrix.Identity;
-			var wpfRect = transformToDevice.Transform(new Point(size.Width, size.Height));
-			var width = wpfRect.X * zoomMultiplier;
-			var height = wpfRect.Y * zoomMultiplier;
+			var scaling = GetRenderScaling(wpfHexView);
+			var width = size.Width * scaling * zoomMultiplier;
+			var height = size.Height * scaling * zoomMultiplier;
 			return new Size(width, height);
 		}
 
+		// Returns the rectangle relative to the hex view's top left corner, in the units of popup offsets (the
+		// window's, so the view's zoom is included)
 		public static Rect TransformFromDevice(WpfHexView wpfHexView, Rect rect) {
-			var zoomMultiplier = wpfHexView.ZoomLevel == 0 ? 1 : 100 / wpfHexView.ZoomLevel;
-			var source = PresentationSource.FromVisual(wpfHexView.VisualElement);
-			var transformFromDevice = source?.CompositionTarget.TransformFromDevice ?? Matrix.Identity;
+			var scaling = GetRenderScaling(wpfHexView);
 			var viewPoint = wpfHexView.VisualElement.PointToScreen(new Point(0, 0));
-			var fixedRect = new Rect((rect.Left - viewPoint.X) * zoomMultiplier, (rect.Top - viewPoint.Y) * zoomMultiplier, rect.Width * zoomMultiplier, rect.Height * zoomMultiplier);
-			var topLeft = transformFromDevice.Transform(fixedRect.TopLeft);
-			var bottomRight = transformFromDevice.Transform(fixedRect.BottomRight);
-			return new Rect(topLeft, bottomRight);
+			return new Rect((rect.Left - viewPoint.X) / scaling, (rect.Top - viewPoint.Y) / scaling, rect.Width / scaling, rect.Height / scaling);
 		}
 	}
 }

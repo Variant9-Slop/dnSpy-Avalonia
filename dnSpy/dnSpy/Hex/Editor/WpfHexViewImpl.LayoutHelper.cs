@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
+using Avalonia;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Formatting;
 using dnSpy.Hex.Formatting;

@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Tagging;
 
@@ -66,7 +66,7 @@ namespace dnSpy.Hex.Tagging {
 		}
 
 		protected TagAggregator(HexBuffer buffer) {
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 			batchedTagsChangedList = new List<HexBufferSpan>();
 			lockObj = new object();
 			Buffer = buffer ?? throw new ArgumentNullException(nameof(buffer));
@@ -176,7 +176,7 @@ namespace dnSpy.Hex.Tagging {
 				lock (lockObj) {
 					batchedTagsChangedList.Add(span);
 					if (batchedTagsChangedList.Count == 1)
-						dispatcher.BeginInvoke(new Action(RaiseOnUIThread), DispatcherPriority.Normal);
+						dispatcher.Post(RaiseOnUIThread, DispatcherPriority.Normal);
 				}
 			}
 		}
@@ -187,7 +187,7 @@ namespace dnSpy.Hex.Tagging {
 			if (IsDisposed)
 				return;
 			if (!CanRaiseBatchedTagsChanged)
-				dispatcher.BeginInvoke(new Action(RaiseOnUIThread), DispatcherPriority.Normal);
+				dispatcher.Post(RaiseOnUIThread, DispatcherPriority.Normal);
 			else {
 				List<HexBufferSpan> list;
 				lock (lockObj) {

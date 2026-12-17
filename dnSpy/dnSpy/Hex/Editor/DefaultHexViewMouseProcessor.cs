@@ -19,9 +19,10 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
@@ -42,7 +43,7 @@ namespace dnSpy.Hex.Editor {
 			editorOperations = editorOperationsFactoryService.GetEditorOperations(wpfHexView);
 		}
 
-		HexMouseLocation GetLocation(MouseEventArgs e) => HexMouseLocation.Create(wpfHexView, e, insertionPosition: insertionPosition);
+		HexMouseLocation GetLocation(PointerEventArgs e) => HexMouseLocation.Create(wpfHexView, e, insertionPosition: insertionPosition);
 
 		bool IsInSelection(HexMouseLocation mouseLoc) {
 			if (wpfHexView.Selection.IsEmpty)
@@ -58,7 +59,7 @@ namespace dnSpy.Hex.Editor {
 			return false;
 		}
 
-		public override void OnMouseRightButtonDown(object? sender, MouseButtonEventArgs e) {
+		public override void OnMouseRightButtonDown(object? sender, PointerPressedEventArgs e) {
 			e.Handled = true;
 			var mouseLoc = GetLocation(e);
 			wpfHexView.Caret.MoveTo(mouseLoc.HexViewLine, mouseLoc.Point.X, HexMoveToFlags.CaptureHorizontalPosition);
@@ -67,24 +68,24 @@ namespace dnSpy.Hex.Editor {
 			wpfHexView.Caret.EnsureVisible();
 		}
 
-		void SelectToMousePosition(MouseEventArgs e, bool extendSelection) =>
+		void SelectToMousePosition(PointerEventArgs e, bool extendSelection) =>
 			SelectToMousePosition(GetLocation(e), extendSelection);
 		void SelectToMousePosition(HexMouseLocation mouseLoc, bool extendSelection) =>
 			editorOperations.MoveCaret(mouseLoc.HexViewLine, mouseLoc.Point.X, extendSelection, hexMoveToFlags);
 
-		public override void OnMouseLeftButtonDown(object? sender, MouseButtonEventArgs e) {
+		public override void OnMouseLeftButtonDown(object? sender, PointerPressedEventArgs e) {
 			e.Handled = true;
 			var mouseLoc = GetLocation(e);
 			bool isOffsetColumn = mouseLoc.HexViewLine.BufferLine.GetLinePositionInfo(mouseLoc.Position).IsOffset;
 			int clickCount = e.ClickCount;
 			if (isOffsetColumn)
 				clickCount = 3;
-			else if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == ModifierKeys.Control)
+			else if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) == KeyModifiers.Control)
 				clickCount = 2;
 			switch (clickCount) {
 			default:
 			case 1:
-				bool isShift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+				bool isShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
 				SelectToMousePosition(mouseLoc, isShift);
 				break;
 
@@ -122,9 +123,9 @@ namespace dnSpy.Hex.Editor {
 			public bool TryUpdateBufferLines(HexBufferLineFormatter bufferLines) => BufferLines == bufferLines;
 		}
 
-		public override void OnMouseLeftButtonUp(object? sender, MouseButtonEventArgs e) {
+		public override void OnMouseLeftButtonUp(object? sender, PointerEventArgs e) {
 			bool oldMouseCaptured = mouseCaptured;
-			CancelMouseLeftButtonSelection();
+			CancelMouseLeftButtonSelection(e.Pointer);
 			if (oldMouseCaptured) {
 				// We're always called, so don't mark it as handled
 				// e.Handled = true;
@@ -132,11 +133,12 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		void CancelMouseLeftButtonSelection() {
+		void CancelMouseLeftButtonSelection(IPointer pointer) {
 			mouseLeftDownInfo = null;
 			if (mouseCaptured) {
 				StopScrolling();
-				wpfHexView.VisualElement.ReleaseMouseCapture();
+				if (pointer.Captured == wpfHexView.VisualElement)
+					pointer.Capture(null);
 				mouseCaptured = false;
 				return;
 			}
@@ -158,18 +160,19 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		public override void OnMouseMove(object? sender, MouseEventArgs e) {
-			if (e.LeftButton == MouseButtonState.Pressed) {
+		public override void OnMouseMove(object? sender, PointerEventArgs e) {
+			if (e.GetCurrentPoint(wpfHexView.VisualElement).Properties.IsLeftButtonPressed) {
 				if (mouseLeftDownInfo is not null && !mouseLeftDownInfo.Value.TryUpdateBufferLines(wpfHexView.BufferLines)) {
-					CancelMouseLeftButtonSelection();
+					CancelMouseLeftButtonSelection(e.Pointer);
 					return;
 				}
 				if (!mouseCaptured && mouseLeftDownInfo is not null) {
 					var mouseLoc = GetLocation(e);
 					var dist = mouseLeftDownInfo.Value.Point - mouseLoc.Point;
-					bool movedEnough = Math.Abs(dist.X) >= SystemParameters.MinimumHorizontalDragDistance ||
-									   Math.Abs(dist.Y) >= SystemParameters.MinimumVerticalDragDistance;
-					if (movedEnough && wpfHexView.VisualElement.CaptureMouse()) {
+					var minimumDragDistance = GetMinimumDragDistance(e.Pointer.Type);
+					bool movedEnough = Math.Abs(dist.X) >= minimumDragDistance.Width ||
+									   Math.Abs(dist.Y) >= minimumDragDistance.Height;
+					if (movedEnough && CaptureMouse(e.Pointer)) {
 						mouseCaptured = true;
 						e.Handled = true;
 						return;
@@ -224,6 +227,15 @@ namespace dnSpy.Hex.Editor {
 		}
 		bool mouseCaptured;
 		DispatcherTimer? dispatcherTimer;
+
+		// The system's drag distance (Windows: SM_CXDRAG/SM_CYDRAG)
+		static Size GetMinimumDragDistance(PointerType pointerType) =>
+			Application.Current?.PlatformSettings?.GetTapSize(pointerType) ?? new Size(4, 4);
+
+		bool CaptureMouse(IPointer pointer) {
+			pointer.Capture(wpfHexView.VisualElement);
+			return pointer.Captured == wpfHexView.VisualElement;
+		}
 		double dispatcherTimerXCoord;
 
 		void StopScrolling() {
@@ -231,7 +243,7 @@ namespace dnSpy.Hex.Editor {
 			dispatcherTimer = null;
 		}
 
-		void UpdateScrolling(MouseEventArgs e) {
+		void UpdateScrolling(PointerEventArgs e) {
 			var mouseLoc = GetLocation(e);
 			dispatcherTimerXCoord = mouseLoc.Point.X;
 			var scrollDir = GetScrollDirection(mouseLoc, out var interval);
@@ -247,7 +259,7 @@ namespace dnSpy.Hex.Editor {
 					dispatcherTimer.Interval = interval;
 			}
 			else {
-				dispatcherTimer = new DispatcherTimer(interval, DispatcherPriority.Normal, (s, e2) => OnScroll(scrollDir.Value, dispatcherTimerXCoord), wpfHexView.VisualElement.Dispatcher);
+				dispatcherTimer = new DispatcherTimer(interval, DispatcherPriority.Normal, (s, e2) => OnScroll(scrollDir.Value, dispatcherTimerXCoord));
 				OnScroll(scrollDir.Value, dispatcherTimerXCoord);
 			}
 		}

@@ -21,9 +21,10 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Formatting;
 using VST = Microsoft.VisualStudio.Text;
@@ -288,7 +289,7 @@ namespace dnSpy.Hex.Formatting {
 			realTopSpace = 0;
 			realBottomSpace = 0;
 			realBaseline = TextLine.Baseline;
-			double baseLineHeight = TextLine.TextHeight - TextLine.Baseline;
+			double baseLineHeight = TextLine.Height - TextLine.Baseline;
 			var lineParts = linePartsCollection.LineParts;
 			for (int i = 0; i < linePartsLength; i++) {
 				var adornmentElement = lineParts[linePartsIndex + i].AdornmentElement;
@@ -522,7 +523,9 @@ namespace dnSpy.Hex.Formatting {
 		VSTF.TextBounds GetTextBounds(int column) {
 			column = FilterColumn(column);
 			double start = TextLine.GetDistanceFromCharacterHit(new CharacterHit(column, 0));
-			double end = TextLine.GetDistanceFromCharacterHit(new CharacterHit(column, 1));
+			// The next caret position rather than the trailing edge (column, 1): Avalonia returns the leading edge of an
+			// inline object (intra-text adornment) for its trailing edge
+			double end = TextLine.GetDistanceFromCharacterHit(TextLine.GetNextCaretCharacterHit(new CharacterHit(column, 0)));
 			double extra = TextLeft;
 			Debug.Assert(textLines.Count == 1);
 			return new VSTF.TextBounds(extra + start, Top, end - start, Height, TextTop, TextHeight);
@@ -535,15 +538,15 @@ namespace dnSpy.Hex.Formatting {
 				throw new ArgumentOutOfRangeException(nameof(linePosition));
 
 			int column = GetFirstColumn(linePosition);
-			TextSpan<TextRun>? lastTextSpan = null;
-			foreach (var textSpan in TextLine.GetTextRunSpans()) {
-				lastTextSpan = textSpan;
-				if (column < textSpan.Length)
-					return textSpan.Value.Properties;
-				column -= textSpan.Length;
+			TextRun? lastTextRun = null;
+			foreach (var textRun in TextLine.TextRuns) {
+				lastTextRun = textRun;
+				if (column < textRun.Length)
+					return textRun.Properties;
+				column -= textRun.Length;
 			}
 
-			return (column == 0 || IsLastVisualLine) && lastTextSpan is not null ? lastTextSpan.Value.Properties : null;
+			return (column == 0 || IsLastVisualLine) && lastTextRun is not null ? lastTextRun.Properties : null;
 		}
 
 		public override Collection<VSTF.TextBounds> GetNormalizedTextBounds(VST.Span lineSpan) {
@@ -603,7 +606,8 @@ namespace dnSpy.Hex.Formatting {
 			int lastColumn = GetLastColumn(linePosition);
 			var charHit = TextLine.GetNextCaretCharacterHit(new CharacterHit(column, 0));
 			var lastCharHit = TextLine.GetNextCaretCharacterHit(new CharacterHit(lastColumn, 0));
-			var start = linePartsCollection.ConvertColumnToLinePosition(charHit.FirstCharacterIndex);
+			// The next caret position is either (start of the text element, its length) or (next text element, 0)
+			var start = linePartsCollection.ConvertColumnToLinePosition(charHit.TrailingLength == 0 ? TextLine.GetPreviousCaretCharacterHit(charHit).FirstCharacterIndex : charHit.FirstCharacterIndex);
 			var end = linePartsCollection.ConvertColumnToLinePosition(lastCharHit.FirstCharacterIndex + lastCharHit.TrailingLength);
 			Debug.Assert(start <= end);
 			if (start <= end)
@@ -615,19 +619,34 @@ namespace dnSpy.Hex.Formatting {
 			if (!IsValid)
 				throw new ObjectDisposedException(nameof(HexFormattedLineImpl));
 			if (drawingVisual is null) {
-				drawingVisual = new DrawingVisual();
-				double x = Left;
-				var dc = drawingVisual.RenderOpen();
-				foreach (var line in textLines) {
-					line.Draw(dc, new Point(x, realBaseline - line.Baseline), InvertAxes.None);
-					x += line.WidthIncludingTrailingWhitespace;
-				}
-				dc.Close();
+				drawingVisual = new LineVisual(this);
 				UpdateVisualTransform();
 			}
 			return drawingVisual;
 		}
-		DrawingVisual? drawingVisual;
+		LineVisual? drawingVisual;
+
+		// Avalonia calls Render when the visual is first shown and each time it's invalidated (a new transform
+		// invalidates it), and keeps what was drawn until then
+		sealed class LineVisual : Visual {
+			readonly HexFormattedLineImpl owner;
+
+			public LineVisual(HexFormattedLineImpl owner) {
+				this.owner = owner;
+				RenderTransformOrigin = RelativePoint.TopLeft;
+			}
+
+			public override void Render(DrawingContext context) {
+				// The text lines are disposed with the line
+				if (!owner.IsValid)
+					return;
+				double x = owner.Left;
+				foreach (var line in owner.textLines) {
+					line.Draw(context, new Point(x, owner.realBaseline - line.Baseline));
+					x += line.WidthIncludingTrailingWhitespace;
+				}
+			}
+		}
 
 		public override void RemoveVisual() {
 			if (!IsValid)
@@ -644,9 +663,7 @@ namespace dnSpy.Hex.Formatting {
 		void UpdateVisualTransform() {
 			if (drawingVisual is null)
 				return;
-			var t = new MatrixTransform(1, 0, 0, lineTransform.VerticalScale, 0, TextTop);
-			t.Freeze();
-			drawingVisual.Transform = t;
+			drawingVisual.RenderTransform = new ImmutableTransform(new Matrix(1, 0, 0, lineTransform.VerticalScale, 0, TextTop));
 		}
 
 		public override void SetDeltaY(double deltaY) {

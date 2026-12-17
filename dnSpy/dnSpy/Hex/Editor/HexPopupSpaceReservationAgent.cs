@@ -20,34 +20,37 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
-using dnSpy.Controls;
 using VSTA = Microsoft.VisualStudio.Text.Adornments;
 using VSTF = Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Hex.Editor {
 	sealed class HexPopupSpaceReservationAgent : HexSpaceReservationAgent {
 		bool IsVisible => popup.Child is not null;
-		public override bool HasFocus => IsVisible && popup.IsKeyboardFocusWithin;
-		public override bool IsMouseOver => IsVisible && popup.IsMouseOver;
+		public override bool HasFocus => IsVisible && content.IsKeyboardFocusWithin;
+		public override bool IsMouseOver => IsVisible && content.IsPointerOver;
 		public override event EventHandler? GotFocus;
 		public override event EventHandler? LostFocus;
 
 		readonly HexSpaceReservationManager spaceReservationManager;
 		readonly WpfHexView wpfHexView;
-		readonly UIElement content;
+		readonly Control content;
 		readonly Popup popup;
+		readonly LayoutTransformControl popupChild;
 		VSTA.PopupStyles style;
 		HexLineSpan lineSpan;
 		double popupZoomLevel = double.NaN;
 
-		public HexPopupSpaceReservationAgent(HexSpaceReservationManager spaceReservationManager, WpfHexView wpfHexView, HexLineSpan lineSpan, VSTA.PopupStyles style, UIElement content) {
+		public HexPopupSpaceReservationAgent(HexSpaceReservationManager spaceReservationManager, WpfHexView wpfHexView, HexLineSpan lineSpan, VSTA.PopupStyles style, Control content) {
 			if (lineSpan.IsDefault)
 				throw new ArgumentException();
 			if ((style & (VSTA.PopupStyles.DismissOnMouseLeaveText | VSTA.PopupStyles.DismissOnMouseLeaveTextOrContent)) == (VSTA.PopupStyles.DismissOnMouseLeaveText | VSTA.PopupStyles.DismissOnMouseLeaveTextOrContent))
@@ -57,19 +60,30 @@ namespace dnSpy.Hex.Editor {
 			this.lineSpan = lineSpan;
 			this.style = style;
 			this.content = content ?? throw new ArgumentNullException(nameof(content));
+			popupChild = new LayoutTransformControl();
 			popup = new Popup {
 				PlacementTarget = wpfHexView.VisualElement,
-				Placement = PlacementMode.Relative,
-				Visibility = Visibility.Collapsed,
+				// Offsets are relative to the top left corner of the hex view
+				Placement = PlacementMode.AnchorAndGravity,
+				PlacementAnchor = PopupAnchor.TopLeft,
+				PlacementGravity = PopupGravity.BottomRight,
+				IsVisible = false,
 				IsOpen = false,
-				AllowsTransparency = true,
 				UseLayoutRounding = true,
-				SnapsToDevicePixels = true,
 			};
 		}
 
-		void Content_GotFocus(object? sender, RoutedEventArgs e) => GotFocus?.Invoke(this, EventArgs.Empty);
-		void Content_LostFocus(object? sender, RoutedEventArgs e) => LostFocus?.Invoke(this, EventArgs.Empty);
+		// Avalonia styles the popup's content only when the popup is in the logical tree (as its ContextMenu does,
+		// the parent is set each time it opens). Done before the content is measured.
+		void AttachContent() {
+			((ISetLogicalParent)popup).SetParent(null);
+			((ISetLogicalParent)popup).SetParent(wpfHexView.VisualElement);
+			popupChild.Child = content;
+			popup.Child = popupChild;
+		}
+
+		void Content_GotFocus(object? sender, FocusChangedEventArgs e) => GotFocus?.Invoke(this, EventArgs.Empty);
+		void Content_LostFocus(object? sender, FocusChangedEventArgs e) => LostFocus?.Invoke(this, EventArgs.Empty);
 
 		internal void Update(HexLineSpan lineSpan, VSTA.PopupStyles style) {
 			if (lineSpan.IsDefault)
@@ -144,24 +158,25 @@ namespace dnSpy.Hex.Editor {
 
 		Size ToScreenSize(Size size) => HexPopupHelper.TransformToDevice(wpfHexView, size);
 
-		Rect WpfHexViewRectToScreenRect(Rect wpfHexViewRect) {
-			wpfHexViewRect.X -= wpfHexView.ViewportLeft;
-			wpfHexViewRect.Y -= wpfHexView.ViewportTop;
-			return ToScreenRect(wpfHexViewRect);
-		}
+		Rect WpfHexViewRectToScreenRect(Rect wpfHexViewRect) =>
+			ToScreenRect(wpfHexViewRect.Translate(new Vector(-wpfHexView.ViewportLeft, -wpfHexView.ViewportTop)));
 
 		Rect ToScreenRect(Rect wpfRect) => new Rect(ToScreenPoint(wpfRect.TopLeft), ToScreenPoint(wpfRect.BottomRight));
-		Point ToScreenPoint(Point point) => wpfHexView.VisualElement.PointToScreen(point);
+		Point ToScreenPoint(Point point) {
+			var screenPoint = wpfHexView.VisualElement.PointToScreen(point);
+			return new Point(screenPoint.X, screenPoint.Y);
+		}
 
 		public override Geometry? PositionAndDisplay(Geometry reservedSpace) {
 			var spanBoundsTmp = GetVisualSpanBounds();
-			if (spanBoundsTmp is null || spanBoundsTmp.Value.IsEmpty)
+			if (spanBoundsTmp is null)
 				return null;
 			var spanBounds = WpfHexViewRectToScreenRect(spanBoundsTmp.Value);
+			if (!popup.IsOpen)
+				AttachContent();
 			var desiredSize = ToScreenSize(PopupSize);
 
-			var screen = new Screen(wpfHexView.VisualElement);
-			var screenRect = screen.IsValid ? screen.DisplayRect : SystemParameters.WorkArea;
+			var screenRect = HexPopupHelper.GetScreenRect(wpfHexView);
 
 			Rect? popupRect = null;
 			if ((style & VSTA.PopupStyles.PositionClosest) != 0) {
@@ -184,15 +199,11 @@ namespace dnSpy.Hex.Editor {
 				AddEvents();
 
 			if (popupZoomLevel != wpfHexView.ZoomLevel) {
-				// Must set IsOpen to false when setting a new scale transform
-				popup.IsOpen = false;
-				HexPopupHelper.SetScaleTransform(wpfHexView, popup);
+				HexPopupHelper.SetScaleTransform(wpfHexView, popupChild);
 				popupZoomLevel = wpfHexView.ZoomLevel;
 			}
-			if (!isOpen) {
-				popup.Child = content;
-				popup.Visibility = Visibility.Visible;
-			}
+			if (!isOpen)
+				popup.IsVisible = true;
 			popup.VerticalOffset = viewRelativeRect.Top;
 			popup.HorizontalOffset = viewRelativeRect.Left;
 			popup.IsOpen = true;
@@ -254,7 +265,7 @@ namespace dnSpy.Hex.Editor {
 			if (!OverlapsReservedSpace(reservedSpace, rect1))
 				yield return rect1;
 
-			var unionBounds = Rect.Union(reservedSpace.Bounds, spanBounds);
+			var unionBounds = reservedSpace.Bounds.Union(spanBounds);
 			if ((style & VSTA.PopupStyles.PositionLeftOrRight) != 0) {
 				bool preferLeft = (style & VSTA.PopupStyles.PreferLeftOrTopPosition) != 0;
 				var rect2 = preferLeft ?
@@ -278,7 +289,7 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		Rect GetPosition(Rect screenRect, Size desiredSize, Rect spanBounds, Rect reservedBounds, VSTA.PopupStyles style) {
-			Debug.Assert(Rect.Union(reservedBounds, spanBounds) == reservedBounds);
+			Debug.Assert(reservedBounds.Union(spanBounds) == reservedBounds);
 			double left, top;
 			if ((style & VSTA.PopupStyles.PositionLeftOrRight) != 0) {
 				bool preferLeft = (style & VSTA.PopupStyles.PreferLeftOrTopPosition) != 0;
@@ -303,32 +314,30 @@ namespace dnSpy.Hex.Editor {
 			return new Rect(left, top, desiredSize.Width, desiredSize.Height);
 		}
 
-		bool IsMouseOverSpan(MouseEventArgs e) {
+		bool IsMouseOverSpan(PointerEventArgs e) {
 			var rect = GetVisualSpanBounds();
 			if (rect is null)
 				return false;
-			var point = e.MouseDevice.GetPosition(wpfHexView.VisualElement);
-			point.X += wpfHexView.ViewportLeft;
-			point.Y += wpfHexView.ViewportTop;
+			var point = e.GetPosition(wpfHexView.VisualElement) + new Point(wpfHexView.ViewportLeft, wpfHexView.ViewportTop);
 			return rect.Value.Contains(point);
 		}
 
-		bool IsMouseOverValidLocation(MouseEventArgs e) {
+		bool IsMouseOverValidLocation(PointerEventArgs e) {
 			if (IsMouseOverSpan(e))
 				return true;
 			if ((style & VSTA.PopupStyles.DismissOnMouseLeaveTextOrContent) != 0)
-				return content.IsMouseOver;
+				return content.IsPointerOver;
 			return false;
 		}
 
-		void Content_MouseLeave(object? sender, MouseEventArgs e) {
+		void Content_PointerExited(object? sender, PointerEventArgs e) {
 			if (!popup.IsOpen)
 				return;
 			if (!IsMouseOverValidLocation(e))
 				spaceReservationManager.RemoveAgent(this);
 		}
 
-		void VisualElement_PreviewMouseMove(object? sender, MouseEventArgs e) {
+		void VisualElement_PreviewPointerMoved(object? sender, PointerEventArgs e) {
 			if (!popup.IsOpen)
 				return;
 			if (!IsMouseOverValidLocation(e))
@@ -336,42 +345,40 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void WpfHexView_LostAggregateFocus(object? sender, EventArgs e) => spaceReservationManager.RemoveAgent(this);
-		void Window_LocationChanged(object? sender, EventArgs e) => spaceReservationManager.RemoveAgent(this);
+		void Window_PositionChanged(object? sender, PixelPointEventArgs e) => spaceReservationManager.RemoveAgent(this);
 		void Content_SizeChanged(object? sender, SizeChangedEventArgs e) => wpfHexView.QueueSpaceReservationStackRefresh();
 
 		void AddEvents() {
 			wpfHexView.LostAggregateFocus += WpfHexView_LostAggregateFocus;
-			if (content is FrameworkElement fwElem)
-				fwElem.SizeChanged += Content_SizeChanged;
-			var window = Window.GetWindow(wpfHexView.VisualElement);
-			if (window is not null)
-				window.LocationChanged += Window_LocationChanged;
+			content.SizeChanged += Content_SizeChanged;
+			if (TopLevel.GetTopLevel(wpfHexView.VisualElement) is Window window)
+				window.PositionChanged += Window_PositionChanged;
 			content.GotFocus += Content_GotFocus;
 			content.LostFocus += Content_LostFocus;
 			if ((style & (VSTA.PopupStyles.DismissOnMouseLeaveText | VSTA.PopupStyles.DismissOnMouseLeaveTextOrContent)) != 0) {
-				wpfHexView.VisualElement.AddHandler(UIElement.PreviewMouseMoveEvent, new MouseEventHandler(VisualElement_PreviewMouseMove), true);
+				wpfHexView.VisualElement.AddHandler(InputElement.PointerMovedEvent, VisualElement_PreviewPointerMoved, RoutingStrategies.Tunnel, true);
 				if ((style & VSTA.PopupStyles.DismissOnMouseLeaveTextOrContent) != 0)
-					content.AddHandler(UIElement.MouseLeaveEvent, new MouseEventHandler(Content_MouseLeave), true);
+					content.AddHandler(InputElement.PointerExitedEvent, Content_PointerExited, RoutingStrategies.Direct, true);
 			}
 		}
 
 		void RemoveEvents() {
 			wpfHexView.LostAggregateFocus -= WpfHexView_LostAggregateFocus;
-			if (content is FrameworkElement fwElem)
-				fwElem.SizeChanged -= Content_SizeChanged;
-			var window = Window.GetWindow(wpfHexView.VisualElement);
-			if (window is not null)
-				window.LocationChanged -= Window_LocationChanged;
+			content.SizeChanged -= Content_SizeChanged;
+			if (TopLevel.GetTopLevel(wpfHexView.VisualElement) is Window window)
+				window.PositionChanged -= Window_PositionChanged;
 			content.GotFocus -= Content_GotFocus;
 			content.LostFocus -= Content_LostFocus;
-			wpfHexView.VisualElement.PreviewMouseMove -= VisualElement_PreviewMouseMove;
-			content.MouseLeave -= Content_MouseLeave;
+			wpfHexView.VisualElement.RemoveHandler(InputElement.PointerMovedEvent, VisualElement_PreviewPointerMoved);
+			content.RemoveHandler(InputElement.PointerExitedEvent, Content_PointerExited);
 		}
 
 		public override void Hide() {
 			popup.Child = null;
-			popup.Visibility = Visibility.Collapsed;
+			popupChild.Child = null;
+			popup.IsVisible = false;
 			popup.IsOpen = false;
+			((ISetLogicalParent)popup).SetParent(null);
 			RemoveEvents();
 		}
 	}

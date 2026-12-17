@@ -19,8 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Operations;
 using dnSpy.Hex.MEF;
@@ -31,7 +30,7 @@ namespace dnSpy.Hex.Editor {
 		readonly WpfHexViewImpl? wpfHexViewImpl;
 		readonly HexEditorOperationsFactoryService editorOperationsFactoryService;
 		readonly Lazy<HexMouseProcessorProvider, IOrderableTextViewRoleMetadata>[] mouseProcessorProviders;
-		readonly Func<MouseEventArgs, bool> allowEventDelegate;
+		readonly Func<PointerEventArgs, bool> allowEventDelegate;
 		HexMouseProcessorCollection? mouseProcessorCollection;
 
 		public HexViewMouseProcessorCollection(WpfHexView wpfHexView, HexEditorOperationsFactoryService editorOperationsFactoryService, Lazy<HexMouseProcessorProvider, IOrderableTextViewRoleMetadata>[] mouseProcessorProviders) {
@@ -44,7 +43,7 @@ namespace dnSpy.Hex.Editor {
 			Reinitialize();
 		}
 
-		bool AllowMouseEvent(MouseEventArgs e) {
+		bool AllowMouseEvent(PointerEventArgs e) {
 			if (wpfHexViewImpl is not null && wpfHexViewImpl.IsMouseOverOverlayLayerElement(e)) {
 				e.Handled = true;
 				return false;
@@ -62,8 +61,7 @@ namespace dnSpy.Hex.Editor {
 				if (mouseProcessor is not null)
 					list.Add(mouseProcessor);
 			}
-			UIElement? manipulationElem = null;//TODO:
-			mouseProcessorCollection = new HexMouseProcessorCollection(wpfHexView.VisualElement, manipulationElem, new DefaultHexViewMouseProcessor(wpfHexView, editorOperationsFactoryService), list.ToArray(), allowEventDelegate);
+			mouseProcessorCollection = new HexMouseProcessorCollection(wpfHexView.VisualElement, new DefaultHexViewMouseProcessor(wpfHexView, editorOperationsFactoryService), list.ToArray(), allowEventDelegate);
 		}
 
 		void WpfHexView_Closed(object? sender, EventArgs e) {

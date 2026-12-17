@@ -19,8 +19,8 @@
 
 using System;
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using VSTF = Microsoft.VisualStudio.Text.Formatting;
@@ -36,7 +36,7 @@ namespace dnSpy.Hex.Editor {
 			return lineNum1 != lineNum2;
 		}
 
-		public static void AddGeometries(WpfHexView hexView, Collection<VSTF.TextBounds> textBounds, bool isLineGeometry, bool clipToViewport, Thickness padding, double minWidth, ref PathGeometry? geo, ref bool createOutlinedPath) {
+		public static void AddGeometries(WpfHexView hexView, Collection<VSTF.TextBounds> textBounds, bool isLineGeometry, bool clipToViewport, Thickness padding, double minWidth, ref GeometryGroup? geo, ref bool createOutlinedPath) {
 			foreach (var bounds in textBounds) {
 				double left = bounds.Left - padding.Left;
 				double right = bounds.Right + padding.Right;
@@ -63,10 +63,10 @@ namespace dnSpy.Hex.Editor {
 				double height = Math.Min(bottom - top, MAX_HEIGHT);
 
 				if (geo is null)
-					geo = new PathGeometry { FillRule = FillRule.Nonzero };
+					geo = new GeometryGroup { FillRule = FillRule.NonZero };
 				else
 					createOutlinedPath = true;
-				geo.AddGeometry(new RectangleGeometry(new Rect(left, top, width, height)));
+				geo.Children.Add(new RectangleGeometry(new Rect(left, top, width, height)));
 			}
 		}
 	}

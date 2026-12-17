@@ -21,9 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 
@@ -60,22 +59,21 @@ namespace dnSpy.Hex.Editor {
 			public MouseHoverHelper(WpfHexViewImpl owner) {
 				this.owner = owner;
 				handlers = new List<MouseHoverHandler>();
-				timer = new DispatcherTimer(DispatcherPriority.Normal, owner.VisualElement.Dispatcher);
+				timer = new DispatcherTimer(DispatcherPriority.Normal);
 				timer.Tick += Timer_Tick;
-				owner.VisualElement.MouseDown += WpfHexView_MouseDown;
-				owner.VisualElement.MouseLeftButtonDown += WpfHexView_MouseLeftButtonDown;
-				owner.VisualElement.MouseRightButtonDown += WpfHexView_MouseRightButtonDown;
-				owner.VisualElement.MouseLeave += WpfHexView_MouseLeave;
-				owner.VisualElement.MouseMove += WpfHexView_MouseMove;
-				owner.VisualElement.IsVisibleChanged += WpfHexView_IsVisibleChanged;
+				owner.VisualElement.PointerPressed += WpfHexView_PointerPressed;
+				owner.VisualElement.PointerExited += WpfHexView_PointerExited;
+				owner.VisualElement.PointerMoved += WpfHexView_PointerMoved;
+				owner.IsVisibleInWindowChanged += WpfHexView_IsVisibleInWindowChanged;
 			}
 
-			void WpfHexView_MouseMove(object? sender, MouseEventArgs e) {
+			void WpfHexView_PointerMoved(object? sender, PointerEventArgs e) {
 				if (owner.IsClosed || owner.IsMouseOverOverlayLayerElement(e)) {
 					ClearMouseHoverPositionAndStopTimer();
 					return;
 				}
-				if (e.LeftButton != MouseButtonState.Released || e.RightButton != MouseButtonState.Released || e.MiddleButton != MouseButtonState.Released)
+				var props = e.GetCurrentPoint(owner.VisualElement).Properties;
+				if (props.IsLeftButtonPressed || props.IsRightButtonPressed || props.IsMiddleButtonPressed)
 					return;
 
 				var loc = HexMouseLocation.TryCreateTextOnly(owner, e, fullLineHeight: false);
@@ -101,17 +99,15 @@ namespace dnSpy.Hex.Editor {
 				}
 			}
 
-			void WpfHexView_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-				if (owner.IsClosed || !owner.VisualElement.IsVisible)
+			void WpfHexView_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+				if (owner.IsClosed || !owner.IsVisibleInWindow)
 					ClearMouseHoverPositionAndStopTimer();
 				else
 					UpdateTimer();
 			}
 
-			void WpfHexView_MouseDown(object? sender, MouseButtonEventArgs e) => StopTimer();
-			void WpfHexView_MouseLeftButtonDown(object? sender, MouseButtonEventArgs e) => StopTimer();
-			void WpfHexView_MouseRightButtonDown(object? sender, MouseButtonEventArgs e) => StopTimer();
-			void WpfHexView_MouseLeave(object? sender, MouseEventArgs e) => ClearMouseHoverPositionAndStopTimer();
+			void WpfHexView_PointerPressed(object? sender, PointerPressedEventArgs e) => StopTimer();
+			void WpfHexView_PointerExited(object? sender, PointerEventArgs e) => ClearMouseHoverPositionAndStopTimer();
 
 			public event EventHandler<HexMouseHoverEventArgs>? MouseHover {
 				add {
@@ -148,7 +144,7 @@ namespace dnSpy.Hex.Editor {
 			Stopwatch? timerStart;
 
 			void Timer_Tick(object? sender, EventArgs e) {
-				if (owner.IsClosed || !owner.VisualElement.IsVisible || position is null || !owner.BufferLines.BufferSpan.Contains(position.Value.Line.BufferSpan)) {
+				if (owner.IsClosed || !owner.IsVisibleInWindow || position is null || !owner.BufferLines.BufferSpan.Contains(position.Value.Line.BufferSpan)) {
 					ClearMouseHoverPositionAndStopTimer();
 					return;
 				}
@@ -220,12 +216,10 @@ namespace dnSpy.Hex.Editor {
 				StopTimer();
 				handlers.Clear();
 				timer.Tick -= Timer_Tick;
-				owner.VisualElement.MouseDown -= WpfHexView_MouseDown;
-				owner.VisualElement.MouseLeftButtonDown -= WpfHexView_MouseLeftButtonDown;
-				owner.VisualElement.MouseRightButtonDown -= WpfHexView_MouseRightButtonDown;
-				owner.VisualElement.MouseLeave -= WpfHexView_MouseLeave;
-				owner.VisualElement.MouseMove -= WpfHexView_MouseMove;
-				owner.VisualElement.IsVisibleChanged -= WpfHexView_IsVisibleChanged;
+				owner.VisualElement.PointerPressed -= WpfHexView_PointerPressed;
+				owner.VisualElement.PointerExited -= WpfHexView_PointerExited;
+				owner.VisualElement.PointerMoved -= WpfHexView_PointerMoved;
+				owner.IsVisibleInWindowChanged -= WpfHexView_IsVisibleInWindowChanged;
 			}
 
 			sealed class MouseHoverHandler {

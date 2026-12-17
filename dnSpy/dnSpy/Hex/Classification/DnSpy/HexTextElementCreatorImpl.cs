@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Classification.DnSpy;
 using CT = dnSpy.Contracts.Text;
 using CTC = dnSpy.Contracts.Text.Classification;
@@ -41,7 +41,7 @@ namespace dnSpy.Hex.Classification.DnSpy {
 			writer = new CTC.TextClassifierTextColorWriter();
 		}
 
-		public override FrameworkElement CreateTextElement(bool colorize, string? tag) {
+		public override Control CreateTextElement(bool colorize, string? tag) {
 			var context = new CTC.TextClassifierContext(writer.Text, tag, colorize, writer.Colors);
 			return textElementProvider.CreateTextElement(classificationFormatMap, context, contentType, CTC.TextElementFlags.Wrap);
 		}

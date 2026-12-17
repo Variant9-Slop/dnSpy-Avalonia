@@ -22,11 +22,12 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Hex;
@@ -49,21 +50,25 @@ namespace dnSpy.Hex.Editor {
 		sealed class HexViewCanvas : Canvas {
 			readonly WpfHexViewImpl owner;
 			public HexViewCanvas(WpfHexViewImpl owner) => this.owner = owner;
-			protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
-				base.OnPropertyChanged(e);
-				owner.OnPropertyChanged(e);
+			protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+				base.OnPropertyChanged(change);
+				owner.OnPropertyChanged(change);
 			}
-			protected override void OnIsKeyboardFocusWithinChanged(DependencyPropertyChangedEventArgs e) {
-				owner.OnIsKeyboardFocusWithinChanged(e);
-				base.OnIsKeyboardFocusWithinChanged(e);
+			protected override void OnSizeChanged(SizeChangedEventArgs e) {
+				owner.OnSizeChanged(e);
+				base.OnSizeChanged(e);
 			}
-			protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
-				owner.OnRenderSizeChanged(sizeInfo);
-				base.OnRenderSizeChanged(sizeInfo);
+			protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+				base.OnAttachedToVisualTree(e);
+				owner.OnAttachedToVisualTree();
+			}
+			protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+				base.OnDetachedFromVisualTree(e);
+				owner.OnDetachedFromVisualTree();
 			}
 		}
 
-		public override FrameworkElement VisualElement => canvas;
+		public override Control VisualElement => canvas;
 		public override VSTE.ITextViewRoleSet Roles { get; }
 		public override VSTE.IEditorOptions Options { get; }
 		public override ICommandTargetCollection CommandTarget => RegisteredCommandElement.CommandTarget;
@@ -73,8 +78,8 @@ namespace dnSpy.Hex.Editor {
 		public override HexSelection Selection => HexSelection;
 		HexSelectionImpl HexSelection { get; }
 		public override HexViewScroller ViewScroller { get; }
-		public override bool HasAggregateFocus => canvas.IsKeyboardFocusWithin || spaceReservationStack.HasAggregateFocus;
-		public override bool IsMouseOverViewOrAdornments => canvas.IsMouseOver || spaceReservationStack.IsMouseOver;
+		public override bool HasAggregateFocus => IsWindowActive && (canvas.IsKeyboardFocusWithin || spaceReservationStack.HasAggregateFocus);
+		public override bool IsMouseOverViewOrAdornments => canvas.IsPointerOver || spaceReservationStack.IsMouseOver;
 		public override HexBuffer Buffer { get; }
 		public override bool IsClosed => isClosed;
 		public override HexBufferSpan? ProvisionalTextHighlight { get; set; }//TODO:
@@ -125,7 +130,7 @@ namespace dnSpy.Hex.Editor {
 		readonly TextLayer textLayer;
 		readonly HexCursorProviderInfoCollection hexCursorProviderInfoCollection;
 		readonly MouseScrollHelper mouseScrollHelper;
-		UIElement? container;
+		Control? container;
 
 #pragma warning disable CS0169
 		[Export(typeof(HexAdornmentLayerDefinition))]
@@ -182,6 +187,7 @@ namespace dnSpy.Hex.Editor {
 			invalidatedRegions = new List<HexBufferSpan>();
 			this.formattedHexSourceFactoryService = formattedHexSourceFactoryService ?? throw new ArgumentNullException(nameof(formattedHexSourceFactoryService));
 			zoomLevel = VSTE.ZoomConstants.DefaultZoom;
+			zoomTransform = TE.WpfTextView.CreateZoomTransform(zoomLevel / 100);
 			DsImage.SetZoom(VisualElement, zoomLevel / 100);
 			this.adornmentLayerDefinitionService = adornmentLayerDefinitionService ?? throw new ArgumentNullException(nameof(adornmentLayerDefinitionService));
 			this.lineTransformProviderService = lineTransformProviderService ?? throw new ArgumentNullException(nameof(lineTransformProviderService));
@@ -191,7 +197,7 @@ namespace dnSpy.Hex.Editor {
 			normalAdornmentLayerCollection = new HexAdornmentLayerCollection(this, HexLayerKind.Normal);
 			overlayAdornmentLayerCollection = new HexAdornmentLayerCollection(this, HexLayerKind.Overlay);
 			underlayAdornmentLayerCollection = new HexAdornmentLayerCollection(this, HexLayerKind.Underlay);
-			canvas.IsVisibleChanged += WpfHexView_IsVisibleChanged;
+			IsVisibleInWindowChanged += WpfHexView_IsVisibleInWindowChanged;
 			Roles = roles;
 			Options = hexEditorOptionsFactoryService.GetOptions(this);
 			Options.Parent = parentOptions ?? throw new ArgumentNullException(nameof(parentOptions));
@@ -212,7 +218,7 @@ namespace dnSpy.Hex.Editor {
 			canvas.Children.Add(normalAdornmentLayerCollection);
 			canvas.Children.Add(overlayAdornmentLayerCollection);
 			canvas.Focusable = true;
-			canvas.FocusVisualStyle = null;
+			canvas.FocusAdorner = null;
 			InitializeOptions();
 
 			mouseScrollHelper = new MouseScrollHelper(this);
@@ -231,7 +237,7 @@ namespace dnSpy.Hex.Editor {
 			var dummy = BufferLines;
 			HexSelection.Initialize();
 			HexCaret.Initialize();
-			InitializeZoom();
+			canvas.Loaded += WpfHexView_Loaded;
 			UpdateRemoveExtraTextLineVerticalPixels();
 
 			if (Roles.Contains(PredefinedHexViewRoles.Interactive))
@@ -239,7 +245,7 @@ namespace dnSpy.Hex.Editor {
 			else
 				RegisteredCommandElement = TE.NullRegisteredCommandElement.Instance;
 
-			hexCursorProviderInfoCollection = new HexCursorProviderInfoCollection(CreateCursorProviders(hexCursorProviderFactories), Cursors.IBeam);
+			hexCursorProviderInfoCollection = new HexCursorProviderInfoCollection(CreateCursorProviders(hexCursorProviderFactories), ibeamCursor);
 			hexCursorProviderInfoCollection.CursorChanged += HexCursorProviderInfoCollection_CursorChanged;
 			canvas.Cursor = hexCursorProviderInfoCollection.Cursor;
 
@@ -338,7 +344,7 @@ namespace dnSpy.Hex.Editor {
 				return;
 			int ms = Options.GetRefreshScreenOnChangeWaitMilliSeconds();
 			if (ms > 0)
-				screenRefreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.Normal, RefreshScreenHandler, canvas.Dispatcher);
+				screenRefreshTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.Normal, RefreshScreenHandler);
 			else
 				RefreshScreen();
 		}
@@ -378,14 +384,14 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void AggregateClassifier_ClassificationChanged(object? sender, HexClassificationChangedEventArgs e) =>
-			canvas.Dispatcher.BeginInvoke(new Action(() => InvalidateSpan(e.ChangeSpan)), DispatcherPriority.Normal);
+			Dispatcher.UIThread.Post(() => InvalidateSpan(e.ChangeSpan), DispatcherPriority.Normal);
 
-		void ClassificationFormatMap_ClassificationFormatMappingChanged(object? sender, EventArgs e) => canvas.Dispatcher.BeginInvoke(new Action(() => {
+		void ClassificationFormatMap_ClassificationFormatMappingChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() => {
 			if (IsClosed)
 				return;
 			UpdateForceClearTypeIfNeeded();
 			InvalidateFormattedLineSource(true);
-		}), DispatcherPriority.Normal);
+		}, DispatcherPriority.Normal);
 
 		void EditorFormatMap_FormatMappingChanged(object? sender, VSTC.FormatItemsEventArgs e) {
 			if (e.ChangedItems.Contains(CTC.EditorFormatMapConstants.TextViewBackgroundId))
@@ -394,14 +400,14 @@ namespace dnSpy.Hex.Editor {
 
 		void UpdateBackground() {
 			var bgProps = editorFormatMap.GetProperties(CTC.EditorFormatMapConstants.TextViewBackgroundId);
-			Background = TE.ResourceDictionaryUtilities.GetBackgroundBrush(bgProps, SystemColors.WindowBrush);
+			Background = TE.ResourceDictionaryUtilities.GetBackgroundBrush(bgProps, Brushes.White);
 		}
 
 		void HexAndAdornmentSequencer_SequenceChanged(object? sender, HexAndAdornmentSequenceChangedEventArgs e) =>
-			canvas.Dispatcher.BeginInvoke(new Action(() => InvalidateSpan(e.Span)), DispatcherPriority.Normal);
+			Dispatcher.UIThread.Post(() => InvalidateSpan(e.Span), DispatcherPriority.Normal);
 
 		void InvalidateSpans(IEnumerable<HexBufferSpan> spans) {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			int count = invalidatedRegions.Count;
 			invalidatedRegions.AddRange(spans);
 			if (invalidatedRegions.Count != count)
@@ -409,13 +415,13 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void InvalidateSpan(HexBufferSpan span) {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			invalidatedRegions.Add(span);
 			DelayLayoutLines();
 		}
 
 		void DelayLayoutLines(bool refreshAllLines = false) {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (IsClosed)
 				return;
 			if (refreshAllLines) {
@@ -425,7 +431,8 @@ namespace dnSpy.Hex.Editor {
 			if (delayLayoutLinesInProgress)
 				return;
 			delayLayoutLinesInProgress = true;
-			canvas.Dispatcher.BeginInvoke(new Action(DelayLayoutLinesHandler), DispatcherPriority.DataBind);
+			// Runs before the next layout and render pass
+			Dispatcher.UIThread.Post(DelayLayoutLinesHandler, DispatcherPriority.Normal);
 		}
 		bool delayLayoutLinesInProgress;
 		readonly List<HexBufferSpan> invalidatedRegions;
@@ -433,7 +440,7 @@ namespace dnSpy.Hex.Editor {
 
 		void DelayLayoutLinesHandler() => DoDelayDisplayLines();
 		void DoDelayDisplayLines() {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (IsClosed)
 				return;
 			if (!delayLayoutLinesInProgress)
@@ -456,15 +463,17 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void InvalidateFormattedLineSource(bool refreshAllLines) {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			formattedLineSourceIsInvalidated = true;
 			recreateHexBufferLineFormatter = true;
 			DelayLayoutLines(refreshAllLines);
 		}
 
-		void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
-			if (e.Property == TextOptions.TextFormattingModeProperty || e.Property == TextOptions.TextRenderingModeProperty)
-				InvalidateFormattedLineSource(true);
+		void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			if (change.Property == InputElement.IsKeyboardFocusWithinProperty)
+				UpdateKeyboardFocus();
+			else if (change.Property == Visual.IsVisibleProperty)
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		void EditorOptions_OptionChanged(object? sender, VSTE.EditorOptionChangedEventArgs e) {
@@ -491,7 +500,8 @@ namespace dnSpy.Hex.Editor {
 		double lastFormattedLineSourceViewportWidth = double.NaN;
 		void CreateFormattedLineSource(double viewportWidthOverride) {
 			lastFormattedLineSourceViewportWidth = viewportWidthOverride;
-			bool useDisplayMode = TextOptions.GetTextFormattingMode(canvas) == TextFormattingMode.Display;
+			// Avalonia has a single text formatting mode
+			const bool useDisplayMode = false;
 			var classifier = Options.IsColorizationEnabled() ? aggregateClassifier : NullHexClassifier.Instance;
 
 			// This value is what VS uses, see: https://docs.microsoft.com/en-us/dotnet/api/microsoft.visualstudio.text.formatting.iformattedlinesource.baseindentation
@@ -507,7 +517,6 @@ namespace dnSpy.Hex.Editor {
 				classificationFormatMap);
 		}
 
-		void OnIsKeyboardFocusWithinChanged(DependencyPropertyChangedEventArgs e) => UpdateKeyboardFocus();
 		void SpaceReservationStack_GotAggregateFocus(object? sender, EventArgs e) => UpdateKeyboardFocus();
 		void SpaceReservationStack_LostAggregateFocus(object? sender, EventArgs e) => UpdateKeyboardFocus();
 
@@ -522,7 +531,7 @@ namespace dnSpy.Hex.Editor {
 			// Needs to be delayed or HasAggregateFocus could become false when one of the
 			// space reservation agents gets the focus. Eg. we lose focus, then the agent
 			// gets focus.
-			canvas.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (IsClosed)
 					return;
 				updateKeyboardFocusInProgress = false;
@@ -534,10 +543,10 @@ namespace dnSpy.Hex.Editor {
 					else
 						LostAggregateFocus?.Invoke(this, EventArgs.Empty);
 				}
-			}));
+			}, DispatcherPriority.Background);
 		}
 
-		public override Brush? Background {
+		public override IBrush? Background {
 			get => canvas.Background;
 			set {
 				if (canvas.Background != value) {
@@ -563,13 +572,15 @@ namespace dnSpy.Hex.Editor {
 					return;
 
 				zoomLevel = newValue;
+				zoomTransform = TE.WpfTextView.CreateZoomTransform(zoomLevel / 100);
 
-				metroWindow?.SetScaleTransform(canvas, zoomLevel / 100);
-				ZoomLevelChanged?.Invoke(this, new VSTE.ZoomLevelChangedEventArgs(newValue, canvas.LayoutTransform));
+				ZoomLevelChanged?.Invoke(this, new VSTE.ZoomLevelChangedEventArgs(newValue, zoomTransform));
 				DsImage.SetZoom(VisualElement, zoomLevel / 100);
 			}
 		}
 		double zoomLevel;
+		// The host shows the view scaled by this transform (WpfHexViewHostImpl)
+		ITransform zoomTransform;
 
 		WpfHexViewLineCollectionImpl AllHexViewLines {
 			get {
@@ -586,8 +597,8 @@ namespace dnSpy.Hex.Editor {
 		public override double ViewportTop => viewportTop;
 		public override double ViewportBottom => ViewportTop + ViewportHeight;
 		public override double ViewportRight => ViewportLeft + ViewportWidth;
-		public override double ViewportWidth => canvas.ActualWidth;
-		public override double ViewportHeight => canvas.ActualHeight;
+		public override double ViewportWidth => canvas.Bounds.Width;
+		public override double ViewportHeight => canvas.Bounds.Height;
 		public override double ViewportLeft {
 			get => viewportLeft;
 			set {
@@ -680,12 +691,15 @@ namespace dnSpy.Hex.Editor {
 			spaceReservationStack.LostAggregateFocus -= SpaceReservationStack_LostAggregateFocus;
 			hexCursorProviderInfoCollection.CursorChanged -= HexCursorProviderInfoCollection_CursorChanged;
 			hexCursorProviderInfoCollection.Dispose();
-			if (metroWindow is not null)
-				metroWindow.WindowDpiChanged -= MetroWindow_WindowDpiChanged;
+			IsVisibleInWindowChanged -= WpfHexView_IsVisibleInWindowChanged;
+			SetWindow(null);
 			mouseScrollHelper.OnClosed();
 		}
 
-		internal override void SetContainer(UIElement container) => this.container = container;
+		internal override void SetContainer(Control container) {
+			this.container = container;
+			mouseScrollHelper.OnContainerChanged();
+		}
 
 		void InitializeOptions() {
 			UpdateOption(DefaultWpfHexViewOptions.ZoomLevelName);
@@ -778,7 +792,7 @@ namespace dnSpy.Hex.Editor {
 			bool raiseBufferLinesChangedEvent = false;
 			bool revalidateBufferPosition = false;
 
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			if (bufferPosition.Buffer != Buffer)
 				throw new ArgumentException();
 			if (relativeTo != VSTE.ViewRelativePosition.Top && relativeTo != VSTE.ViewRelativePosition.Bottom)
@@ -882,7 +896,7 @@ namespace dnSpy.Hex.Editor {
 			else if (raiseBufferLinesChangedEvent && oldBufferLines == hexBufferLineFormatter) {
 				var newOptions = GetHexBufferLineFormatterOptions();
 				if (!newOptions.Equals(oldHexBufferLineFormatterOptions)) {
-					canvas.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => {
+					Dispatcher.UIThread.Post(() => {
 						if (oldBufferLines == hexBufferLineFormatter) {
 							hexBufferLineFormatter = null;
 							var newBufferLines = BufferLines;
@@ -897,7 +911,7 @@ namespace dnSpy.Hex.Editor {
 								bufferPosition = BufferLines.BufferEnd;
 							DisplayLines(bufferPosition, verticalDistance, VSTE.ViewRelativePosition.Top, ViewportWidth, ViewportHeight, DisplayHexLineOptions.CanRecreateBufferLines, ViewportTop);
 						}
-					}));
+					}, DispatcherPriority.Send);
 				}
 			}
 
@@ -980,11 +994,11 @@ namespace dnSpy.Hex.Editor {
 			return md.LayerKind;
 		}
 
-		void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
+		void OnSizeChanged(SizeChangedEventArgs e) {
 			if (!IsClosed) {
-				if (sizeInfo.PreviousSize.Height != sizeInfo.NewSize.Height)
+				if (e.PreviousSize.Height != e.NewSize.Height)
 					ViewportHeightChanged?.Invoke(this, EventArgs.Empty);
-				if (sizeInfo.PreviousSize.Width != sizeInfo.NewSize.Width)
+				if (e.PreviousSize.Width != e.NewSize.Width)
 					ViewportWidthChanged?.Invoke(this, EventArgs.Empty);
 				UpdateVisibleLines();
 				RaiseLayoutChanged();
@@ -1000,38 +1014,10 @@ namespace dnSpy.Hex.Editor {
 				line.SetVisibleArea(new Rect(ViewportLeft, ViewportTop, viewportWidthOverride, ViewportHeightOverride));
 		}
 
-		void InitializeZoom() {
-			var window = Window.GetWindow(canvas);
-			metroWindow = window as MetroWindow;
-			if (window is not null && metroWindow is null)
-				return;
-			if (metroWindow is not null) {
-				metroWindow.WindowDpiChanged += MetroWindow_WindowDpiChanged;
-				MetroWindow_WindowDpiChanged(metroWindow, EventArgs.Empty);
-				ZoomLevelChanged?.Invoke(this, new VSTE.ZoomLevelChangedEventArgs(ZoomLevel, canvas.LayoutTransform));
-				return;
-			}
-
-			canvas.Loaded += WpfHexView_Loaded;
-		}
-		MetroWindow? metroWindow;
-
+		// Margins created after the view get the zoom once the view is in a window
 		void WpfHexView_Loaded(object? sender, RoutedEventArgs e) {
 			canvas.Loaded -= WpfHexView_Loaded;
-			var window = Window.GetWindow(canvas);
-			metroWindow = window as MetroWindow;
-			Debug2.Assert(window is not null);
-			if (metroWindow is not null) {
-				metroWindow.WindowDpiChanged += MetroWindow_WindowDpiChanged;
-				MetroWindow_WindowDpiChanged(metroWindow, EventArgs.Empty);
-				ZoomLevelChanged?.Invoke(this, new VSTE.ZoomLevelChangedEventArgs(ZoomLevel, canvas.LayoutTransform));
-				return;
-			}
-		}
-
-		void MetroWindow_WindowDpiChanged(object? sender, EventArgs e) {
-			Debug2.Assert(sender is not null && sender == metroWindow);
-			((MetroWindow)sender).SetScaleTransform(canvas, ZoomLevel / 100);
+			ZoomLevelChanged?.Invoke(this, new VSTE.ZoomLevelChangedEventArgs(ZoomLevel, zoomTransform));
 		}
 
 		HexLineTransformProvider LineTransformProvider {
@@ -1076,19 +1062,57 @@ namespace dnSpy.Hex.Editor {
 			if (queueSpaceReservationStackRefreshInProgress)
 				return;
 			queueSpaceReservationStackRefreshInProgress = true;
-			canvas.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (IsClosed)
 					return;
 				queueSpaceReservationStackRefreshInProgress = false;
 				spaceReservationStack.Refresh();
-			}));
+			}, DispatcherPriority.Background);
 		}
 		bool queueSpaceReservationStackRefreshInProgress;
 
-		void WpfHexView_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) =>
+		void WpfHexView_IsVisibleInWindowChanged(object? sender, EventArgs e) =>
 			QueueSpaceReservationStackRefresh();
 
-		internal bool IsMouseOverOverlayLayerElement(MouseEventArgs e) => overlayAdornmentLayerCollection.IsMouseOverOverlayLayerElement(e);
+		// The view is shown or hidden when it's added to or removed from a window, or when its own IsVisible changes
+		internal bool IsVisibleInWindow => canvas.IsEffectivelyVisible && TopLevel.GetTopLevel(canvas) is not null;
+		internal event EventHandler? IsVisibleInWindowChanged;
+		void OnAttachedToVisualTree() {
+			SetWindow(TopLevel.GetTopLevel(canvas) as Avalonia.Controls.WindowBase);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+		void OnDetachedFromVisualTree() {
+			SetWindow(null);
+			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		// WPF moves the keyboard focus out of a window that is deactivated; Avalonia keeps the focused element, so the
+		// view watches its window: the caret stops blinking and the selection is inactive while the window is inactive
+		internal bool IsWindowActive => window?.IsActive ?? true;
+		internal event EventHandler? IsWindowActiveChanged;
+		Avalonia.Controls.WindowBase? window;
+		void SetWindow(Avalonia.Controls.WindowBase? newWindow) {
+			if (window == newWindow)
+				return;
+			if (window is not null) {
+				window.Activated -= Window_ActiveChanged;
+				window.Deactivated -= Window_ActiveChanged;
+			}
+			window = newWindow;
+			if (window is not null) {
+				window.Activated += Window_ActiveChanged;
+				window.Deactivated += Window_ActiveChanged;
+			}
+		}
+
+		void Window_ActiveChanged(object? sender, EventArgs e) {
+			IsWindowActiveChanged?.Invoke(this, EventArgs.Empty);
+			UpdateKeyboardFocus();
+		}
+
+		internal bool IsMouseOverOverlayLayerElement(PointerEventArgs e) => overlayAdornmentLayerCollection.IsMouseOverOverlayLayerElement(e);
+
+		static readonly Cursor ibeamCursor = new Cursor(StandardCursorType.Ibeam);
 
 		public override event EventHandler<BufferLinesChangedEventArgs>? BufferLinesChanged;
 		public override HexBufferLineFormatter BufferLines {
@@ -1106,7 +1130,7 @@ namespace dnSpy.Hex.Editor {
 		bool recreateHexBufferLineFormatter;
 
 		void InvalidateHexBufferLineFormatter() {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			recreateHexBufferLineFormatter = true;
 			DelayLayoutLines(true);
 		}

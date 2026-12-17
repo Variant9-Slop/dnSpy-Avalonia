@@ -20,10 +20,14 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
@@ -34,7 +38,7 @@ using VSTE = Microsoft.VisualStudio.Text.Editor;
 using VSTF = Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Hex.Editor {
-	sealed class HexCaretLayer : UIElement {
+	sealed class HexCaretLayer : Control {
 		const double INACTIVE_CARET_HEIGHT = 2.0;
 
 		public HexColumnType ActiveColumn {
@@ -75,10 +79,10 @@ namespace dnSpy.Hex.Editor {
 		readonly CaretGeometry valuesCaretGeometry;
 		readonly CaretGeometry asciiCaretGeometry;
 
-		Brush? activeCaretBrush;
-		Brush? activeOverwriteCaretBrush;
-		Brush? inactiveCaretBrush;
-		Brush? inactiveOverwriteCaretBrush;
+		IBrush? activeCaretBrush;
+		IBrush? activeOverwriteCaretBrush;
+		IBrush? inactiveCaretBrush;
+		IBrush? inactiveOverwriteCaretBrush;
 
 		bool drawCaretShape;
 		bool overwriteMode;
@@ -157,6 +161,7 @@ namespace dnSpy.Hex.Editor {
 		readonly VSTC.IClassificationFormatMap classificationFormatMap;
 		readonly VSTC.IClassificationType activeCaretClassificationType;
 		readonly VSTC.IClassificationType inactiveCaretClassificationType;
+		readonly WpfHexViewImpl? wpfHexViewImpl;
 
 		public HexCaretLayer(HexCaretImpl hexCaret, HexAdornmentLayer layer, VSTC.IClassificationFormatMap classificationFormatMap, VSTC.IClassificationTypeRegistryService classificationTypeRegistryService) {
 			if (classificationTypeRegistryService is null)
@@ -170,9 +175,13 @@ namespace dnSpy.Hex.Editor {
 			valuesCaretGeometry = new CaretGeometry();
 			asciiCaretGeometry = new CaretGeometry();
 			layer.HexView.Selection.SelectionChanged += Selection_SelectionChanged;
-			layer.HexView.VisualElement.AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(VisualElement_GotKeyboardFocus), true);
-			layer.HexView.VisualElement.AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(VisualElement_LostKeyboardFocus), true);
-			layer.HexView.VisualElement.IsVisibleChanged += VisualElement_IsVisibleChanged;
+			layer.HexView.VisualElement.AddHandler(GotFocusEvent, VisualElement_GotKeyboardFocus, RoutingStrategies.Bubble, true);
+			layer.HexView.VisualElement.AddHandler(LostFocusEvent, VisualElement_LostKeyboardFocus, RoutingStrategies.Bubble, true);
+			wpfHexViewImpl = layer.HexView as WpfHexViewImpl;
+			if (wpfHexViewImpl is not null) {
+				wpfHexViewImpl.IsVisibleInWindowChanged += VisualElement_IsVisibleChanged;
+				wpfHexViewImpl.IsWindowActiveChanged += HexView_IsWindowActiveChanged;
+			}
 			classificationFormatMap.ClassificationFormatMappingChanged += ClassificationFormatMap_ClassificationFormatMappingChanged;
 			AddAdornment();
 		}
@@ -185,19 +194,35 @@ namespace dnSpy.Hex.Editor {
 			InvalidateVisual();
 		}
 
-		void VisualElement_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (!layer.HexView.VisualElement.IsVisible)
+		bool IsHexViewVisible => wpfHexViewImpl?.IsVisibleInWindow ?? layer.HexView.VisualElement.IsEffectivelyVisible;
+
+		void VisualElement_IsVisibleChanged(object? sender, EventArgs e) {
+			if (!IsHexViewVisible)
 				StopTimer();
 			else
 				UpdateCaretProperties();
 		}
 
-		void VisualElement_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		bool IsWindowActive => wpfHexViewImpl?.IsWindowActive ?? true;
+
+		// The view keeps its focus in an inactive window: hide the caret as if it had lost the focus
+		void HexView_IsWindowActiveChanged(object? sender, EventArgs e) {
+			if (IsWindowActive) {
+				if (!IsHidden)
+					UpdateCaretProperties();
+			}
+			else {
+				layer.Opacity = 0;
+				StopTimer();
+			}
+		}
+
+		void VisualElement_GotKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			if (!IsHidden)
 				UpdateCaretProperties();
 		}
 
-		void VisualElement_LostKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		void VisualElement_LostKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			layer.Opacity = 0;
 			StopTimer();
 		}
@@ -216,7 +241,7 @@ namespace dnSpy.Hex.Editor {
 		void Selection_SelectionChanged(object? sender, EventArgs e) {
 			if (!new SelectionState(layer.HexView.Selection).Equals(oldSelectionState)) {
 				// Delay this because the caret's position hasn't been updated yet.
-				layer.HexView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(UpdateCaretProperties));
+				Dispatcher.UIThread.Post(UpdateCaretProperties, DispatcherPriority.Normal);
 			}
 		}
 		SelectionState oldSelectionState;
@@ -232,10 +257,24 @@ namespace dnSpy.Hex.Editor {
 		}
 		bool imeStarted;
 
+		// The input method's composition text, shown at the active caret until it's committed
+		public string? PreeditText {
+			get => preeditText;
+			set {
+				if (preeditText == value)
+					return;
+				preeditText = value;
+				if (preeditText is not null && drawCaretShape)
+					layer.Opacity = 1;
+				InvalidateVisual();
+			}
+		}
+		string? preeditText;
+
 		void UpdateCaretProperties() => UpdateCaretProperties(false);
 		void UpdateCaretProperties(bool forceInvalidateVisual) {
 			if (inUpdateCaretPropertiesCore)
-				Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => UpdateCaretProperties(forceInvalidateVisual)));
+				Dispatcher.UIThread.Post(() => UpdateCaretProperties(forceInvalidateVisual), DispatcherPriority.Send);
 			else {
 				inUpdateCaretPropertiesCore = true;
 				try {
@@ -262,7 +301,7 @@ namespace dnSpy.Hex.Editor {
 			var asciiCaretRect = GetCaretRect(line, drawOverwriteMode, HexColumnType.Ascii, line.BufferLine.AsciiCells.GetCell(hexCaret.CurrentPosition.AsciiPosition.BufferPosition), hexCaret.CurrentPosition.AsciiPosition.CellPosition);
 
 			if (drawCaretShape) {
-				if (!imeStarted && layer.HexView.VisualElement.IsKeyboardFocused && layer.HexView.VisualElement.IsVisible)
+				if (!imeStarted && layer.HexView.VisualElement.IsFocused && IsWindowActive && IsHexViewVisible)
 					StartTimer();
 			}
 			else
@@ -287,7 +326,7 @@ namespace dnSpy.Hex.Editor {
 			bool b = left != double.PositiveInfinity && right != double.NegativeInfinity &&
 				top != double.PositiveInfinity && bottom != double.NegativeInfinity;
 			if (!b)
-				return Rect.Empty;
+				return default;
 			if (left > right)
 				right = left;
 			if (top > bottom)
@@ -319,7 +358,7 @@ namespace dnSpy.Hex.Editor {
 				else
 					left = line.GetExtendedCharacterBounds(linePosition).Leading;
 				var top = line.TextTop;
-				var width = SystemParameters.CaretWidth;
+				var width = TE.SystemTextCaret.CaretWidth;
 				var height = line.TextHeight;
 				return new Rect(left, top, width, height);
 			}
@@ -337,14 +376,14 @@ namespace dnSpy.Hex.Editor {
 			layer.Opacity = 1;
 			var blinkTimeMs = TE.SystemTextCaret.BlinkTimeMilliSeconds;
 			if (blinkTimeMs > 0)
-				dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(blinkTimeMs), DispatcherPriority.Background, OnToggleBlink, layer.HexView.VisualElement.Dispatcher);
+				dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(blinkTimeMs), DispatcherPriority.Background, OnToggleBlink);
 		}
 
 		void OnToggleBlink(object? sender, EventArgs e) =>
 			layer.Opacity = layer.Opacity == 0 ? 1 : 0;
 
-		protected override void OnRender(DrawingContext drawingContext) {
-			base.OnRender(drawingContext);
+		public override void Render(DrawingContext drawingContext) {
+			base.Render(drawingContext);
 			Debug2.Assert((activeCaretBrush is null) == (activeOverwriteCaretBrush is null));
 			Debug2.Assert((inactiveCaretBrush is null) == (inactiveOverwriteCaretBrush is null));
 			Debug2.Assert((activeCaretBrush is null) == (inactiveCaretBrush is null));
@@ -352,8 +391,22 @@ namespace dnSpy.Hex.Editor {
 				InitializeBrushes(out activeCaretBrush, out activeOverwriteCaretBrush, activeCaretClassificationType);
 				InitializeBrushes(out inactiveCaretBrush, out inactiveOverwriteCaretBrush, inactiveCaretClassificationType);
 			}
+			if (preeditText is not null)
+				DrawPreeditText(drawingContext, ActiveColumn == HexColumnType.Values ? valuesCaretGeometry : asciiCaretGeometry, preeditText);
 			DrawCaret(drawingContext, valuesCaretGeometry, ActiveColumn == HexColumnType.Values);
 			DrawCaret(drawingContext, asciiCaretGeometry, ActiveColumn == HexColumnType.Ascii);
+		}
+
+		void DrawPreeditText(DrawingContext drawingContext, CaretGeometry caretGeometry, string preeditText) {
+			if (caretGeometry.Geometry is null)
+				return;
+			var rect = caretGeometry.Rect;
+			var props = classificationFormatMap.DefaultTextProperties;
+			var text = new FormattedText(preeditText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, props.Typeface, props.FontRenderingEmSize, activeCaretBrush);
+			text.SetTextDecorations(TextDecorations.Underline);
+			if (layer.HexView.Background is IBrush background)
+				drawingContext.FillRectangle(background, new Rect(rect.Left, rect.Top, text.WidthIncludingTrailingWhitespace, rect.Height));
+			drawingContext.DrawText(text, rect.TopLeft);
 		}
 
 		void DrawCaret(DrawingContext drawingContext, CaretGeometry caretGeometry, bool isActive) {
@@ -365,7 +418,7 @@ namespace dnSpy.Hex.Editor {
 			drawingContext.DrawGeometry(caretGeometry.IsOverwriteMode ? overwriteCaretBrush : caretBrush, null, geo);
 		}
 
-		void InitializeBrushes(out Brush brush, out Brush overwriteBrush, VSTC.IClassificationType classificationType) {
+		void InitializeBrushes(out IBrush brush, out IBrush overwriteBrush, VSTC.IClassificationType classificationType) {
 			var props = classificationFormatMap.GetTextProperties(classificationType);
 			if (!props.BackgroundBrushEmpty)
 				brush = props.BackgroundBrush;
@@ -375,13 +428,10 @@ namespace dnSpy.Hex.Editor {
 				if (classificationFormatMap.DefaultTextProperties.ForegroundBrushEmpty)
 					brush = Brushes.Black;
 			}
-			if (brush.CanFreeze)
-				brush.Freeze();
+			brush = brush.ToImmutable();
 
-			overwriteBrush = brush.Clone();
-			overwriteBrush.Opacity = 0.5;
-			if (overwriteBrush.CanFreeze)
-				overwriteBrush.Freeze();
+			// Only solid colour brushes get the overwrite caret's opacity
+			overwriteBrush = brush is ISolidColorBrush solidBrush ? new ImmutableSolidColorBrush(solidBrush.Color, 0.5) : brush;
 		}
 
 		sealed class CaretGeometry {
@@ -394,11 +444,8 @@ namespace dnSpy.Hex.Editor {
 						Debug2.Assert(geometry is null);
 						return null;
 					}
-					if (geometry is null) {
-						var geo = new RectangleGeometry(rect);
-						geo.Freeze();
-						geometry = geo;
-					}
+					if (geometry is null)
+						geometry = new RectangleGeometry(rect);
 					return geometry;
 				}
 			}
@@ -407,7 +454,7 @@ namespace dnSpy.Hex.Editor {
 			bool visible;
 
 			public CaretGeometry() {
-				rect = Rect.Empty;
+				rect = default;
 				IsOverwriteMode = false;
 			}
 
@@ -428,9 +475,12 @@ namespace dnSpy.Hex.Editor {
 		public void Dispose() {
 			StopTimer();
 			layer.HexView.Selection.SelectionChanged -= Selection_SelectionChanged;
-			layer.HexView.VisualElement.GotKeyboardFocus -= VisualElement_GotKeyboardFocus;
-			layer.HexView.VisualElement.LostKeyboardFocus -= VisualElement_LostKeyboardFocus;
-			layer.HexView.VisualElement.IsVisibleChanged -= VisualElement_IsVisibleChanged;
+			layer.HexView.VisualElement.RemoveHandler(GotFocusEvent, VisualElement_GotKeyboardFocus);
+			layer.HexView.VisualElement.RemoveHandler(LostFocusEvent, VisualElement_LostKeyboardFocus);
+			if (wpfHexViewImpl is not null) {
+				wpfHexViewImpl.IsVisibleInWindowChanged -= VisualElement_IsVisibleChanged;
+				wpfHexViewImpl.IsWindowActiveChanged -= HexView_IsWindowActiveChanged;
+			}
 			classificationFormatMap.ClassificationFormatMappingChanged -= ClassificationFormatMap_ClassificationFormatMappingChanged;
 		}
 	}

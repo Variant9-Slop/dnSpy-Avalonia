@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Classification;
 using dnSpy.Contracts.Hex.Formatting;
@@ -86,7 +86,9 @@ namespace dnSpy.Hex.Formatting {
 			var lineParts = linePartsCollection.LineParts;
 
 			textSource.SetMaxLineLength(MAX_LINE_LENGTH);
-			var textLine = textFormatter.FormatLine(textSource, column, 0, defaultTextParagraphProperties, previousLineBreak);
+			// An infinite width doesn't wrap (a width of 0 would wrap at every opportunity); never null: the text
+			// source always returns at least an end-of-line run
+			var textLine = textFormatter.FormatLine(textSource, column, double.PositiveInfinity, defaultTextParagraphProperties, previousLineBreak)!;
 
 			int startColumn = column;
 			int length = TF.TextLineExtensions.GetLength(textLine, textSource.EndOfLine);
@@ -170,7 +172,7 @@ namespace dnSpy.Hex.Formatting {
 			var props = classificationFormatMap.GetTextProperties(cspan.ClassificationType);
 			if (list.Count > 0) {
 				var last = list[list.Count - 1];
-				if (last.AdornmentElement is null && last.TextRunProperties == props && last.Span.End == cspan.Span.Start) {
+				if (last.AdornmentElement is null && ReferenceEquals(last.TextRunProperties, props) && last.Span.End == cspan.Span.Start) {
 					Debug2.Assert(last.TextRunProperties is not null);
 					list[list.Count - 1] = new HexLinePart(list.Count - 1, last.Column, VST.Span.FromBounds(last.Span.Start - startOffs, cspan.Span.End - startOffs), last.TextRunProperties);
 					return;

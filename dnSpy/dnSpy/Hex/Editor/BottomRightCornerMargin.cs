@@ -19,8 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
@@ -41,8 +40,8 @@ namespace dnSpy.Hex.Editor {
 		public const string NAME = "BottomRightCornerMargin";
 
 		public override bool Enabled => wpfHexViewHost.HexView.Options.IsHorizontalScrollBarEnabled();
-		public override double MarginSize => canvas.ActualHeight;
-		public override FrameworkElement VisualElement => canvas;
+		public override double MarginSize => canvas.IsVisible ? canvas.Bounds.Height : 0;
+		public override Control VisualElement => canvas;
 
 		readonly Canvas canvas;
 		readonly WpfHexViewHost wpfHexViewHost;
@@ -51,11 +50,11 @@ namespace dnSpy.Hex.Editor {
 			canvas = new Canvas();
 			this.wpfHexViewHost = wpfHexViewHost ?? throw new ArgumentNullException(nameof(wpfHexViewHost));
 			wpfHexViewHost.HexView.Options.OptionChanged += Options_OptionChanged;
-			canvas.SetResourceReference(Control.BackgroundProperty, "EnvironmentScrollBarBackground");
+			canvas.Bind(Panel.BackgroundProperty, canvas.GetResourceObservable("EnvironmentScrollBarBackground"));
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => canvas.Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => canvas.IsVisible = Enabled;
 
 		public override HexViewMargin? GetHexViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(NAME, marginName) ? this : null;

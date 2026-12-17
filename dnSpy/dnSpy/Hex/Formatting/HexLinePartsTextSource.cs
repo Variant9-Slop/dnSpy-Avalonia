@@ -19,15 +19,13 @@
 
 using System;
 using System.Diagnostics;
-using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Hex.Formatting;
-using VST = Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Hex.Formatting {
-	sealed class HexLinePartsTextSource : TextSource {
+	sealed class HexLinePartsTextSource : ITextSource {
 		readonly HexLinePartsCollection linePartsCollection;
 		public int Length => linePartsCollection.Length;
 		readonly string text;
@@ -39,11 +37,7 @@ namespace dnSpy.Hex.Formatting {
 			text = linePartsCollection.Text;
 		}
 
-		public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit) =>
-			new TextSpan<CultureSpecificCharacterBufferRange>(0, new CultureSpecificCharacterBufferRange(CultureInfo.CurrentUICulture, new CharacterBufferRange(string.Empty, 0, 0)));
-		public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex) => textSourceCharacterIndex;
-
-		public override TextRun GetTextRun(int textSourceCharacterIndex) {
+		public TextRun GetTextRun(int textSourceCharacterIndex) {
 			var linePart = linePartsCollection.GetLinePartFromColumn(textSourceCharacterIndex, ref linePartIndex);
 			if (linePart is null)
 				return endOfLine;
@@ -59,45 +53,29 @@ namespace dnSpy.Hex.Formatting {
 				if (length == 0)
 					return endOfLine;
 				maxLengthLeft -= length;
-				return new TextCharacters(text, part.Span.Start + offs, length, part.TextRunProperties);
+				return new TextCharacters(text.AsMemory(part.Span.Start + offs, length), part.TextRunProperties!);
 			}
 		}
 		static readonly TextEndOfLine endOfLine = new TextEndOfLine(1);
 		public TextEndOfLine EndOfLine => endOfLine;
 
-		sealed class AdornmentTextRun : TextEmbeddedObject {
-			public override CharacterBufferReference CharacterBufferReference => new CharacterBufferReference(" ", 1);
-			public override LineBreakCondition BreakBefore { get; }
-			public override LineBreakCondition BreakAfter { get; }
-			public override bool HasFixedSize { get; }
+		sealed class AdornmentTextRun : DrawableTextRun {
 			public override int Length { get; }
 			public override TextRunProperties? Properties { get; }
+			public override Size Size => new Size(adornmentElement.Width, adornmentElement.TextHeight);
+			public override double Baseline => adornmentElement.Baseline;
 			readonly HexAdornmentElement adornmentElement;
 
 			public AdornmentTextRun(HexLinePart linePart) {
 				Debug2.Assert(linePart.AdornmentElement is not null);
 				adornmentElement = linePart.AdornmentElement;
-				if (linePart.Span.Length != 0 || adornmentElement.Affinity == VST.PositionAffinity.Successor) {
-					BreakBefore = LineBreakCondition.BreakPossible;
-					BreakAfter = LineBreakCondition.BreakRestrained;
-				}
-				else {
-					BreakBefore = LineBreakCondition.BreakRestrained;
-					BreakAfter = LineBreakCondition.BreakPossible;
-				}
-				HasFixedSize = true;
 				Length = linePart.ColumnLength;
 				Properties = linePart.TextRunProperties;
 			}
 
-			public override void Draw(DrawingContext drawingContext, Point origin, bool rightToLeft, bool sideways) {
+			public override void Draw(DrawingContext drawingContext, Point origin) {
 				// IntraTextAdornment service does this in its own adornment layer
 			}
-
-			public override Rect ComputeBoundingBox(bool rightToLeft, bool sideways) =>
-				new Rect(0, 0, adornmentElement.Width, adornmentElement.TextHeight);
-			public override TextEmbeddedObjectMetrics Format(double remainingParagraphWidth) =>
-				new TextEmbeddedObjectMetrics(adornmentElement.Width, adornmentElement.TextHeight, adornmentElement.Baseline);
 		}
 
 		public int ConvertColumnToLinePosition(int column) => linePartsCollection.ConvertColumnToLinePosition(column);

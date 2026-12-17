@@ -20,7 +20,7 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Windows;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Hex;
 
 namespace dnSpy.Hex.Operations {
@@ -28,7 +28,7 @@ namespace dnSpy.Hex.Operations {
 		public static byte[]? GetData(bool canBeEmpty) {
 			string s;
 			try {
-				s = Clipboard.GetText();
+				s = DsClipboard.GetText() ?? string.Empty;
 			}
 			catch (ExternalException) { return null; }
 			if (s is null)
@@ -98,7 +98,7 @@ namespace dnSpy.Hex.Operations {
 
 		public static string? GetText(bool canBeEmpty) {
 			try {
-				var s = Clipboard.GetText();
+				var s = DsClipboard.GetText() ?? string.Empty;
 				return !canBeEmpty && s.Length == 0 ? null : s;
 			}
 			catch (ExternalException) { return null; }

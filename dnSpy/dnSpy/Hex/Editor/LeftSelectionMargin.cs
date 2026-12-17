@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Operations;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
@@ -49,34 +50,40 @@ namespace dnSpy.Hex.Editor {
 	sealed class LeftSelectionMargin : WpfHexViewContainerMargin {
 		readonly WpfHexViewHost wpfHexViewHost;
 		readonly HexEditorOperations editorOperations;
+		// Zooms the margin with the hex view
+		readonly LayoutTransformControl zoomControl;
+		static readonly Cursor arrowCursor = new Cursor(StandardCursorType.Arrow);
+
+		public override Control VisualElement => zoomControl;
 
 		public LeftSelectionMargin(WpfHexViewMarginProviderCollectionProvider wpfHexViewMarginProviderCollectionProvider, WpfHexViewHost wpfHexViewHost, HexEditorOperations editorOperations)
 			: base(wpfHexViewMarginProviderCollectionProvider, wpfHexViewHost, PredefinedHexMarginNames.LeftSelection, false) {
-			VisualElement.Cursor = Cursors.Arrow;//TODO: Use an arrow pointing to the right
+			Grid.Cursor = arrowCursor;//TODO: Use an arrow pointing to the right
+			zoomControl = new LayoutTransformControl { Child = Grid };
 			this.wpfHexViewHost = wpfHexViewHost;
 			this.editorOperations = editorOperations ?? throw new ArgumentNullException(nameof(editorOperations));
 			wpfHexViewHost.HexView.ZoomLevelChanged += HexView_ZoomLevelChanged;
 			// Make sure that the user can click anywhere in this margin so we'll get mouse events
 			Grid.Background = Brushes.Transparent;
-			VisualElement.MouseLeftButtonDown += VisualElement_MouseLeftButtonDown;
-			VisualElement.MouseLeftButtonUp += VisualElement_MouseLeftButtonUp;
-			VisualElement.MouseMove += VisualElement_MouseMove;
+			Grid.PointerPressed += Grid_PointerPressed;
+			Grid.PointerReleased += Grid_PointerReleased;
+			Grid.PointerMoved += Grid_PointerMoved;
 		}
 
-		void HexView_ZoomLevelChanged(object? sender, VSTE.ZoomLevelChangedEventArgs e) => VisualElement.LayoutTransform = e.ZoomTransform;
+		void HexView_ZoomLevelChanged(object? sender, VSTE.ZoomLevelChangedEventArgs e) => zoomControl.LayoutTransform = e.ZoomTransform;
 
 		protected override void DisposeCore() {
 			wpfHexViewHost.HexView.ZoomLevelChanged -= HexView_ZoomLevelChanged;
-			VisualElement.MouseLeftButtonDown -= VisualElement_MouseLeftButtonDown;
-			VisualElement.MouseLeftButtonUp -= VisualElement_MouseLeftButtonUp;
-			VisualElement.MouseMove -= VisualElement_MouseMove;
+			Grid.PointerPressed -= Grid_PointerPressed;
+			Grid.PointerReleased -= Grid_PointerReleased;
+			Grid.PointerMoved -= Grid_PointerMoved;
 			base.DisposeCore();
 		}
 
-		void VisualElement_MouseLeftButtonDown(object? sender, MouseButtonEventArgs e) {
-			if (VisualElement.CaptureMouse()) {
+		void Grid_PointerPressed(object? sender, PointerPressedEventArgs e) {
+			if (e.GetCurrentPoint(Grid).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed && CaptureMouse(e.Pointer)) {
 				var line = HexMouseLocation.Create(wpfHexViewHost.HexView, e, insertionPosition: false).HexViewLine;
-				editorOperations.SelectLine(line, (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+				editorOperations.SelectLine(line, (e.KeyModifiers & KeyModifiers.Shift) != 0);
 				mouseCaptured = true;
 				e.Handled = true;
 				return;
@@ -84,7 +91,17 @@ namespace dnSpy.Hex.Editor {
 		}
 		bool mouseCaptured;
 
-		void VisualElement_MouseMove(object? sender, MouseEventArgs e) {
+		bool CaptureMouse(IPointer pointer) {
+			pointer.Capture(Grid);
+			return pointer.Captured == Grid;
+		}
+
+		void Grid_PointerMoved(object? sender, PointerEventArgs e) {
+			// The left button is released while another button is down
+			if (e.GetCurrentPoint(Grid).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased) {
+				OnMouseLeftButtonUp(e);
+				return;
+			}
 			if (mouseCaptured) {
 				var mouseLoc = HexMouseLocation.Create(wpfHexViewHost.HexView, e, insertionPosition: false);
 				var line = mouseLoc.HexViewLine;
@@ -102,10 +119,16 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		void VisualElement_MouseLeftButtonUp(object? sender, MouseButtonEventArgs e) {
+		void Grid_PointerReleased(object? sender, PointerReleasedEventArgs e) {
+			if (e.GetCurrentPoint(Grid).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased)
+				OnMouseLeftButtonUp(e);
+		}
+
+		void OnMouseLeftButtonUp(PointerEventArgs e) {
 			if (mouseCaptured) {
 				mouseCaptured = false;
-				VisualElement.ReleaseMouseCapture();
+				if (e.Pointer.Captured == Grid)
+					e.Pointer.Capture(null);
 				e.Handled = true;
 				return;
 			}

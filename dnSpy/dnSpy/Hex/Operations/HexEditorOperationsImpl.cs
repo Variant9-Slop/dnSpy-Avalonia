@@ -23,7 +23,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using System.Windows;
+using Avalonia.Input;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
@@ -620,19 +621,23 @@ namespace dnSpy.Hex.Operations {
 
 		public override void ResetSelection() => Selection.Clear();
 
-		const string VS_COPY_FULL_LINE_DATA_FORMAT = "VisualStudioEditorOperationsLineCutCopyClipboardTag";
-		const string VS_COPY_BOX_DATA_FORMAT = "MSDEVColumnSelect";
+		// Presence flags shared with Visual Studio: their data isn't read
+		static readonly DataFormat<byte[]> VS_COPY_FULL_LINE_DATA_FORMAT = DataFormat.CreateBytesPlatformFormat("VisualStudioEditorOperationsLineCutCopyClipboardTag");
+		static readonly DataFormat<byte[]> VS_COPY_BOX_DATA_FORMAT = DataFormat.CreateBytesPlatformFormat("MSDEVColumnSelect");
+		static readonly byte[] presenceFlagData = new byte[] { 1 };
 		bool CopyToClipboard(string text, string? htmlText, bool isFullLineData, bool isBoxData) {
 			try {
-				var dataObj = new DataObject();
+				var dataObj = new DataTransferItem();
 				dataObj.SetText(text);
 				if (isFullLineData)
-					dataObj.SetData(VS_COPY_FULL_LINE_DATA_FORMAT, true);
+					dataObj.Set(VS_COPY_FULL_LINE_DATA_FORMAT, presenceFlagData);
 				if (isBoxData)
-					dataObj.SetData(VS_COPY_BOX_DATA_FORMAT, true);
+					dataObj.Set(VS_COPY_BOX_DATA_FORMAT, presenceFlagData);
 				if (htmlText is not null)
-					dataObj.SetData(DataFormats.Html, htmlText);
-				Clipboard.SetDataObject(dataObj);
+					DsClipboard.SetHtml(dataObj, htmlText);
+				var data = new DataTransfer();
+				data.Add(dataObj);
+				DsClipboard.SetData(data);
 				return true;
 			}
 			catch (ExternalException) {
@@ -826,6 +831,7 @@ namespace dnSpy.Hex.Operations {
 		HexBufferFile? TryGetFile() => TryGetFile(ActiveCaretBufferPosition);
 		HexBufferFile? TryGetFile(HexPosition position) => hexBufferFileService.GetFile(position, checkNestedFiles: false);
 
+		// Reads the clipboard, which waits (D-07): don't use it from a command's CanExecute
 		public override bool CanPaste {
 			get {
 				switch (Caret.Position.Position.ActiveColumn) {

@@ -35,7 +35,6 @@ using dnSpy.Contracts.MVVM.Dialogs;
 using dnSpy.Contracts.Utilities;
 using dnSpy.Properties;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
-using WF = System.Windows.Forms;
 
 namespace dnSpy.Hex.Commands {
 	abstract class HexCommandOperations {

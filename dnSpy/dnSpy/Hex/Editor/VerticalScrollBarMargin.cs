@@ -19,9 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
@@ -46,30 +46,22 @@ namespace dnSpy.Hex.Editor {
 
 	sealed class VerticalScrollBarMargin : WpfHexViewMargin {
 		public override bool Enabled => wpfHexViewHost.HexView.Options.IsVerticalScrollBarEnabled();
-		public override double MarginSize => theScrollBar.ActualWidth;
-		public override FrameworkElement VisualElement => theScrollBar;
+		public override double MarginSize => theScrollBar.IsVisible ? theScrollBar.Bounds.Width : 0;
+		public override Control VisualElement => theScrollBar;
 		HexBufferPoint FirstVisibleLinePoint =>
 			wpfHexViewHost.HexView.HexViewLines?.FirstVisibleLine.BufferStart ??
 			wpfHexViewHost.HexView.BufferLines.GetBufferPositionFromLineNumber(0);
 
 		sealed class TheScrollBar : TE.DsScrollBar {
 			readonly VerticalScrollBarMargin owner;
-			public TheScrollBar(VerticalScrollBarMargin owner) {
-				this.owner = owner;
-
-				// The default implementation can't handle too large max values. It has code that
-				// checks whether OldValue + Inc == OldValue, and that's the case when OldValue is
-				// large enough even when Inc != 0.
-				Add(ScrollBar.LineUpCommand, ScrollEventType.SmallDecrement);
-				Add(ScrollBar.LineDownCommand, ScrollEventType.SmallIncrement);
-				Add(ScrollBar.PageUpCommand, ScrollEventType.LargeDecrement);
-				Add(ScrollBar.PageDownCommand, ScrollEventType.LargeIncrement);
+			// The line and page buttons raise Scroll even when Value can't change (large maximum values), and
+			// OnScroll scrolls by a line or page without using Value
+			public TheScrollBar(VerticalScrollBarMargin owner) => this.owner = owner;
+			// The margin handles its scroll bar's visibility changes
+			public new event EventHandler? IsVisibleInWindowChanged {
+				add => base.IsVisibleInWindowChanged += value;
+				remove => base.IsVisibleInWindowChanged -= value;
 			}
-
-			void Add(RoutedCommand routedCommand, ScrollEventType @event) =>
-				CommandBindings.Add(new CommandBinding(routedCommand,
-					(s, e) => owner.OnScroll(new ScrollEventArgs(@event, Value)),
-					(s, e) => { e.CanExecute = true; }));
 
 			protected override void OnScroll(ScrollEventArgs e) => owner.OnScroll(e);
 		}
@@ -84,16 +76,15 @@ namespace dnSpy.Hex.Editor {
 			theScrollBar = new TheScrollBar(this);
 			this.wpfHexViewHost = wpfHexViewHost ?? throw new ArgumentNullException(nameof(wpfHexViewHost));
 			scrollMap = scrollMapFactoryService.Create(wpfHexViewHost.HexView);
-			theScrollBar.IsVisibleChanged += VerticalScrollBarMargin_IsVisibleChanged;
+			theScrollBar.IsVisibleInWindowChanged += VerticalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfHexViewHost.HexView.Options.OptionChanged += Options_OptionChanged;
-			theScrollBar.SetResourceReference(FrameworkElement.StyleProperty, typeof(ScrollBar));
 			theScrollBar.HorizontalAlignment = HorizontalAlignment.Center;
-			theScrollBar.Orientation = System.Windows.Controls.Orientation.Vertical;
+			theScrollBar.Orientation = Orientation.Vertical;
 			theScrollBar.SmallChange = 1;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => theScrollBar.Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => theScrollBar.Visibility = Enabled ? ScrollBarVisibility.Visible : ScrollBarVisibility.Hidden;
 
 		public override HexViewMargin? GetHexViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedHexMarginNames.VerticalScrollBar, marginName) ? this : null;
@@ -138,8 +129,8 @@ namespace dnSpy.Hex.Editor {
 				UpdateVisibility();
 		}
 
-		void VerticalScrollBarMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (theScrollBar.Visibility == Visibility.Visible) {
+		void VerticalScrollBarMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (theScrollBar.IsVisible) {
 				RegisterEvents();
 				UpdateMinMax();
 				theScrollBar.LargeChange = scrollMap.ThumbSize;
@@ -174,7 +165,7 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		protected override void DisposeCore() {
-			theScrollBar.IsVisibleChanged -= VerticalScrollBarMargin_IsVisibleChanged;
+			theScrollBar.IsVisibleInWindowChanged -= VerticalScrollBarMargin_IsVisibleInWindowChanged;
 			wpfHexViewHost.HexView.Options.OptionChanged -= Options_OptionChanged;
 			UnregisterEvents();
 			(scrollMap as IDisposable)?.Dispose();

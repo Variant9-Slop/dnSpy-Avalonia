@@ -19,7 +19,7 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 using dnSpy.Contracts.Hex.Formatting;
 using VST = Microsoft.VisualStudio.Text;
 

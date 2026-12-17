@@ -21,7 +21,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex.Editor;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 using VSUTIL = Microsoft.VisualStudio.Utilities;
@@ -49,24 +49,24 @@ namespace dnSpy.Hex.Editor {
 			this.wpfHexView = wpfHexView ?? throw new ArgumentNullException(nameof(wpfHexView));
 		}
 
-		HexMouseLocation GetMouseLocation(MouseEventArgs e) => HexMouseLocation.Create(wpfHexView, e, insertionPosition: false);
+		HexMouseLocation GetMouseLocation(PointerEventArgs e) => HexMouseLocation.Create(wpfHexView, e, insertionPosition: false);
 
-		public override void PostprocessMouseMove(MouseEventArgs e) => UpdateMouse(e);
-		public override void PostprocessMouseEnter(MouseEventArgs e) => UpdateMouse(e);
+		public override void PostprocessMouseMove(PointerEventArgs e) => UpdateMouse(e);
+		public override void PostprocessMouseEnter(PointerEventArgs e) => UpdateMouse(e);
 
-		void UpdateMouse(MouseEventArgs e) {
+		void UpdateMouse(PointerEventArgs e) {
 			if (!wpfHexView.BufferLines.ShowOffset)
 				return;
 			var loc = GetMouseLocation(e);
 			if (wpfHexView.BufferLines.OffsetSpan.Contains(loc.Position))
-				offsetCursorProvider.CursorInfo = new HexCursorInfo(Cursors.Arrow, PredefinedHexCursorPriorities.Offset);
+				offsetCursorProvider.CursorInfo = new HexCursorInfo(Cursor.Default, PredefinedHexCursorPriorities.Offset);
 			else
 				ResetCursorInfo();
 		}
 
 		void ResetCursorInfo() => offsetCursorProvider.CursorInfo = default;
 
-		public override void PostprocessMouseLeave(MouseEventArgs e) => ResetCursorInfo();
+		public override void PostprocessMouseLeave(PointerEventArgs e) => ResetCursorInfo();
 	}
 
 	[Export(typeof(HexCursorProviderFactory))]

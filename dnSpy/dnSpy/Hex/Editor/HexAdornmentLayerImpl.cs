@@ -21,9 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
@@ -32,7 +31,7 @@ using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Hex.Editor {
 	sealed class HexAdornmentLayerImpl : HexAdornmentLayer {
-		public override FrameworkElement VisualElement => canvas;
+		public override Control VisualElement => canvas;
 		public override WpfHexView HexView { get; }
 		public MetadataAndOrder<IAdornmentLayersMetadata> Info { get; }
 		public override bool IsEmpty => adornmentLayerElements.Count == 0;
@@ -49,7 +48,7 @@ namespace dnSpy.Hex.Editor {
 			adornmentLayerElements = new List<HexAdornmentLayerElementImpl>();
 		}
 
-		public override bool AddAdornment(VSTE.AdornmentPositioningBehavior behavior, HexBufferSpan? visualSpan, object? tag, UIElement adornment, VSTE.AdornmentRemovedCallback? removedCallback) {
+		public override bool AddAdornment(VSTE.AdornmentPositioningBehavior behavior, HexBufferSpan? visualSpan, object? tag, Control adornment, VSTE.AdornmentRemovedCallback? removedCallback) {
 			if (adornment is null)
 				throw new ArgumentNullException(nameof(adornment));
 			if (visualSpan is not null && visualSpan.Value.IsDefault)
@@ -73,7 +72,7 @@ namespace dnSpy.Hex.Editor {
 			return canAdd;
 		}
 
-		public override void RemoveAdornment(UIElement adornment) {
+		public override void RemoveAdornment(Control adornment) {
 			if (adornment is null)
 				throw new ArgumentNullException(nameof(adornment));
 			for (int i = 0; i < adornmentLayerElements.Count; i++) {
@@ -87,9 +86,9 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		internal bool IsMouseOverOverlayLayerElement(MouseEventArgs e) {
-			foreach (UIElement? elem in canvas.Children) {
-				if (elem!.IsMouseOver)
+		internal bool IsMouseOverOverlayLayerElement(PointerEventArgs e) {
+			foreach (var elem in canvas.Children) {
+				if (elem.IsPointerOver)
 					return true;
 			}
 			return false;

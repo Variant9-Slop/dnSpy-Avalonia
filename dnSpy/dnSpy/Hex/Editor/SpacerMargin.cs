@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
 using CTC = dnSpy.Contracts.Text.Classification;
@@ -54,14 +54,14 @@ namespace dnSpy.Hex.Editor {
 	sealed class SpacerMargin : WpfHexViewMargin {
 		const int SELECTION_MARGIN_WIDTH = 10;
 		public override bool Enabled => wpfHexViewHost.HexView.Options.IsSelectionMarginEnabled();
-		public override double MarginSize => frameworkElement.ActualWidth;
-		public override FrameworkElement VisualElement => frameworkElement;
+		public override double MarginSize => frameworkElement.IsVisible ? frameworkElement.Bounds.Width : 0;
+		public override Control VisualElement => frameworkElement;
 
-		readonly FrameworkElement frameworkElement;
+		readonly Control frameworkElement;
 		readonly WpfHexViewHost wpfHexViewHost;
 
 		public SpacerMargin(WpfHexViewHost wpfHexViewHost) {
-			frameworkElement = new FrameworkElement();
+			frameworkElement = new Control();
 			this.wpfHexViewHost = wpfHexViewHost ?? throw new ArgumentNullException(nameof(wpfHexViewHost));
 			wpfHexViewHost.HexView.Options.OptionChanged += Options_OptionChanged;
 			frameworkElement.Width = SELECTION_MARGIN_WIDTH;
@@ -70,7 +70,7 @@ namespace dnSpy.Hex.Editor {
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => frameworkElement.Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => frameworkElement.IsVisible = Enabled;
 
 		public override HexViewMargin? GetHexViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(marginName, PredefinedHexMarginNames.Spacer) ? this : null;

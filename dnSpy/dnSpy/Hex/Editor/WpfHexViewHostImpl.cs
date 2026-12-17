@@ -20,14 +20,16 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
 using dnSpy.Contracts.Hex.Operations;
 using dnSpy.Contracts.Themes;
+using TE = dnSpy.Text.Editor;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Hex.Editor {
@@ -36,11 +38,12 @@ namespace dnSpy.Hex.Editor {
 		bool isClosed;
 		public override WpfHexView HexView { get; }
 		public override event EventHandler? Closed;
-		public override Control HostControl => contentControl;
+		public override TemplatedControl HostControl => contentControl;
 
 		readonly ContentControl contentControl;
 		readonly WpfHexViewMargin[] containerMargins;
 		readonly Grid grid;
+		readonly LayoutTransformControl zoomControl;
 		readonly HexEditorOperationsFactoryService editorOperationsFactoryService;
 		readonly IThemeService themeService;
 
@@ -54,7 +57,7 @@ namespace dnSpy.Hex.Editor {
 			HexView = wpfHexView ?? throw new ArgumentNullException(nameof(wpfHexView));
 			contentControl.Focusable = false;
 			contentControl.Content = grid;
-			contentControl.MouseWheel += ContentControl_MouseWheel;
+			contentControl.PointerWheelChanged += ContentControl_PointerWheelChanged;
 
 			themeService.ThemeChanged += ThemeService_ThemeChanged;
 			HexView.BackgroundBrushChanged += HexView_BackgroundBrushChanged;
@@ -67,17 +70,25 @@ namespace dnSpy.Hex.Editor {
 			containerMargins[2] = CreateContainerMargin(wpfHexViewMarginProviderCollectionProvider, PredefinedHexMarginNames.BottomRightCorner, true, 2, 2, 1);
 			containerMargins[3] = CreateContainerMargin(wpfHexViewMarginProviderCollectionProvider, PredefinedHexMarginNames.Left, false, 1, 0, 1);
 			containerMargins[4] = CreateContainerMargin(wpfHexViewMarginProviderCollectionProvider, PredefinedHexMarginNames.Right, false, 1, 2, 1);
-			Add(HexView.VisualElement, 1, 1, 1);
+			// The view is shown scaled by its zoom level, which the margins don't use
+			zoomControl = new LayoutTransformControl {
+				Child = HexView.VisualElement,
+				LayoutTransform = TE.WpfTextView.CreateZoomTransform(HexView.ZoomLevel / 100),
+			};
+			HexView.ZoomLevelChanged += HexView_ZoomLevelChanged;
+			Add(zoomControl, 1, 1, 1);
 			HexView.SetContainer(grid);
 			Debug2.Assert(!containerMargins.Any(a => a is null));
 
 			if (setFocus) {
-				contentControl.Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					if (!HexView.IsClosed)
 						HexView.VisualElement.Focus();
-				}));
+				}, DispatcherPriority.Render);
 			}
 		}
+
+		void HexView_ZoomLevelChanged(object? sender, VSTE.ZoomLevelChangedEventArgs e) => zoomControl.LayoutTransform = e.ZoomTransform;
 
 		void ThemeService_ThemeChanged(object? sender, ThemeChangedEventArgs e) => UpdateIsInContrastMode();
 
@@ -87,16 +98,16 @@ namespace dnSpy.Hex.Editor {
 		WpfHexViewMargin CreateContainerMargin(WpfHexViewMarginProviderCollectionProvider wpfHexViewMarginProviderCollectionProvider, string name, bool isHorizontal, int row, int column, int columnSpan) {
 			var margin = new WpfHexViewContainerMargin(wpfHexViewMarginProviderCollectionProvider, this, name, isHorizontal);
 			Add(margin.VisualElement, row, column, columnSpan);
-			margin.VisualElement.AddHandler(UIElement.MouseDownEvent, new MouseButtonEventHandler(Margin_VisualElement_MouseDown), true);
+			margin.VisualElement.AddHandler(InputElement.PointerPressedEvent, Margin_VisualElement_PointerPressed, RoutingStrategies.Bubble, true);
 			return margin;
 		}
 
-		void Margin_VisualElement_MouseDown(object? sender, MouseButtonEventArgs e) {
+		void Margin_VisualElement_PointerPressed(object? sender, PointerPressedEventArgs e) {
 			if (!contentControl.IsKeyboardFocusWithin)
 				HexView.VisualElement.Focus();
 		}
 
-		void Add(UIElement elem, int row, int column, int columnSpan) {
+		void Add(Control elem, int row, int column, int columnSpan) {
 			grid.Children.Add(elem);
 			if (row != 0)
 				Grid.SetRow(elem, row);
@@ -131,8 +142,9 @@ namespace dnSpy.Hex.Editor {
 			Closed?.Invoke(this, EventArgs.Empty);
 			themeService.ThemeChanged -= ThemeService_ThemeChanged;
 			HexView.BackgroundBrushChanged -= HexView_BackgroundBrushChanged;
+			HexView.ZoomLevelChanged -= HexView_ZoomLevelChanged;
 			foreach (var margin in containerMargins) {
-				margin.VisualElement.MouseDown -= Margin_VisualElement_MouseDown;
+				margin.VisualElement.RemoveHandler(InputElement.PointerPressedEvent, Margin_VisualElement_PointerPressed);
 				margin.Dispose();
 			}
 		}
@@ -147,38 +159,50 @@ namespace dnSpy.Hex.Editor {
 			return null;
 		}
 
-		static int GetScrollWheelLines() {
-			if (!SystemParameters.IsMouseWheelPresent)
-				return 1;
-			return SystemParameters.WheelScrollLines;
-		}
+		// Windows' default number of lines per wheel notch; Avalonia doesn't expose the system setting
+		static int GetScrollWheelLines() => 3;
 
-		void ContentControl_MouseWheel(object? sender, MouseWheelEventArgs e) {
+		// Delta is 1.0 per wheel notch
+		void ContentControl_PointerWheelChanged(object? sender, PointerWheelEventArgs e) {
 			if (!IsClosed && !e.Handled) {
 				e.Handled = true;
-				if (e.Delta == 0)
+				var delta = e.Delta.Y;
+				if (delta == 0)
 					return;
 
-				if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && CanMouseWheelZoom) {
+				if ((e.KeyModifiers & KeyModifiers.Control) != 0 && CanMouseWheelZoom) {
+					int notches = TakeWholeUnits(ref wheelZoomNotches, delta);
 					var editorOperations = editorOperationsFactoryService.GetEditorOperations(HexView);
-					if (e.Delta > 0)
+					for (int i = 0; i < notches; i++)
 						editorOperations.ZoomIn();
-					else
+					for (int i = 0; i > notches; i--)
 						editorOperations.ZoomOut();
 				}
-				else if (Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift)) {
-					var pixelCount = -(double)e.Delta * HexView.FormattedLineSource.ColumnWidth * 10 / 120.0;
+				else if ((e.KeyModifiers & KeyModifiers.Shift) != 0) {
+					var pixelCount = -delta * HexView.FormattedLineSource.ColumnWidth * 10;
 					HexView.ViewScroller.ScrollViewportHorizontallyByPixels(pixelCount);
 				}
 				else {
 					int lines = GetScrollWheelLines();
-					var direction = e.Delta < 0 ? VSTE.ScrollDirection.Down : VSTE.ScrollDirection.Up;
+					var direction = delta < 0 ? VSTE.ScrollDirection.Down : VSTE.ScrollDirection.Up;
 					if (lines >= 0)
-						HexView.ViewScroller.ScrollViewportVerticallyByLines(direction, lines);
+						HexView.ViewScroller.ScrollViewportVerticallyByLines(direction, Math.Abs(TakeWholeUnits(ref wheelScrollLines, delta * lines)));
 					else
 						HexView.ViewScroller.ScrollViewportVerticallyByPage(direction);
 				}
 			}
+		}
+
+		// Touchpads and smooth scrolling wheels send fractions of a notch: they're added up until there's a whole line
+		// to scroll or notch to zoom. A change of direction discards the remainder.
+		double wheelScrollLines, wheelZoomNotches;
+		static int TakeWholeUnits(ref double accumulated, double amount) {
+			if (Math.Sign(accumulated) == -Math.Sign(amount))
+				accumulated = 0;
+			accumulated += amount;
+			int whole = (int)Math.Round(accumulated, 9);
+			accumulated -= whole;
+			return whole;
 		}
 
 		bool CanMouseWheelZoom =>

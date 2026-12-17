@@ -21,11 +21,12 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
+using TE = dnSpy.Text.Editor;
 using VST = Microsoft.VisualStudio.Text;
 using VSTF = Microsoft.VisualStudio.Text.Formatting;
 
@@ -137,13 +138,11 @@ namespace dnSpy.Hex.Editor {
 				throw new ArgumentException();
 
 			bool createOutlinedPath = false;
-			PathGeometry? geo = null;
+			GeometryGroup? geo = null;
 			var textBounds = line.GetNormalizedTextBounds(span);
 			HexMarkerHelper.AddGeometries(hexView, textBounds, isLineGeometry, clipToViewport, padding, 0, ref geo, ref createOutlinedPath);
 			if (createOutlinedPath)
-				geo = geo!.GetOutlinedPathGeometry();
-			if (geo is not null && geo.CanFreeze)
-				geo.Freeze();
+				return TE.MarkerHelper.GetOutlinedGeometry(geo!);
 			return geo;
 		}
 
@@ -162,13 +161,11 @@ namespace dnSpy.Hex.Editor {
 				throw new ArgumentException();
 
 			bool createOutlinedPath = false;
-			PathGeometry? geo = null;
+			GeometryGroup? geo = null;
 			var textBounds = GetNormalizedTextBounds(bufferSpan, flags);
 			HexMarkerHelper.AddGeometries(hexView, textBounds, isLineGeometry, clipToViewport, padding, 0, ref geo, ref createOutlinedPath);
 			if (createOutlinedPath)
-				geo = geo!.GetOutlinedPathGeometry();
-			if (geo is not null && geo.CanFreeze)
-				geo.Freeze();
+				return TE.MarkerHelper.GetOutlinedGeometry(geo!);
 			return geo;
 		}
 

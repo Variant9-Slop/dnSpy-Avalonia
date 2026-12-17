@@ -19,8 +19,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Hex.MEF;
 
@@ -35,16 +35,13 @@ namespace dnSpy.Hex.Editor {
 			this.keyProcessorProviders = keyProcessorProviders;
 			keyProcessors = Array.Empty<HexKeyProcessor>();
 			wpfHexView.Closed += WpfHexView_Closed;
-			wpfHexView.VisualElement.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(VisualElement_KeyDown), true);
-			wpfHexView.VisualElement.AddHandler(UIElement.KeyUpEvent, new KeyEventHandler(VisualElement_KeyUp), true);
-			wpfHexView.VisualElement.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(VisualElement_PreviewKeyDown), true);
-			wpfHexView.VisualElement.AddHandler(UIElement.PreviewKeyUpEvent, new KeyEventHandler(VisualElement_PreviewKeyUp), true);
-			wpfHexView.VisualElement.AddHandler(UIElement.TextInputEvent, new TextCompositionEventHandler(VisualElement_TextInput), true);
-			wpfHexView.VisualElement.AddHandler(UIElement.PreviewTextInputEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInput), true);
-			wpfHexView.VisualElement.AddHandler(TextCompositionManager.TextInputStartEvent, new TextCompositionEventHandler(VisualElement_TextInputStart), true);
-			wpfHexView.VisualElement.AddHandler(TextCompositionManager.PreviewTextInputStartEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputStart), true);
-			wpfHexView.VisualElement.AddHandler(TextCompositionManager.TextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_TextInputUpdate), true);
-			wpfHexView.VisualElement.AddHandler(TextCompositionManager.PreviewTextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputUpdate), true);
+			// Preview handlers run while the event tunnels down to the focused element
+			wpfHexView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_KeyDown, RoutingStrategies.Bubble, true);
+			wpfHexView.VisualElement.AddHandler(InputElement.KeyUpEvent, VisualElement_KeyUp, RoutingStrategies.Bubble, true);
+			wpfHexView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown, RoutingStrategies.Tunnel, true);
+			wpfHexView.VisualElement.AddHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp, RoutingStrategies.Tunnel, true);
+			wpfHexView.VisualElement.AddHandler(InputElement.TextInputEvent, VisualElement_TextInput, RoutingStrategies.Bubble, true);
+			wpfHexView.VisualElement.AddHandler(InputElement.TextInputEvent, VisualElement_PreviewTextInput, RoutingStrategies.Tunnel, true);
 			Reinitialize();
 		}
 
@@ -79,7 +76,7 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		void VisualElement_TextInput(object? sender, TextCompositionEventArgs e) {
+		void VisualElement_TextInput(object? sender, TextInputEventArgs e) {
 			var array = keyProcessors;
 			foreach (var keyProcessor in array) {
 				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
@@ -87,43 +84,11 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		void VisualElement_PreviewTextInput(object? sender, TextCompositionEventArgs e) {
+		void VisualElement_PreviewTextInput(object? sender, TextInputEventArgs e) {
 			var array = keyProcessors;
 			foreach (var keyProcessor in array) {
 				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
 					keyProcessor.PreviewTextInput(e);
-			}
-		}
-
-		void VisualElement_TextInputStart(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.TextInputStart(e);
-			}
-		}
-
-		void VisualElement_PreviewTextInputStart(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.PreviewTextInputStart(e);
-			}
-		}
-
-		void VisualElement_TextInputUpdate(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.TextInputUpdate(e);
-			}
-		}
-
-		void VisualElement_PreviewTextInputUpdate(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.PreviewTextInputUpdate(e);
 			}
 		}
 
@@ -150,16 +115,12 @@ namespace dnSpy.Hex.Editor {
 		void WpfHexView_Closed(object? sender, EventArgs e) {
 			CleanUp();
 			wpfHexView.Closed -= WpfHexView_Closed;
-			wpfHexView.VisualElement.RemoveHandler(UIElement.KeyDownEvent, new KeyEventHandler(VisualElement_KeyDown));
-			wpfHexView.VisualElement.RemoveHandler(UIElement.KeyUpEvent, new KeyEventHandler(VisualElement_KeyUp));
-			wpfHexView.VisualElement.RemoveHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(VisualElement_PreviewKeyDown));
-			wpfHexView.VisualElement.RemoveHandler(UIElement.PreviewKeyUpEvent, new KeyEventHandler(VisualElement_PreviewKeyUp));
-			wpfHexView.VisualElement.RemoveHandler(UIElement.TextInputEvent, new TextCompositionEventHandler(VisualElement_TextInput));
-			wpfHexView.VisualElement.RemoveHandler(UIElement.PreviewTextInputEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInput));
-			wpfHexView.VisualElement.RemoveHandler(TextCompositionManager.TextInputStartEvent, new TextCompositionEventHandler(VisualElement_TextInputStart));
-			wpfHexView.VisualElement.RemoveHandler(TextCompositionManager.PreviewTextInputStartEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputStart));
-			wpfHexView.VisualElement.RemoveHandler(TextCompositionManager.TextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_TextInputUpdate));
-			wpfHexView.VisualElement.RemoveHandler(TextCompositionManager.PreviewTextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputUpdate));
+			wpfHexView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_KeyDown);
+			wpfHexView.VisualElement.RemoveHandler(InputElement.KeyUpEvent, VisualElement_KeyUp);
+			wpfHexView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown);
+			wpfHexView.VisualElement.RemoveHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp);
+			wpfHexView.VisualElement.RemoveHandler(InputElement.TextInputEvent, VisualElement_TextInput);
+			wpfHexView.VisualElement.RemoveHandler(InputElement.TextInputEvent, VisualElement_PreviewTextInput);
 		}
 	}
 }

@@ -20,9 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Hex.MEF;
 
@@ -66,17 +65,10 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void WpfHexView_LayoutChanged(object? sender, HexViewLayoutChangedEventArgs e) {
-			if (Width != wpfHexView.VisualElement.ActualWidth || Height != wpfHexView.VisualElement.ActualHeight) {
-				Width = wpfHexView.VisualElement.ActualWidth;
-				Height = wpfHexView.VisualElement.ActualHeight;
-				if (layerKind == HexLayerKind.Normal) {
-					// Needed when HW acceleration isn't enabled (virtual machine or remote desktop).
-					// https://msdn.microsoft.com/en-us/library/system.windows.media.visual.visualscrollableareaclip(v=vs.110).aspx
-					// It's ignored if HW acceleration is enabled.
-					// This will reduce the number of bytes sent over the network and should speed up the display
-					// if it's a slow connection.
-					VisualScrollableAreaClip = new Rect(0, 0, Width, Height);
-				}
+			var size = wpfHexView.VisualElement.Bounds.Size;
+			if (Width != size.Width || Height != size.Height) {
+				Width = size.Width;
+				Height = size.Height;
 			}
 
 			if (layerKind == HexLayerKind.Normal) {
@@ -90,7 +82,7 @@ namespace dnSpy.Hex.Editor {
 			wpfHexView.LayoutChanged -= WpfHexView_LayoutChanged;
 		}
 
-		internal bool IsMouseOverOverlayLayerElement(MouseEventArgs e) {
+		internal bool IsMouseOverOverlayLayerElement(PointerEventArgs e) {
 			foreach (var layer in adornmentLayers) {
 				if (layer.IsMouseOverOverlayLayerElement(e))
 					return true;

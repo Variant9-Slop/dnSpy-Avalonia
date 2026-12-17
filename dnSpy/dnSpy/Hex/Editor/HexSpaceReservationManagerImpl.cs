@@ -20,8 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using VSTA = Microsoft.VisualStudio.Text.Adornments;
@@ -84,7 +84,7 @@ namespace dnSpy.Hex.Editor {
 			return true;
 		}
 
-		public override HexSpaceReservationAgent CreatePopupAgent(HexLineSpan lineSpan, VSTA.PopupStyles style, UIElement content) {
+		public override HexSpaceReservationAgent CreatePopupAgent(HexLineSpan lineSpan, VSTA.PopupStyles style, Control content) {
 			if (wpfHexView.IsClosed)
 				throw new InvalidOperationException();
 			if (lineSpan.IsDefault)
@@ -141,13 +141,13 @@ namespace dnSpy.Hex.Editor {
 			if (spaceReservationAgents.Count == 0)
 				return;
 
-			bool isVisible = wpfHexView.VisualElement.IsVisible;
+			bool isVisible = wpfHexView.VisualElement.IsEffectivelyVisible && TopLevel.GetTopLevel(wpfHexView.VisualElement) is not null;
 			for (int i = spaceReservationAgents.Count - 1; i >= 0; i--) {
 				var agent = spaceReservationAgents[i];
 				var geometry = isVisible ? agent.PositionAndDisplay(reservedSpace) : null;
 				if (geometry is null)
 					RemoveAgent(agent);
-				else if (!geometry.IsEmpty())
+				else if (geometry.Bounds != default)
 					reservedSpace.Children.Add(geometry);
 			}
 

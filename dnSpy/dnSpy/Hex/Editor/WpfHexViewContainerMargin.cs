@@ -18,15 +18,14 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Editor;
 
 namespace dnSpy.Hex.Editor {
 	class WpfHexViewContainerMargin : WpfHexViewMargin {
 		public override bool Enabled => true;
-		public override double MarginSize => isHorizontal ? grid.ActualHeight : grid.ActualWidth;
-		public override FrameworkElement VisualElement => grid;
+		public override double MarginSize => isHorizontal ? grid.Bounds.Height : grid.Bounds.Width;
+		public override Control VisualElement => grid;
 		protected Grid Grid => grid;
 
 		readonly Grid grid;

@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using VSUTIL = Microsoft.VisualStudio.Utilities;
 

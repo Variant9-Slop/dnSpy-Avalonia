@@ -18,7 +18,8 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Layout;
 using dnSpy.Contracts.Hex.Editor;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 using VSUTIL = Microsoft.VisualStudio.Utilities;

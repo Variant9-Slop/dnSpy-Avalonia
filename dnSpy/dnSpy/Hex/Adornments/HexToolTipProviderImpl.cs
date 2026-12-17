@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Adornments;
 using dnSpy.Contracts.Hex.Editor;
@@ -75,15 +76,15 @@ namespace dnSpy.Hex.Adornments {
 			}
 		}
 
-		UIElement? GetUIElement(object toolTipContent) {
-			if (toolTipContent is UIElement elem)
+		Control? GetUIElement(object toolTipContent) {
+			if (toolTipContent is Control elem)
 				return elem;
 			if (toolTipContent is string s)
 				return CreateUIElement(s);
 			return null;
 		}
 
-		UIElement CreateUIElement(string s) {
+		Control CreateUIElement(string s) {
 			var border = new Border {
 				Child = new TextBlock {
 					Text = s,
@@ -91,9 +92,9 @@ namespace dnSpy.Hex.Adornments {
 				},
 				BorderThickness = new Thickness(1),
 			};
-			border.SetResourceReference(Control.BackgroundProperty, "ToolTipBackground");
-			border.SetResourceReference(Control.ForegroundProperty, "ToolTipForeground");
-			border.SetResourceReference(Border.BorderBrushProperty, "ToolTipBorderBrush");
+			border.Bind(Border.BackgroundProperty, border.GetResourceObservable("ToolTipBackground"));
+			border.Bind(TextElement.ForegroundProperty, border.GetResourceObservable("ToolTipForeground"));
+			border.Bind(Border.BorderBrushProperty, border.GetResourceObservable("ToolTipBorderBrush"));
 			return border;
 		}
 	}

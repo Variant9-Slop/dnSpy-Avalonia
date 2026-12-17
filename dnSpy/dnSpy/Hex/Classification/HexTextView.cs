@@ -18,8 +18,8 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex.Editor;
 using VST = Microsoft.VisualStudio.Text;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
@@ -28,7 +28,7 @@ using VSTP = Microsoft.VisualStudio.Text.Projection;
 using VSUTIL = Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Hex.Classification {
-	sealed class HexTextView : VSTE.IWpfTextView {
+	sealed class HexTextView : VSTE.IAvaloniaTextView {
 		readonly HexView hexView;
 
 		public HexTextView(HexView hexView) {
@@ -50,18 +50,18 @@ namespace dnSpy.Hex.Classification {
 		VSUTIL.PropertyCollection VSUTIL.IPropertyOwner.Properties => hexView.Properties;
 		public event EventHandler? Closed;
 
-		Brush VSTE.IWpfTextView.Background {
+		IBrush VSTE.IAvaloniaTextView.Background {
 			get => throw new NotImplementedException();
 			set => throw new NotImplementedException();
 		}
 		VSTP.IBufferGraph VSTE.ITextView.BufferGraph => throw new NotImplementedException();
 		VSTE.ITextCaret VSTE.ITextView.Caret => throw new NotImplementedException();
-		VSTF.IFormattedLineSource VSTE.IWpfTextView.FormattedLineSource => throw new NotImplementedException();
+		VSTF.IFormattedLineSource VSTE.IAvaloniaTextView.FormattedLineSource => throw new NotImplementedException();
 		bool VSTE.ITextView.HasAggregateFocus => throw new NotImplementedException();
 		bool VSTE.ITextView.InLayout => throw new NotImplementedException();
 		bool VSTE.ITextView.IsMouseOverViewOrAdornments => throw new NotImplementedException();
 		double VSTE.ITextView.LineHeight => throw new NotImplementedException();
-		VSTF.ILineTransformSource VSTE.IWpfTextView.LineTransformSource => throw new NotImplementedException();
+		VSTF.ILineTransformSource VSTE.IAvaloniaTextView.LineTransformSource => throw new NotImplementedException();
 		double VSTE.ITextView.MaxTextRightCoordinate => throw new NotImplementedException();
 		VST.ITrackingSpan VSTE.ITextView.ProvisionalTextHighlight {
 			get => throw new NotImplementedException();
@@ -73,7 +73,7 @@ namespace dnSpy.Hex.Classification {
 		VST.ITextDataModel VSTE.ITextView.TextDataModel => throw new NotImplementedException();
 		VST.ITextSnapshot VSTE.ITextView.TextSnapshot => throw new NotImplementedException();
 		VSTE.ITextViewLineCollection VSTE.ITextView.TextViewLines => throw new NotImplementedException();
-		VSTE.IWpfTextViewLineCollection VSTE.IWpfTextView.TextViewLines => throw new NotImplementedException();
+		VSTE.IAvaloniaTextViewLineCollection VSTE.IAvaloniaTextView.TextViewLines => throw new NotImplementedException();
 		VSTE.ITextViewModel VSTE.ITextView.TextViewModel => throw new NotImplementedException();
 		double VSTE.ITextView.ViewportBottom => throw new NotImplementedException();
 		double VSTE.ITextView.ViewportHeight => throw new NotImplementedException();
@@ -85,14 +85,14 @@ namespace dnSpy.Hex.Classification {
 		double VSTE.ITextView.ViewportTop => throw new NotImplementedException();
 		double VSTE.ITextView.ViewportWidth => throw new NotImplementedException();
 		VSTE.IViewScroller VSTE.ITextView.ViewScroller => throw new NotImplementedException();
-		FrameworkElement VSTE.IWpfTextView.VisualElement => throw new NotImplementedException();
+		Control VSTE.IAvaloniaTextView.VisualElement => throw new NotImplementedException();
 		VST.ITextSnapshot VSTE.ITextView.VisualSnapshot => throw new NotImplementedException();
-		double VSTE.IWpfTextView.ZoomLevel {
+		double VSTE.IAvaloniaTextView.ZoomLevel {
 			get => throw new NotImplementedException();
 			set => throw new NotImplementedException();
 		}
 
-		event EventHandler<VSTE.BackgroundBrushChangedEventArgs>? VSTE.IWpfTextView.BackgroundBrushChanged {
+		event EventHandler<VSTE.BackgroundBrushChangedEventArgs>? VSTE.IAvaloniaTextView.BackgroundBrushChanged {
 			add => throw new NotImplementedException();
 			remove => throw new NotImplementedException();
 		}
@@ -132,7 +132,7 @@ namespace dnSpy.Hex.Classification {
 			remove => throw new NotImplementedException();
 		}
 
-		event EventHandler<VSTE.ZoomLevelChangedEventArgs>? VSTE.IWpfTextView.ZoomLevelChanged {
+		event EventHandler<VSTE.ZoomLevelChangedEventArgs>? VSTE.IAvaloniaTextView.ZoomLevelChanged {
 			add => throw new NotImplementedException();
 			remove => throw new NotImplementedException();
 		}
@@ -140,11 +140,11 @@ namespace dnSpy.Hex.Classification {
 		void VSTE.ITextView.Close() => throw new NotImplementedException();
 		void VSTE.ITextView.DisplayTextLineContainingBufferPosition(VST.SnapshotPoint bufferPosition, double verticalDistance, VSTE.ViewRelativePosition relativeTo) => throw new NotImplementedException();
 		void VSTE.ITextView.DisplayTextLineContainingBufferPosition(VST.SnapshotPoint bufferPosition, double verticalDistance, VSTE.ViewRelativePosition relativeTo, double? viewportWidthOverride, double? viewportHeightOverride) => throw new NotImplementedException();
-		VSTE.IAdornmentLayer VSTE.IWpfTextView.GetAdornmentLayer(string name) => throw new NotImplementedException();
-		VSTE.ISpaceReservationManager VSTE.IWpfTextView.GetSpaceReservationManager(string name) => throw new NotImplementedException();
+		VSTE.IAdornmentLayer VSTE.IAvaloniaTextView.GetAdornmentLayer(string name) => throw new NotImplementedException();
+		VSTE.ISpaceReservationManager VSTE.IAvaloniaTextView.GetSpaceReservationManager(string name) => throw new NotImplementedException();
 		VST.SnapshotSpan VSTE.ITextView.GetTextElementSpan(VST.SnapshotPoint point) => throw new NotImplementedException();
 		VSTF.ITextViewLine VSTE.ITextView.GetTextViewLineContainingBufferPosition(VST.SnapshotPoint bufferPosition) => throw new NotImplementedException();
-		VSTF.IWpfTextViewLine VSTE.IWpfTextView.GetTextViewLineContainingBufferPosition(VST.SnapshotPoint bufferPosition) => throw new NotImplementedException();
+		VSTF.IAvaloniaTextViewLine VSTE.IAvaloniaTextView.GetTextViewLineContainingBufferPosition(VST.SnapshotPoint bufferPosition) => throw new NotImplementedException();
 		void VSTE.ITextView.QueueSpaceReservationStackRefresh() => throw new NotImplementedException();
 	}
 }

@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex.Editor;
 
 namespace dnSpy.Hex.Editor {

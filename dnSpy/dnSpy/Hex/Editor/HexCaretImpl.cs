@@ -20,11 +20,10 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Input.TextInput;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
@@ -64,7 +63,8 @@ namespace dnSpy.Hex.Editor {
 
 		readonly WpfHexView hexView;
 		readonly HexCaretLayer hexCaretLayer;
-		readonly ImeState imeState;
+		readonly ImeClient imeClient;
+		bool compositionStarted;
 		double preferredXCoordinate;
 
 		public HexCaretImpl(WpfHexView hexView, HexAdornmentLayer caretLayer, VSTC.IClassificationFormatMap classificationFormatMap, VSTC.IClassificationTypeRegistryService classificationTypeRegistryService) {
@@ -75,17 +75,17 @@ namespace dnSpy.Hex.Editor {
 			if (classificationTypeRegistryService is null)
 				throw new ArgumentNullException(nameof(classificationTypeRegistryService));
 			this.hexView = hexView ?? throw new ArgumentNullException(nameof(hexView));
-			imeState = new ImeState();
+			imeClient = new ImeClient(this);
 			preferredXCoordinate = 0;
 			__preferredYCoordinate = 0;
 			hexView.Options.OptionChanged += Options_OptionChanged;
-			hexView.VisualElement.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(VisualElement_GotKeyboardFocus), true);
-			hexView.VisualElement.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(VisualElement_LostKeyboardFocus), true);
+			hexView.VisualElement.AddHandler(InputElement.LostFocusEvent, VisualElement_LostKeyboardFocus, RoutingStrategies.Bubble, true);
+			hexView.VisualElement.AddHandler(InputElement.TextInputMethodClientRequestedEvent, VisualElement_TextInputMethodClientRequested);
 			hexView.LayoutChanged += HexView_LayoutChanged;
 			hexView.BufferLinesChanged += HexView_BufferLinesChanged;
 			hexView.ZoomLevelChanged += HexView_ZoomLevelChanged;
 			hexCaretLayer = new HexCaretLayer(this, caretLayer, classificationFormatMap, classificationTypeRegistryService);
-			InputMethod.SetIsInputMethodSuspended(hexView.VisualElement, true);
+			UpdateInputMethodEnabled();
 		}
 
 		internal void Initialize() {
@@ -185,166 +185,61 @@ namespace dnSpy.Hex.Editor {
 				SavePreferredXCoordinate();
 				SavePreferredYCoordinate();
 			}
-			if (imeState.CompositionStarted)
+			if (compositionStarted)
 				MoveImeCompositionWindow();
 		}
 
-		void VisualElement_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) => InitializeIME();
-		void VisualElement_LostKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) => StopIME(true);
+		void VisualElement_LostKeyboardFocus(object? sender, FocusChangedEventArgs e) => StopIME();
 
-		void CancelCompositionString() {
-			if (imeState.Context == IntPtr.Zero)
-				return;
-			const int NI_COMPOSITIONSTR = 0x0015;
-			const int CPS_CANCEL = 0x0004;
-			ImeState.ImmNotifyIME(imeState.Context, NI_COMPOSITIONSTR, CPS_CANCEL, 0);
+		void VisualElement_TextInputMethodClientRequested(object? sender, TextInputMethodClientRequestedEventArgs e) {
+			if (ReferenceEquals(e.Source, hexView.VisualElement))
+				e.Client = imeClient;
 		}
 
-		void InitializeIME() {
-			if (imeState.HwndSource is not null)
-				return;
-			imeState.HwndSource = PresentationSource.FromVisual(hexView.VisualElement) as HwndSource;
-			if (imeState.HwndSource is null)
-				return;
+		void UpdateInputMethodEnabled() => InputMethod.SetIsInputMethodEnabled(hexView.VisualElement, !(hexView.Buffer.IsReadOnly || hexView.Options.DoesViewProhibitUserInput()));
 
-			Debug.Assert(imeState.Context == IntPtr.Zero);
-			Debug.Assert(imeState.HWND == IntPtr.Zero);
-			Debug.Assert(imeState.OldContext == IntPtr.Zero);
-			if (hexView.Buffer.IsReadOnly || hexView.Options.DoesViewProhibitUserInput()) {
-				imeState.Context = IntPtr.Zero;
-				imeState.HWND = IntPtr.Zero;
-			}
-			else {
-				imeState.HWND = ImeState.ImmGetDefaultIMEWnd(IntPtr.Zero);
-				imeState.Context = ImeState.ImmGetContext(imeState.HWND);
-			}
-			imeState.OldContext = ImeState.ImmAssociateContext(imeState.HwndSource.Handle, imeState.Context);
-			imeState.HwndSource.AddHook(WndProc);
-			TfThreadMgrHelper.SetFocus();
-		}
-
-		void StopIME(bool cancelCompositionString) {
-			if (imeState.HwndSource is null)
+		void StopIME() {
+			if (!compositionStarted)
 				return;
-			if (cancelCompositionString)
-				CancelCompositionString();
-			ImeState.ImmAssociateContext(imeState.HwndSource.Handle, imeState.OldContext);
-			ImeState.ImmReleaseContext(imeState.HWND, imeState.Context);
-			imeState.HwndSource.RemoveHook(WndProc);
-			imeState.Clear();
+			compositionStarted = false;
+			hexCaretLayer.PreeditText = null;
 			hexCaretLayer.SetImeStarted(false);
 		}
 
-		static class TfThreadMgrHelper {
-			static bool initd;
-			static ITfThreadMgr? tfThreadMgr;
+		// The input method's composition text is shown at the caret (preedit)
+		sealed class ImeClient : TextInputMethodClient {
+			readonly HexCaretImpl owner;
 
-			[DllImport("msctf")]
-			static extern int TF_CreateThreadMgr(out ITfThreadMgr pptim);
+			public ImeClient(HexCaretImpl owner) => this.owner = owner;
 
-			[ComImport, Guid("AA80E801-2021-11D2-93E0-0060B067B86E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-			interface ITfThreadMgr {
-				void _VtblGap0_5();
-				[PreserveSig]
-				int SetFocus(IntPtr pdimFocus);
+			public override Visual TextViewVisual => owner.hexView.VisualElement;
+			public override bool SupportsPreedit => true;
+			public override bool SupportsSurroundingText => false;
+			public override string SurroundingText => string.Empty;
+			public override Rect CursorRectangle => owner.GetImeCursorRectangle();
+			public override TextSelection Selection {
+				get => default;
+				set { }
 			}
 
-			public static void SetFocus() {
-				if (!initd) {
-					initd = true;
-					TF_CreateThreadMgr(out tfThreadMgr);
-				}
-				tfThreadMgr?.SetFocus(IntPtr.Zero);
-			}
+			public override void SetPreeditText(string? preeditText) => owner.SetPreeditText(preeditText);
+			public void OnCursorRectangleChanged() => RaiseCursorRectangleChanged();
 		}
 
-		sealed class ImeState {
-			[DllImport("imm32")]
-			public static extern IntPtr ImmGetDefaultIMEWnd(IntPtr hWnd);
-			[DllImport("imm32")]
-			public static extern IntPtr ImmGetContext(IntPtr hWnd);
-			[DllImport("imm32")]
-			public static extern IntPtr ImmAssociateContext(IntPtr hWnd, IntPtr hIMC);
-			[DllImport("imm32")]
-			public static extern bool ImmReleaseContext(IntPtr hWnd, IntPtr hIMC);
-			[DllImport("imm32")]
-			public static extern bool ImmNotifyIME(IntPtr hIMC, uint dwAction, uint dwIndex, uint dwValue);
-			[DllImport("imm32")]
-			public static extern bool ImmSetCompositionWindow(IntPtr hIMC, ref COMPOSITIONFORM lpCompForm);
-
-			[StructLayout(LayoutKind.Sequential)]
-			public struct COMPOSITIONFORM {
-				public int dwStyle;
-				public POINT ptCurrentPos;
-				public RECT rcArea;
-			}
-
-			[StructLayout(LayoutKind.Sequential)]
-			public class POINT {
-				public int x;
-				public int y;
-
-				public POINT(int x, int y) {
-					this.x = x;
-					this.y = y;
-				}
-			}
-
-			[StructLayout(LayoutKind.Sequential)]
-			public struct RECT {
-				public int left;
-				public int top;
-				public int right;
-				public int bottom;
-
-				public RECT(int left, int top, int right, int bottom) {
-					this.left = left;
-					this.top = top;
-					this.right = right;
-					this.bottom = bottom;
-				}
-			}
-
-			public HwndSource? HwndSource;
-			public IntPtr Context;
-			public IntPtr HWND;
-			public IntPtr OldContext;
-			public bool CompositionStarted;
-
-			public void Clear() {
-				HwndSource = null;
-				Context = IntPtr.Zero;
-				HWND = IntPtr.Zero;
-				OldContext = IntPtr.Zero;
-				CompositionStarted = false;
-			}
-		}
-
-		IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) {
+		void SetPreeditText(string? preeditText) {
 			if (hexView.IsClosed)
-				return IntPtr.Zero;
-			const int WM_IME_STARTCOMPOSITION = 0x010D;
-			const int WM_IME_ENDCOMPOSITION = 0x010E;
-			const int WM_IME_COMPOSITION = 0x010F;
-			if (msg == WM_IME_COMPOSITION) {
-				MoveImeCompositionWindow();
-				return IntPtr.Zero;
+				return;
+			if (string.IsNullOrEmpty(preeditText)) {
+				StopIME();
+				return;
 			}
-			else if (msg == WM_IME_STARTCOMPOSITION) {
-				Debug.Assert(!imeState.CompositionStarted);
-				imeState.CompositionStarted = true;
+			if (!compositionStarted) {
+				compositionStarted = true;
 				EnsureVisible();
 				hexCaretLayer.SetImeStarted(true);
 				MoveImeCompositionWindow();
-				return IntPtr.Zero;
 			}
-			else if (msg == WM_IME_ENDCOMPOSITION) {
-				Debug.Assert(imeState.CompositionStarted);
-				imeState.CompositionStarted = false;
-				hexCaretLayer.SetImeStarted(false);
-				return IntPtr.Zero;
-			}
-			return IntPtr.Zero;
+			hexCaretLayer.PreeditText = preeditText;
 		}
 
 		static int? GetLinePosition(HexBufferLine line, HexColumnPosition position) {
@@ -364,54 +259,25 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		void MoveImeCompositionWindow() {
-			Debug2.Assert(imeState.HwndSource is not null);
+		void MoveImeCompositionWindow() => imeClient.OnCursorRectangleChanged();
+
+		// The caret's bounds in view coordinates: the input method shows its candidate window next to it
+		Rect GetImeCursorRectangle() {
 			if (!IsValuesCaretPresent && !IsAsciiCaretPresent)
-				return;
-			if (imeState.Context == IntPtr.Zero)
-				return;
+				return default;
 			var line = ContainingHexViewLine;
 			if (line.VisibilityState == VSTF.VisibilityState.Unattached)
-				return;
+				return default;
 			var linePos = GetLinePosition(line.BufferLine, currentPosition);
 			if (linePos is null)
-				return;
+				return default;
 			var charBounds = line.GetExtendedCharacterBounds(linePos.Value);
-
-			const int CFS_DEFAULT = 0x0000;
-			const int CFS_FORCE_POSITION = 0x0020;
-
-			var compForm = new ImeState.COMPOSITIONFORM();
-			compForm.dwStyle = CFS_DEFAULT;
-
-			var rootVisual = imeState.HwndSource.RootVisual;
-			GeneralTransform? generalTransform = null;
-			if (rootVisual is not null && rootVisual.IsAncestorOf(hexView.VisualElement))
-				generalTransform = hexView.VisualElement.TransformToAncestor(rootVisual);
-
-			var compTarget = imeState.HwndSource.CompositionTarget;
-			if (generalTransform is not null && compTarget is not null) {
-				var transform = compTarget.TransformToDevice;
-				compForm.dwStyle = CFS_FORCE_POSITION;
-
-				var caretPoint = transform.Transform(generalTransform.Transform(new Point(charBounds.Left - hexView.ViewportLeft, charBounds.TextTop - hexView.ViewportTop)));
-				var viewPointTop = transform.Transform(generalTransform.Transform(new Point(0, 0)));
-				var viewPointBottom = transform.Transform(generalTransform.Transform(new Point(hexView.ViewportWidth, hexView.ViewportHeight)));
-
-				compForm.ptCurrentPos = new ImeState.POINT(Math.Max(0, (int)caretPoint.X), Math.Max(0, (int)caretPoint.Y));
-				compForm.rcArea = new ImeState.RECT(
-					Math.Max(0, (int)viewPointTop.X), Math.Max(0, (int)viewPointTop.Y),
-					Math.Max(0, (int)viewPointBottom.X), Math.Max(0, (int)viewPointBottom.Y));
-			}
-
-			ImeState.ImmSetCompositionWindow(imeState.Context, ref compForm);
+			return new Rect(charBounds.Left - hexView.ViewportLeft, charBounds.TextTop - hexView.ViewportTop, charBounds.Width, charBounds.TextHeight);
 		}
 
 		void Options_OptionChanged(object? sender, VSTE.EditorOptionChangedEventArgs e) {
-			if (e.OptionId == DefaultHexViewOptions.ViewProhibitUserInputName) {
-				StopIME(false);
-				InitializeIME();
-			}
+			if (e.OptionId == DefaultHexViewOptions.ViewProhibitUserInputName)
+				UpdateInputMethodEnabled();
 		}
 
 		void SetPositionCore(HexColumnPosition position) {
@@ -420,7 +286,7 @@ namespace dnSpy.Hex.Editor {
 				currentPosition = position;
 				hexCaretLayer.ActiveColumn = currentPosition.ActiveColumn;
 				hexCaretLayer.CaretPositionChanged();
-				if (imeState.CompositionStarted)
+				if (compositionStarted)
 					MoveImeCompositionWindow();
 			}
 		}
@@ -738,10 +604,10 @@ namespace dnSpy.Hex.Editor {
 			hexView.GetHexViewLineContainingBufferPosition(position.ActivePosition.BufferPosition);
 
 		internal void Dispose() {
-			StopIME(true);
+			StopIME();
 			hexView.Options.OptionChanged -= Options_OptionChanged;
-			hexView.VisualElement.GotKeyboardFocus -= VisualElement_GotKeyboardFocus;
-			hexView.VisualElement.LostKeyboardFocus -= VisualElement_LostKeyboardFocus;
+			hexView.VisualElement.RemoveHandler(InputElement.LostFocusEvent, VisualElement_LostKeyboardFocus);
+			hexView.VisualElement.RemoveHandler(InputElement.TextInputMethodClientRequestedEvent, VisualElement_TextInputMethodClientRequested);
 			hexView.LayoutChanged -= HexView_LayoutChanged;
 			hexView.BufferLinesChanged -= HexView_BufferLinesChanged;
 			hexView.ZoomLevelChanged -= HexView_ZoomLevelChanged;

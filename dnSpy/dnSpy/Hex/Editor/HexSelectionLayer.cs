@@ -19,8 +19,9 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
@@ -68,12 +69,16 @@ namespace dnSpy.Hex.Editor {
 			if (markerElement is not null)
 				markerElement.BackgroundBrush = backgroundBrush;
 		}
-		Brush? backgroundBrush;
+		IBrush? backgroundBrush;
 		MarkerElement? markerElement;
 
-		Brush? GetBackgroundBrush() {
+		// Windows' default highlight and gray text colours (no Avalonia counterpart), used if the theme has no selection colours
+		static readonly IBrush highlightBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x00, 0x78, 0xD7));
+		static readonly IBrush grayTextBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x6D, 0x6D, 0x6D));
+
+		IBrush? GetBackgroundBrush() {
 			var props = editorFormatMap.GetProperties(IsActive ? CTC.ThemeClassificationTypeNameKeys.HexSelection : CTC.ThemeClassificationTypeNameKeys.HexInactiveSelectedText);
-			return TE.ResourceDictionaryUtilities.GetBackgroundBrush(props, IsActive ? SystemColors.HighlightBrush : SystemColors.GrayTextBrush);
+			return TE.ResourceDictionaryUtilities.GetBackgroundBrush(props, IsActive ? highlightBrush : grayTextBrush);
 		}
 
 		void Options_OptionChanged(object? sender, VSTE.EditorOptionChangedEventArgs e) {
@@ -138,10 +143,10 @@ namespace dnSpy.Hex.Editor {
 		public void OnModeUpdated() => SetNewSelection();
 		void HexSelection_SelectionChanged(object? sender, EventArgs e) => SetNewSelection();
 
-		sealed class MarkerElement : UIElement {
+		sealed class MarkerElement : Control {
 			readonly Geometry geometry;
 
-			public Brush? BackgroundBrush {
+			public IBrush? BackgroundBrush {
 				get => backgroundBrush;
 				set {
 					if (value is null)
@@ -152,9 +157,9 @@ namespace dnSpy.Hex.Editor {
 					}
 				}
 			}
-			Brush? backgroundBrush;
+			IBrush? backgroundBrush;
 
-			public Pen? Pen {
+			public IPen? Pen {
 				get => pen;
 				set {
 					if (pen != value) {
@@ -163,12 +168,12 @@ namespace dnSpy.Hex.Editor {
 					}
 				}
 			}
-			Pen? pen;
+			IPen? pen;
 
 			public MarkerElement(Geometry geometry) => this.geometry = geometry ?? throw new ArgumentNullException(nameof(geometry));
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
 				drawingContext.DrawGeometry(BackgroundBrush, Pen, geometry);
 			}
 		}
