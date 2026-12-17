@@ -19,9 +19,10 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
@@ -29,15 +30,15 @@ using Microsoft.VisualStudio.Text.Operations;
 
 namespace dnSpy.Text.Editor {
 	sealed class DefaultTextViewMouseProcessor : DefaultMouseProcessor {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IEditorOperations editorOperations;
 
-		public DefaultTextViewMouseProcessor(IWpfTextView wpfTextView, IEditorOperationsFactoryService editorOperationsFactoryService) {
+		public DefaultTextViewMouseProcessor(IAvaloniaTextView wpfTextView, IEditorOperationsFactoryService editorOperationsFactoryService) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			editorOperations = editorOperationsFactoryService.GetEditorOperations(wpfTextView);
 		}
 
-		MouseLocation GetLocation(MouseEventArgs e) => MouseLocation.Create(wpfTextView, e, insertionPosition: true);
+		MouseLocation GetLocation(PointerEventArgs e) => MouseLocation.Create(wpfTextView, e, insertionPosition: true);
 
 		bool IsInSelection(VirtualSnapshotPoint point) {
 			if (wpfTextView.Selection.IsEmpty)
@@ -49,7 +50,7 @@ namespace dnSpy.Text.Editor {
 			return false;
 		}
 
-		public override void OnMouseRightButtonDown(object? sender, MouseButtonEventArgs e) {
+		public override void OnMouseRightButtonDown(object? sender, PointerPressedEventArgs e) {
 			e.Handled = true;
 			var mouseLoc = GetLocation(e);
 			wpfTextView.Caret.MoveTo(mouseLoc.TextViewLine, mouseLoc.Point.X, true);
@@ -58,19 +59,19 @@ namespace dnSpy.Text.Editor {
 			wpfTextView.Caret.EnsureVisible();
 		}
 
-		void UpdateSelectionMode() {
-			bool isAlt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
-			bool isShift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+		void UpdateSelectionMode(KeyModifiers modifiers) {
+			bool isAlt = (modifiers & KeyModifiers.Alt) != 0;
+			bool isShift = (modifiers & KeyModifiers.Shift) != 0;
 			if (isAlt && wpfTextView.Selection.IsEmpty)
 				wpfTextView.Selection.Mode = TextSelectionMode.Box;
 			else if (isAlt && isShift)
 				wpfTextView.Selection.Mode = TextSelectionMode.Box;
 		}
 
-		void SelectToMousePosition(MouseEventArgs e, bool extendSelection) =>
-			SelectToMousePosition(GetLocation(e), extendSelection, false);
-		void SelectToMousePosition(MouseLocation mouseLoc, bool extendSelection, bool allowVirtualSpace) {
-			UpdateSelectionMode();
+		void SelectToMousePosition(PointerEventArgs e, bool extendSelection) =>
+			SelectToMousePosition(GetLocation(e), e.KeyModifiers, extendSelection, false);
+		void SelectToMousePosition(MouseLocation mouseLoc, KeyModifiers modifiers, bool extendSelection, bool allowVirtualSpace) {
+			UpdateSelectionMode(modifiers);
 			var snapshotLine = mouseLoc.TextViewLine.Start.GetContainingLine();
 			editorOperations.MoveCaret(mouseLoc.TextViewLine, mouseLoc.Point.X, extendSelection);
 			if (wpfTextView.Selection.Mode == TextSelectionMode.Box)
@@ -81,20 +82,20 @@ namespace dnSpy.Text.Editor {
 				editorOperations.MoveCaret(mouseLoc.TextViewLine, 0, extendSelection);
 		}
 
-		public override void OnMouseLeftButtonDown(object? sender, MouseButtonEventArgs e) {
+		public override void OnMouseLeftButtonDown(object? sender, PointerPressedEventArgs e) {
 			e.Handled = true;
 			var mouseLoc = GetLocation(e);
 			int clickCount = e.ClickCount;
-			if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == ModifierKeys.Control)
+			if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) == KeyModifiers.Control)
 				clickCount = 2;
 			switch (clickCount) {
 			default:
 			case 1:
-				bool isShift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
-				bool isAlt = (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
+				bool isShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+				bool isAlt = (e.KeyModifiers & KeyModifiers.Alt) != 0;
 				if (!isShift && !isAlt)
 					wpfTextView.Selection.Mode = TextSelectionMode.Stream;
-				SelectToMousePosition(mouseLoc, isShift, isAlt);
+				SelectToMousePosition(mouseLoc, e.KeyModifiers, isShift, isAlt);
 				break;
 
 			case 2:
@@ -144,9 +145,9 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void OnMouseLeftButtonUp(object? sender, MouseButtonEventArgs e) {
+		public override void OnMouseLeftButtonUp(object? sender, PointerEventArgs e) {
 			bool oldMouseCaptured = mouseCaptured;
-			CancelMouseLeftButtonSelection();
+			CancelMouseLeftButtonSelection(e.Pointer);
 			if (oldMouseCaptured) {
 				// We're always called, so don't mark it as handled
 				// e.Handled = true;
@@ -154,11 +155,12 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void CancelMouseLeftButtonSelection() {
+		void CancelMouseLeftButtonSelection(IPointer pointer) {
 			mouseLeftDownInfo = null;
 			if (mouseCaptured) {
 				StopScrolling();
-				wpfTextView.VisualElement.ReleaseMouseCapture();
+				if (pointer.Captured == wpfTextView.VisualElement)
+					pointer.Capture(null);
 				mouseCaptured = false;
 				return;
 			}
@@ -180,18 +182,19 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public override void OnMouseMove(object? sender, MouseEventArgs e) {
-			if (e.LeftButton == MouseButtonState.Pressed) {
+		public override void OnMouseMove(object? sender, PointerEventArgs e) {
+			if (e.GetCurrentPoint(wpfTextView.VisualElement).Properties.IsLeftButtonPressed) {
 				if (mouseLeftDownInfo is not null && !mouseLeftDownInfo.Value.TryAdvanceVersion(wpfTextView.TextSnapshot.Version)) {
-					CancelMouseLeftButtonSelection();
+					CancelMouseLeftButtonSelection(e.Pointer);
 					return;
 				}
 				if (!mouseCaptured && mouseLeftDownInfo is not null) {
 					var mouseLoc = GetLocation(e);
 					var dist = mouseLeftDownInfo.Value.Point - mouseLoc.Point;
-					bool movedEnough = Math.Abs(dist.X) >= SystemParameters.MinimumHorizontalDragDistance ||
-									   Math.Abs(dist.Y) >= SystemParameters.MinimumVerticalDragDistance;
-					if (movedEnough && wpfTextView.VisualElement.CaptureMouse()) {
+					var minimumDragDistance = GetMinimumDragDistance(e.Pointer.Type);
+					bool movedEnough = Math.Abs(dist.X) >= minimumDragDistance.Width ||
+									   Math.Abs(dist.Y) >= minimumDragDistance.Height;
+					if (movedEnough && CaptureMouse(e.Pointer)) {
 						mouseCaptured = true;
 						e.Handled = true;
 						return;
@@ -243,6 +246,15 @@ namespace dnSpy.Text.Editor {
 		}
 		bool mouseCaptured;
 		DispatcherTimer? dispatcherTimer;
+
+		// The system's drag distance (Windows: SM_CXDRAG/SM_CYDRAG)
+		static Size GetMinimumDragDistance(PointerType pointerType) =>
+			Application.Current?.PlatformSettings?.GetTapSize(pointerType) ?? new Size(4, 4);
+
+		bool CaptureMouse(IPointer pointer) {
+			pointer.Capture(wpfTextView.VisualElement);
+			return pointer.Captured == wpfTextView.VisualElement;
+		}
 		double dispatcherTimerXCoord;
 
 		void StopScrolling() {
@@ -250,7 +262,7 @@ namespace dnSpy.Text.Editor {
 			dispatcherTimer = null;
 		}
 
-		void UpdateScrolling(MouseEventArgs e) {
+		void UpdateScrolling(PointerEventArgs e) {
 			var mouseLoc = GetLocation(e);
 			dispatcherTimerXCoord = mouseLoc.Point.X;
 			var scrollDir = GetScrollDirection(mouseLoc, out var interval);
@@ -266,7 +278,7 @@ namespace dnSpy.Text.Editor {
 					dispatcherTimer.Interval = interval;
 			}
 			else {
-				dispatcherTimer = new DispatcherTimer(interval, DispatcherPriority.Normal, (s, e2) => OnScroll(scrollDir.Value, dispatcherTimerXCoord), wpfTextView.VisualElement.Dispatcher);
+				dispatcherTimer = new DispatcherTimer(interval, DispatcherPriority.Normal, (s, e2) => OnScroll(scrollDir.Value, dispatcherTimerXCoord));
 				OnScroll(scrollDir.Value, dispatcherTimerXCoord);
 			}
 		}

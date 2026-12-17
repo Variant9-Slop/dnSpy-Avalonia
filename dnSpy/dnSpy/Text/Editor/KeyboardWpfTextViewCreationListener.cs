@@ -27,16 +27,16 @@ using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[ContentType(ContentTypes.Any)]
-	sealed class KeyboardWpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class KeyboardWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly Lazy<IKeyProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] keyProcessorProviders;
 
 		[ImportingConstructor]
 		KeyboardWpfTextViewCreationListener([ImportMany] IEnumerable<Lazy<IKeyProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>> keyProcessorProviders) => this.keyProcessorProviders = Orderer.Order(keyProcessorProviders).ToArray();
 
-		public void TextViewCreated(IWpfTextView textView) {
+		public void TextViewCreated(IAvaloniaTextView textView) {
 			if (!textView.Roles.Contains(PredefinedTextViewRoles.Interactive))
 				return;
 

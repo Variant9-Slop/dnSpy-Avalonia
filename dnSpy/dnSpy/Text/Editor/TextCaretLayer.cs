@@ -19,28 +19,31 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using Microsoft.VisualStudio.Text.Classification;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Text.Editor {
-	sealed class TextCaretLayer : UIElement {
+	sealed class TextCaretLayer : Control {
 		public double Left => left;
 		public double Right => Left + Width;
 		public double Bottom => Top + Height;
-		public double Width => width;
+		public new double Width => width;
 		double left, top, width, height;
 		bool drawCaretShape;
 		bool overwriteMode;
 		DispatcherTimer? dispatcherTimer;
 		readonly CaretGeometry caretGeometry;
-		Brush? caretBrush;
-		Brush? overwriteCaretBrush;
+		IBrush? caretBrush;
+		IBrush? overwriteCaretBrush;
 
 		public bool OverwriteMode {
 			get => overwriteMode;
@@ -60,7 +63,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		public double Height {
+		public new double Height {
 			get {
 				if (!drawCaretShape)
 					throw new InvalidOperationException();
@@ -87,6 +90,7 @@ namespace dnSpy.Text.Editor {
 		readonly TextCaret textCaret;
 		readonly IAdornmentLayer layer;
 		readonly IClassificationFormatMap classificationFormatMap;
+		readonly IDsWpfTextViewImpl? dsTextView;
 
 		public TextCaretLayer(TextCaret textCaret, IAdornmentLayer layer, IClassificationFormatMap classificationFormatMap) {
 			this.textCaret = textCaret ?? throw new ArgumentNullException(nameof(textCaret));
@@ -95,9 +99,13 @@ namespace dnSpy.Text.Editor {
 			caretGeometry = new CaretGeometry();
 			layer.TextView.LayoutChanged += TextView_LayoutChanged;
 			layer.TextView.Selection.SelectionChanged += Selection_SelectionChanged;
-			layer.TextView.VisualElement.AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(VisualElement_GotKeyboardFocus), true);
-			layer.TextView.VisualElement.AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(VisualElement_LostKeyboardFocus), true);
-			layer.TextView.VisualElement.IsVisibleChanged += VisualElement_IsVisibleChanged;
+			layer.TextView.VisualElement.AddHandler(GotFocusEvent, VisualElement_GotKeyboardFocus, RoutingStrategies.Bubble, true);
+			layer.TextView.VisualElement.AddHandler(LostFocusEvent, VisualElement_LostKeyboardFocus, RoutingStrategies.Bubble, true);
+			dsTextView = layer.TextView as IDsWpfTextViewImpl;
+			if (dsTextView is not null) {
+				dsTextView.IsVisibleInWindowChanged += VisualElement_IsVisibleChanged;
+				dsTextView.IsWindowActiveChanged += TextView_IsWindowActiveChanged;
+			}
 			classificationFormatMap.ClassificationFormatMappingChanged += ClassificationFormatMap_ClassificationFormatMappingChanged;
 			AddAdornment();
 		}
@@ -108,19 +116,35 @@ namespace dnSpy.Text.Editor {
 			InvalidateVisual();
 		}
 
-		void VisualElement_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (!layer.TextView.VisualElement.IsVisible)
+		bool IsTextViewVisible => dsTextView?.IsVisibleInWindow ?? layer.TextView.VisualElement.IsEffectivelyVisible;
+
+		void VisualElement_IsVisibleChanged(object? sender, EventArgs e) {
+			if (!IsTextViewVisible)
 				StopTimer();
 			else
 				UpdateCaretProperties();
 		}
 
-		void VisualElement_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		bool IsWindowActive => dsTextView?.IsWindowActive ?? true;
+
+		// The view keeps its focus in an inactive window: hide the caret as if it had lost the focus
+		void TextView_IsWindowActiveChanged(object? sender, EventArgs e) {
+			if (IsWindowActive) {
+				if (!IsHidden)
+					UpdateCaretProperties();
+			}
+			else {
+				layer.Opacity = 0;
+				StopTimer();
+			}
+		}
+
+		void VisualElement_GotKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			if (!IsHidden)
 				UpdateCaretProperties();
 		}
 
-		void VisualElement_LostKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		void VisualElement_LostKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			layer.Opacity = 0;
 			StopTimer();
 		}
@@ -139,7 +163,7 @@ namespace dnSpy.Text.Editor {
 		void Selection_SelectionChanged(object? sender, EventArgs e) {
 			if (!new SelectionState(layer.TextView.Selection).Equals(oldSelectionState)) {
 				// Delay this because the caret's position hasn't been updated yet.
-				layer.TextView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(UpdateCaretProperties));
+				Dispatcher.UIThread.Post(UpdateCaretProperties, DispatcherPriority.Normal);
 			}
 		}
 		SelectionState oldSelectionState;
@@ -155,10 +179,24 @@ namespace dnSpy.Text.Editor {
 		}
 		bool imeStarted;
 
+		// The input method's composition text, shown at the caret until it's committed
+		public string? PreeditText {
+			get => preeditText;
+			set {
+				if (preeditText == value)
+					return;
+				preeditText = value;
+				if (preeditText is not null && drawCaretShape)
+					layer.Opacity = 1;
+				InvalidateVisual();
+			}
+		}
+		string? preeditText;
+
 		void UpdateCaretProperties() => UpdateCaretProperties(false);
 		void UpdateCaretProperties(bool forceInvalidateVisual) {
 			if (inUpdateCaretPropertiesCore)
-				Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => UpdateCaretProperties(forceInvalidateVisual)));
+				Dispatcher.UIThread.Post(() => UpdateCaretProperties(forceInvalidateVisual), DispatcherPriority.Send);
 			else {
 				inUpdateCaretPropertiesCore = true;
 				try {
@@ -192,12 +230,12 @@ namespace dnSpy.Text.Editor {
 					left = line.GetExtendedCharacterBounds(vpos.Position - 1).Trailing;
 				else
 					left = line.GetExtendedCharacterBounds(vpos).Leading;
-				width = SystemParameters.CaretWidth;
+				width = SystemTextCaret.CaretWidth;
 			}
 
 			height = line.TextHeight;
 			if (drawCaretShape) {
-				if (!imeStarted && layer.TextView.VisualElement.IsKeyboardFocused && layer.TextView.VisualElement.IsVisible)
+				if (!imeStarted && layer.TextView.VisualElement.IsFocused && IsWindowActive && IsTextViewVisible)
 					StartTimer();
 				top = line.TextTop;
 				Canvas.SetLeft(this, left);
@@ -226,27 +264,30 @@ namespace dnSpy.Text.Editor {
 			layer.Opacity = 1;
 			var blinkTimeMs = SystemTextCaret.BlinkTimeMilliSeconds;
 			if (blinkTimeMs > 0)
-				dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(blinkTimeMs), DispatcherPriority.Background, OnToggleBlink, layer.TextView.VisualElement.Dispatcher);
+				dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(blinkTimeMs), DispatcherPriority.Background, OnToggleBlink);
 		}
 
 		void OnToggleBlink(object? sender, EventArgs e) =>
 			layer.Opacity = layer.Opacity == 0 ? 1 : 0;
 
-		protected override void OnRender(DrawingContext drawingContext) {
-			base.OnRender(drawingContext);
+		public override void Render(DrawingContext drawingContext) {
+			base.Render(drawingContext);
 			Debug2.Assert((overwriteCaretBrush is null) == (caretBrush is null));
 			if (caretBrush is null) {
 				caretBrush = classificationFormatMap.DefaultTextProperties.ForegroundBrush;
 				Debug.Assert(!classificationFormatMap.DefaultTextProperties.ForegroundBrushEmpty);
 				if (classificationFormatMap.DefaultTextProperties.ForegroundBrushEmpty)
 					caretBrush = Brushes.Black;
-				caretBrush = caretBrush.Clone();
-				overwriteCaretBrush = caretBrush.Clone();
-				overwriteCaretBrush.Opacity = 0.5;
-				if (caretBrush.CanFreeze)
-					caretBrush.Freeze();
-				if (overwriteCaretBrush.CanFreeze)
-					overwriteCaretBrush.Freeze();
+				caretBrush = caretBrush.ToImmutable();
+				// Only solid colour brushes get the overwrite caret's opacity
+				overwriteCaretBrush = caretBrush is ISolidColorBrush solidBrush ? new ImmutableSolidColorBrush(solidBrush.Color, 0.5) : caretBrush;
+			}
+			if (preeditText is not null) {
+				var props = classificationFormatMap.DefaultTextProperties;
+				var text = new FormattedText(preeditText, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, props.Typeface, props.FontRenderingEmSize, caretBrush);
+				text.SetTextDecorations(TextDecorations.Underline);
+				drawingContext.FillRectangle(layer.TextView.Background, new Rect(0, 0, text.WidthIncludingTrailingWhitespace, height));
+				drawingContext.DrawText(text, new Point(0, 0));
 			}
 			drawingContext.DrawGeometry(caretGeometry.IsOverwriteMode ? overwriteCaretBrush : caretBrush, null, caretGeometry.Geometry);
 		}
@@ -257,9 +298,7 @@ namespace dnSpy.Text.Editor {
 			public Geometry Geometry {
 				get {
 					if (geometry is null) {
-						var geo = new RectangleGeometry(new Rect(0, 0, width, height));
-						geo.Freeze();
-						geometry = geo;
+						geometry = new RectangleGeometry(new Rect(0, 0, width, height));
 					}
 					return geometry;
 				}
@@ -291,9 +330,12 @@ namespace dnSpy.Text.Editor {
 			StopTimer();
 			layer.TextView.LayoutChanged -= TextView_LayoutChanged;
 			layer.TextView.Selection.SelectionChanged -= Selection_SelectionChanged;
-			layer.TextView.VisualElement.GotKeyboardFocus -= VisualElement_GotKeyboardFocus;
-			layer.TextView.VisualElement.LostKeyboardFocus -= VisualElement_LostKeyboardFocus;
-			layer.TextView.VisualElement.IsVisibleChanged -= VisualElement_IsVisibleChanged;
+			layer.TextView.VisualElement.RemoveHandler(GotFocusEvent, VisualElement_GotKeyboardFocus);
+			layer.TextView.VisualElement.RemoveHandler(LostFocusEvent, VisualElement_LostKeyboardFocus);
+			if (dsTextView is not null) {
+				dsTextView.IsVisibleInWindowChanged -= VisualElement_IsVisibleChanged;
+				dsTextView.IsWindowActiveChanged -= TextView_IsWindowActiveChanged;
+			}
 			classificationFormatMap.ClassificationFormatMappingChanged -= ClassificationFormatMap_ClassificationFormatMappingChanged;
 		}
 	}

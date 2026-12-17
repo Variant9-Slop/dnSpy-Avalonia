@@ -25,7 +25,7 @@ namespace dnSpy.Text.Editor {
 	class WpfTextViewContainerMargin : Grid, IAvaloniaTextViewMargin {
 		public bool Enabled => true;
 		public double MarginSize => isHorizontal ? Bounds.Height : Bounds.Width;
-		public Control VisualElement => this;
+		public virtual Control VisualElement => this;
 
 		readonly IWpfTextViewMarginProviderCollection wpfTextViewMarginProviderCollection;
 		readonly string name;

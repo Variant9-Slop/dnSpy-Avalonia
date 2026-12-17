@@ -19,34 +19,31 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Text.MEF;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Text.Editor {
 	sealed class KeyProcessorCollection {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly Lazy<IKeyProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] keyProcessorProviders;
 		KeyProcessor[] keyProcessors;
 
-		public KeyProcessorCollection(IWpfTextView wpfTextView, Lazy<IKeyProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] keyProcessorProviders) {
+		public KeyProcessorCollection(IAvaloniaTextView wpfTextView, Lazy<IKeyProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] keyProcessorProviders) {
 			this.wpfTextView = wpfTextView;
 			this.keyProcessorProviders = keyProcessorProviders;
 			keyProcessors = Array.Empty<KeyProcessor>();
 			wpfTextView.Closed += WpfTextView_Closed;
 			wpfTextView.TextDataModel.ContentTypeChanged += TextDataModel_ContentTypeChanged;
-			wpfTextView.VisualElement.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(VisualElement_KeyDown), true);
-			wpfTextView.VisualElement.AddHandler(UIElement.KeyUpEvent, new KeyEventHandler(VisualElement_KeyUp), true);
-			wpfTextView.VisualElement.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(VisualElement_PreviewKeyDown), true);
-			wpfTextView.VisualElement.AddHandler(UIElement.PreviewKeyUpEvent, new KeyEventHandler(VisualElement_PreviewKeyUp), true);
-			wpfTextView.VisualElement.AddHandler(UIElement.TextInputEvent, new TextCompositionEventHandler(VisualElement_TextInput), true);
-			wpfTextView.VisualElement.AddHandler(UIElement.PreviewTextInputEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInput), true);
-			wpfTextView.VisualElement.AddHandler(TextCompositionManager.TextInputStartEvent, new TextCompositionEventHandler(VisualElement_TextInputStart), true);
-			wpfTextView.VisualElement.AddHandler(TextCompositionManager.PreviewTextInputStartEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputStart), true);
-			wpfTextView.VisualElement.AddHandler(TextCompositionManager.TextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_TextInputUpdate), true);
-			wpfTextView.VisualElement.AddHandler(TextCompositionManager.PreviewTextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputUpdate), true);
+			// Preview handlers run while the event tunnels down to the focused element
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_KeyDown, RoutingStrategies.Bubble, true);
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyUpEvent, VisualElement_KeyUp, RoutingStrategies.Bubble, true);
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown, RoutingStrategies.Tunnel, true);
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp, RoutingStrategies.Tunnel, true);
+			wpfTextView.VisualElement.AddHandler(InputElement.TextInputEvent, VisualElement_TextInput, RoutingStrategies.Bubble, true);
+			wpfTextView.VisualElement.AddHandler(InputElement.TextInputEvent, VisualElement_PreviewTextInput, RoutingStrategies.Tunnel, true);
 			Reinitialize();
 		}
 
@@ -81,7 +78,7 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void VisualElement_TextInput(object? sender, TextCompositionEventArgs e) {
+		void VisualElement_TextInput(object? sender, TextInputEventArgs e) {
 			var array = keyProcessors;
 			foreach (var keyProcessor in array) {
 				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
@@ -89,43 +86,11 @@ namespace dnSpy.Text.Editor {
 			}
 		}
 
-		void VisualElement_PreviewTextInput(object? sender, TextCompositionEventArgs e) {
+		void VisualElement_PreviewTextInput(object? sender, TextInputEventArgs e) {
 			var array = keyProcessors;
 			foreach (var keyProcessor in array) {
 				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
 					keyProcessor.PreviewTextInput(e);
-			}
-		}
-
-		void VisualElement_TextInputStart(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.TextInputStart(e);
-			}
-		}
-
-		void VisualElement_PreviewTextInputStart(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.PreviewTextInputStart(e);
-			}
-		}
-
-		void VisualElement_TextInputUpdate(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.TextInputUpdate(e);
-			}
-		}
-
-		void VisualElement_PreviewTextInputUpdate(object? sender, TextCompositionEventArgs e) {
-			var array = keyProcessors;
-			foreach (var keyProcessor in array) {
-				if (keyProcessor.IsInterestedInHandledEvents || !e.Handled)
-					keyProcessor.PreviewTextInputUpdate(e);
 			}
 		}
 
@@ -157,16 +122,12 @@ namespace dnSpy.Text.Editor {
 			CleanUp();
 			wpfTextView.Closed -= WpfTextView_Closed;
 			wpfTextView.TextDataModel.ContentTypeChanged -= TextDataModel_ContentTypeChanged;
-			wpfTextView.VisualElement.RemoveHandler(UIElement.KeyDownEvent, new KeyEventHandler(VisualElement_KeyDown));
-			wpfTextView.VisualElement.RemoveHandler(UIElement.KeyUpEvent, new KeyEventHandler(VisualElement_KeyUp));
-			wpfTextView.VisualElement.RemoveHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(VisualElement_PreviewKeyDown));
-			wpfTextView.VisualElement.RemoveHandler(UIElement.PreviewKeyUpEvent, new KeyEventHandler(VisualElement_PreviewKeyUp));
-			wpfTextView.VisualElement.RemoveHandler(UIElement.TextInputEvent, new TextCompositionEventHandler(VisualElement_TextInput));
-			wpfTextView.VisualElement.RemoveHandler(UIElement.PreviewTextInputEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInput));
-			wpfTextView.VisualElement.RemoveHandler(TextCompositionManager.TextInputStartEvent, new TextCompositionEventHandler(VisualElement_TextInputStart));
-			wpfTextView.VisualElement.RemoveHandler(TextCompositionManager.PreviewTextInputStartEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputStart));
-			wpfTextView.VisualElement.RemoveHandler(TextCompositionManager.TextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_TextInputUpdate));
-			wpfTextView.VisualElement.RemoveHandler(TextCompositionManager.PreviewTextInputUpdateEvent, new TextCompositionEventHandler(VisualElement_PreviewTextInputUpdate));
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_KeyDown);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyUpEvent, VisualElement_KeyUp);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.TextInputEvent, VisualElement_TextInput);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.TextInputEvent, VisualElement_PreviewTextInput);
 		}
 	}
 }

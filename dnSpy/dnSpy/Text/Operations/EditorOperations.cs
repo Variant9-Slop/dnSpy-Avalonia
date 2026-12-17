@@ -25,7 +25,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Windows;
+using Avalonia.Input;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Text.Formatting;
 using dnSpy.Controls;
 using dnSpy.Text.Editor;
@@ -53,7 +54,7 @@ namespace dnSpy.Text.Operations {
 		public bool CanPaste {
 			get {
 				try {
-					return Clipboard.ContainsText();
+					return DsClipboard.ContainsText();
 				}
 				catch (ExternalException) {
 					return false;
@@ -261,19 +262,23 @@ namespace dnSpy.Text.Operations {
 
 		public bool ConvertTabsToSpaces() => true;//TODO:
 
-		const string VS_COPY_FULL_LINE_DATA_FORMAT = "VisualStudioEditorOperationsLineCutCopyClipboardTag";
-		const string VS_COPY_BOX_DATA_FORMAT = "MSDEVColumnSelect";
+		// Presence flags shared with Visual Studio: their data isn't read
+		static readonly DataFormat<byte[]> VS_COPY_FULL_LINE_DATA_FORMAT = DataFormat.CreateBytesPlatformFormat("VisualStudioEditorOperationsLineCutCopyClipboardTag");
+		static readonly DataFormat<byte[]> VS_COPY_BOX_DATA_FORMAT = DataFormat.CreateBytesPlatformFormat("MSDEVColumnSelect");
+		static readonly byte[] presenceFlagData = new byte[] { 1 };
 		bool CopyToClipboard(string text, string? htmlText, bool isFullLineData, bool isBoxData) {
 			try {
-				var dataObj = new DataObject();
+				var dataObj = new DataTransferItem();
 				dataObj.SetText(text);
 				if (isFullLineData)
-					dataObj.SetData(VS_COPY_FULL_LINE_DATA_FORMAT, true);
+					dataObj.Set(VS_COPY_FULL_LINE_DATA_FORMAT, presenceFlagData);
 				if (isBoxData)
-					dataObj.SetData(VS_COPY_BOX_DATA_FORMAT, true);
+					dataObj.Set(VS_COPY_BOX_DATA_FORMAT, presenceFlagData);
 				if (htmlText is not null)
-					dataObj.SetData(DataFormats.Html, htmlText);
-				Clipboard.SetDataObject(dataObj);
+					DsClipboard.SetHtml(dataObj, htmlText);
+				var data = new DataTransfer();
+				data.Add(dataObj);
+				DsClipboard.SetData(data);
 				return true;
 			}
 			catch (ExternalException) {
@@ -1020,14 +1025,12 @@ namespace dnSpy.Text.Operations {
 			bool isFullLineData;
 			bool isBoxCut;
 			try {
-				var dataObj = Clipboard.GetDataObject();
+				var dataObj = DsClipboard.GetData(DataFormat.Text);
 				if (dataObj is null)
 					return false;
-				text = (string?)dataObj.GetData(DataFormats.UnicodeText) ?? (string?)dataObj.GetData(DataFormats.Text);
-				var fullLineDataObj = dataObj.GetData(VS_COPY_FULL_LINE_DATA_FORMAT);
-				isFullLineData = fullLineDataObj is bool fullLineData && fullLineData;
-				var boxCutDataObj = dataObj.GetData(VS_COPY_BOX_DATA_FORMAT);
-				isBoxCut = boxCutDataObj is bool boxCut && boxCut;
+				text = dataObj.GetValue(DataFormat.Text);
+				isFullLineData = dataObj.Contains(VS_COPY_FULL_LINE_DATA_FORMAT);
+				isBoxCut = dataObj.Contains(VS_COPY_BOX_DATA_FORMAT);
 			}
 			catch (ExternalException) {
 				return false;
@@ -1675,14 +1678,14 @@ namespace dnSpy.Text.Operations {
 		public void ResetSelection() => Selection.Clear();
 
 		public void ScrollColumnLeft() {
-			var wpfTextView = TextView as IWpfTextView;
+			var wpfTextView = TextView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is not null)
 				wpfTextView.ViewScroller.ScrollViewportHorizontallyByPixels(-wpfTextView.FormattedLineSource.ColumnWidth);
 		}
 
 		public void ScrollColumnRight() {
-			var wpfTextView = TextView as IWpfTextView;
+			var wpfTextView = TextView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			if (wpfTextView is not null)
 				wpfTextView.ViewScroller.ScrollViewportHorizontallyByPixels(wpfTextView.FormattedLineSource.ColumnWidth);
@@ -1904,22 +1907,22 @@ namespace dnSpy.Text.Operations {
 
 		public bool Untabify() => true;//TODO:
 
-		IWpfTextView? GetZoomableView() {
+		IAvaloniaTextView? GetZoomableView() {
 			if (!Roles.Contains(PredefinedTextViewRoles.Zoomable))
 				return null;
-			var wpfTextView = TextView as IWpfTextView;
+			var wpfTextView = TextView as IAvaloniaTextView;
 			Debug2.Assert(wpfTextView is not null);
 			return wpfTextView;
 		}
 
-		static bool UseGlobalZoomLevelOption(ITextView textView) => !textView.Options.IsOptionDefined(DefaultWpfViewOptions.ZoomLevelId, true);
+		static bool UseGlobalZoomLevelOption(ITextView textView) => !textView.Options.IsOptionDefined(DefaultAvaloniaViewOptions.ZoomLevelId, true);
 
-		void SetZoom(IWpfTextView wpfTextView, double newZoom) {
+		void SetZoom(IAvaloniaTextView wpfTextView, double newZoom) {
 			if (newZoom < ZoomConstants.MinZoom || newZoom > ZoomConstants.MaxZoom)
 				return;
 			// VS writes to the global options, instead of the text view's options
 			var options = UseGlobalZoomLevelOption(wpfTextView) ? wpfTextView.Options.GlobalOptions : wpfTextView.Options;
-			options.SetOptionValue(DefaultWpfViewOptions.ZoomLevelId, newZoom);
+			options.SetOptionValue(DefaultAvaloniaViewOptions.ZoomLevelId, newZoom);
 		}
 
 		public void ZoomIn() {

@@ -32,7 +32,7 @@ using Microsoft.VisualStudio.Text.Formatting;
 namespace dnSpy.Text.Editor {
 	sealed class TextSelection : ITextSelection {
 		ITextView ITextSelection.TextView => TextView;
-		public IWpfTextView TextView { get; }
+		public IAvaloniaTextView TextView { get; }
 		public bool IsEmpty => AnchorPoint == ActivePoint;
 		public bool IsReversed => ActivePoint < AnchorPoint;
 		public VirtualSnapshotPoint AnchorPoint => anchorPoint;
@@ -104,7 +104,7 @@ namespace dnSpy.Text.Editor {
 		readonly TextSelectionLayer textSelectionLayer;
 		VirtualSnapshotPoint anchorPoint, activePoint;
 
-		public TextSelection(IWpfTextView textView, IAdornmentLayer selectionLayer, IEditorFormatMap editorFormatMap) {
+		public TextSelection(IAvaloniaTextView textView, IAdornmentLayer selectionLayer, IEditorFormatMap editorFormatMap) {
 			if (selectionLayer is null)
 				throw new ArgumentNullException(nameof(selectionLayer));
 			if (editorFormatMap is null)

@@ -17,21 +17,12 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
+using Avalonia.Controls;
 
 namespace dnSpy.Text.Editor {
+	// Avalonia doesn't expose the system's caret settings, so the caret looks like Avalonia's text box caret
 	static class SystemTextCaret {
-		[DllImport("user32")]
-		static extern int GetCaretBlinkTime();
-
-		static SystemTextCaret() {
-			SystemEvents.UserPreferenceChanged += (s, e) => {
-				if (e.Category == UserPreferenceCategory.Keyboard)
-					BlinkTimeMilliSeconds = GetCaretBlinkTime();
-			};
-			BlinkTimeMilliSeconds = GetCaretBlinkTime();
-		}
-		public static int BlinkTimeMilliSeconds { get; private set; }
+		public static int BlinkTimeMilliSeconds { get; } = (int)TextBox.CaretBlinkIntervalProperty.GetDefaultValue(typeof(TextBox)).TotalMilliseconds;
+		public const double CaretWidth = 1;
 	}
 }

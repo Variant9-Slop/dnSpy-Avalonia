@@ -19,8 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Text.MEF;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -28,14 +27,14 @@ using Microsoft.VisualStudio.Text.Operations;
 
 namespace dnSpy.Text.Editor {
 	sealed class TextViewMouseProcessorCollection {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IDsWpfTextViewImpl? dsWpfTextView;
 		readonly Lazy<IMouseProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] mouseProcessorProviders;
 		readonly IEditorOperationsFactoryService editorOperationsFactoryService;
-		readonly Func<MouseEventArgs, bool> allowEventDelegate;
+		readonly Func<PointerEventArgs, bool> allowEventDelegate;
 		MouseProcessorCollection? mouseProcessorCollection;
 
-		public TextViewMouseProcessorCollection(IWpfTextView wpfTextView, Lazy<IMouseProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] mouseProcessorProviders, IEditorOperationsFactoryService editorOperationsFactoryService) {
+		public TextViewMouseProcessorCollection(IAvaloniaTextView wpfTextView, Lazy<IMouseProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] mouseProcessorProviders, IEditorOperationsFactoryService editorOperationsFactoryService) {
 			this.wpfTextView = wpfTextView;
 			dsWpfTextView = wpfTextView as IDsWpfTextViewImpl;
 			this.mouseProcessorProviders = mouseProcessorProviders;
@@ -46,7 +45,7 @@ namespace dnSpy.Text.Editor {
 			Reinitialize();
 		}
 
-		bool AllowMouseEvent(MouseEventArgs e) {
+		bool AllowMouseEvent(PointerEventArgs e) {
 			if (dsWpfTextView is not null && dsWpfTextView.IsMouseOverOverlayLayerElement(e)) {
 				e.Handled = true;
 				return false;
@@ -66,8 +65,7 @@ namespace dnSpy.Text.Editor {
 				if (mouseProcessor is not null)
 					list.Add(mouseProcessor);
 			}
-			UIElement? manipulationElem = null;//TODO:
-			mouseProcessorCollection = new MouseProcessorCollection(wpfTextView.VisualElement, manipulationElem, new DefaultTextViewMouseProcessor(wpfTextView, editorOperationsFactoryService), list.ToArray(), allowEventDelegate);
+			mouseProcessorCollection = new MouseProcessorCollection(wpfTextView.VisualElement, new DefaultTextViewMouseProcessor(wpfTextView, editorOperationsFactoryService), list.ToArray(), allowEventDelegate);
 		}
 
 		void TextDataModel_ContentTypeChanged(object? sender, TextDataModelContentTypeChangedEventArgs e) => Reinitialize();

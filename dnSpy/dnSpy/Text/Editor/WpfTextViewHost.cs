@@ -169,10 +169,11 @@ namespace dnSpy.Text.Editor {
 					return;
 
 				if ((e.KeyModifiers & KeyModifiers.Control) != 0 && CanMouseWheelZoom) {
+					int notches = TakeWholeUnits(ref wheelZoomNotches, delta);
 					var editorOperations = editorOperationsFactoryService.GetEditorOperations(TextView);
-					if (delta > 0)
+					for (int i = 0; i < notches; i++)
 						editorOperations.ZoomIn();
-					else
+					for (int i = 0; i > notches; i--)
 						editorOperations.ZoomOut();
 				}
 				else if ((e.KeyModifiers & KeyModifiers.Shift) != 0) {
@@ -183,13 +184,25 @@ namespace dnSpy.Text.Editor {
 					int lines = GetScrollWheelLines();
 					var direction = delta < 0 ? ScrollDirection.Down : ScrollDirection.Up;
 					if (lines >= 0)
-						TextView.ViewScroller.ScrollViewportVerticallyByLines(direction, lines);
+						TextView.ViewScroller.ScrollViewportVerticallyByLines(direction, Math.Abs(TakeWholeUnits(ref wheelScrollLines, delta * lines)));
 					else
 						TextView.ViewScroller.ScrollViewportVerticallyByPage(direction);
 				}
 			}
 			else
 				base.OnPointerWheelChanged(e);
+		}
+
+		// Touchpads and smooth scrolling wheels send fractions of a notch: they're added up until there's a whole line
+		// to scroll or notch to zoom. A change of direction discards the remainder.
+		double wheelScrollLines, wheelZoomNotches;
+		static int TakeWholeUnits(ref double accumulated, double amount) {
+			if (Math.Sign(accumulated) == -Math.Sign(amount))
+				accumulated = 0;
+			accumulated += amount;
+			int whole = (int)Math.Round(accumulated, 9);
+			accumulated -= whole;
+			return whole;
 		}
 
 		bool CanMouseWheelZoom =>

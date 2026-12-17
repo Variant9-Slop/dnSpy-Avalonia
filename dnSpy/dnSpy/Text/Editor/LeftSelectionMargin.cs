@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Input;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
@@ -28,12 +29,12 @@ using Microsoft.VisualStudio.Text.Operations;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewMarginProvider))]
+	[Export(typeof(IAvaloniaTextViewMarginProvider))]
 	[MarginContainer(PredefinedMarginNames.Left)]
 	[Name(PredefinedMarginNames.LeftSelection)]
 	[ContentType(ContentTypes.Text)]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
-	sealed class LeftSelectionMarginProvider : IWpfTextViewMarginProvider {
+	sealed class LeftSelectionMarginProvider : IAvaloniaTextViewMarginProvider {
 		readonly IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider;
 		readonly IEditorOperationsFactoryService editorOperationsFactoryService;
 
@@ -43,17 +44,23 @@ namespace dnSpy.Text.Editor {
 			this.editorOperationsFactoryService = editorOperationsFactoryService;
 		}
 
-		public IWpfTextViewMargin? CreateMargin(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin marginContainer) =>
+		public IAvaloniaTextViewMargin? CreateMargin(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin marginContainer) =>
 			new LeftSelectionMargin(wpfTextViewMarginProviderCollectionProvider, wpfTextViewHost, editorOperationsFactoryService.GetEditorOperations(wpfTextViewHost.TextView));
 	}
 
 	sealed class LeftSelectionMargin : WpfTextViewContainerMargin {
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 		readonly IEditorOperations editorOperations;
+		// Zooms the margin with the text view
+		readonly LayoutTransformControl zoomControl;
+		static readonly Cursor arrowCursor = new Cursor(StandardCursorType.Arrow);
 
-		public LeftSelectionMargin(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, IWpfTextViewHost wpfTextViewHost, IEditorOperations editorOperations)
+		public override Control VisualElement => zoomControl;
+
+		public LeftSelectionMargin(IWpfTextViewMarginProviderCollectionProvider wpfTextViewMarginProviderCollectionProvider, IAvaloniaTextViewHost wpfTextViewHost, IEditorOperations editorOperations)
 			: base(wpfTextViewMarginProviderCollectionProvider, wpfTextViewHost, PredefinedMarginNames.LeftSelection, false) {
-			Cursor = Cursors.Arrow;//TODO: Use an arrow pointing to the right
+			Cursor = arrowCursor;//TODO: Use an arrow pointing to the right
+			zoomControl = new LayoutTransformControl { Child = this };
 			this.wpfTextViewHost = wpfTextViewHost;
 			this.editorOperations = editorOperations ?? throw new ArgumentNullException(nameof(editorOperations));
 			wpfTextViewHost.TextView.ZoomLevelChanged += TextView_ZoomLevelChanged;
@@ -61,23 +68,34 @@ namespace dnSpy.Text.Editor {
 			Background = Brushes.Transparent;
 		}
 
-		void TextView_ZoomLevelChanged(object? sender, ZoomLevelChangedEventArgs e) => LayoutTransform = e.ZoomTransform;
+		void TextView_ZoomLevelChanged(object? sender, ZoomLevelChangedEventArgs e) => zoomControl.LayoutTransform = e.ZoomTransform;
 		protected override void DisposeInternal() => wpfTextViewHost.TextView.ZoomLevelChanged -= TextView_ZoomLevelChanged;
 
-		protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
-			if (CaptureMouse()) {
+		protected override void OnPointerPressed(PointerPressedEventArgs e) {
+			if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed && CaptureMouse(e.Pointer)) {
 				var line = MouseLocation.Create(wpfTextViewHost.TextView, e, insertionPosition: false).TextViewLine;
-				editorOperations.SelectLine(line, (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+				editorOperations.SelectLine(line, (e.KeyModifiers & KeyModifiers.Shift) != 0);
 				mouseCaptured = true;
 				e.Handled = true;
 				return;
 			}
 
-			base.OnMouseLeftButtonDown(e);
+			base.OnPointerPressed(e);
 		}
 		bool mouseCaptured;
 
-		protected override void OnMouseMove(MouseEventArgs e) {
+		bool CaptureMouse(IPointer pointer) {
+			pointer.Capture(this);
+			return pointer.Captured == this;
+		}
+
+		protected override void OnPointerMoved(PointerEventArgs e) {
+			// The left button is released while another button is down
+			if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased) {
+				if (!OnMouseLeftButtonUp(e))
+					base.OnPointerMoved(e);
+				return;
+			}
 			if (mouseCaptured) {
 				var mouseLoc = MouseLocation.Create(wpfTextViewHost.TextView, e, insertionPosition: false);
 				var line = mouseLoc.TextViewLine;
@@ -94,18 +112,25 @@ namespace dnSpy.Text.Editor {
 				return;
 			}
 
-			base.OnMouseMove(e);
+			base.OnPointerMoved(e);
 		}
 
-		protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) {
+		protected override void OnPointerReleased(PointerReleasedEventArgs e) {
+			if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonReleased && OnMouseLeftButtonUp(e))
+				return;
+
+			base.OnPointerReleased(e);
+		}
+
+		bool OnMouseLeftButtonUp(PointerEventArgs e) {
 			if (mouseCaptured) {
 				mouseCaptured = false;
-				ReleaseMouseCapture();
+				if (e.Pointer.Captured == this)
+					e.Pointer.Capture(null);
 				e.Handled = true;
-				return;
+				return true;
 			}
-
-			base.OnMouseLeftButtonUp(e);
+			return false;
 		}
 	}
 }

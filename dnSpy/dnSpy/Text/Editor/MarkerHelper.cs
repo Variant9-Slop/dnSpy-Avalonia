@@ -31,8 +31,6 @@ namespace dnSpy.Text.Editor {
 	static class MarkerHelper {
 		public static readonly Thickness LineMarkerPadding = new Thickness();
 		public static readonly Thickness TextMarkerPadding = new Thickness(0, 0, 0, 1);
-		// Windows' default caret width; Avalonia has no system caret width setting
-		const double CaretWidth = 1;
 
 		public static bool IsMultiLineSpan(ITextView textView, SnapshotSpan bufferSpan) {
 			var line1 = textView.GetTextViewLineContainingBufferPosition(bufferSpan.Start);
@@ -71,7 +69,7 @@ namespace dnSpy.Text.Editor {
 					}
 					else
 						textBounds = line.GetNormalizedTextBounds(extent.SnapshotSpan);
-					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, CaretWidth, ref geo, ref createOutlinedPath);
+					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, SystemTextCaret.CaretWidth, ref geo, ref createOutlinedPath);
 				}
 
 				if (line.IsLastDocumentLine())
@@ -113,7 +111,7 @@ namespace dnSpy.Text.Editor {
 					}
 					else
 						textBounds = line.GetNormalizedTextBounds(extent.SnapshotSpan);
-					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, CaretWidth, ref geo, ref createOutlinedPath);
+					AddGeometries(textView, textBounds, isMultiLine, clipToViewport, padding, SystemTextCaret.CaretWidth, ref geo, ref createOutlinedPath);
 				}
 			}
 			if (createOutlinedPath)

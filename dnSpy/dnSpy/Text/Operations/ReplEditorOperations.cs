@@ -23,7 +23,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Contracts.Text.Operations;
@@ -37,7 +37,7 @@ using Microsoft.VisualStudio.Text.Operations;
 namespace dnSpy.Text.Operations {
 	sealed class ReplEditorOperations : IReplEditorOperations {
 		public IReplEditor ReplEditor => replEditor;
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		readonly IReplEditor2 replEditor;
 
 		IEditorOperations EditorOperations { get; }
@@ -55,13 +55,13 @@ namespace dnSpy.Text.Operations {
 				if (!replEditor.IsAtEditingPosition)
 					return false;
 				try {
-					return Clipboard.ContainsText();
+					return DsClipboard.ContainsText();
 				}
 				catch (ExternalException) { return false; }
 			}
 		}
 
-		public ReplEditorOperations(IReplEditor2 replEditor, IWpfTextView wpfTextView, IEditorOperationsFactoryService editorOperationsFactoryService) {
+		public ReplEditorOperations(IReplEditor2 replEditor, IAvaloniaTextView wpfTextView, IEditorOperationsFactoryService editorOperationsFactoryService) {
 			this.replEditor = replEditor;
 			this.wpfTextView = wpfTextView;
 			EditorOperations = editorOperationsFactoryService.GetEditorOperations(wpfTextView);
@@ -211,7 +211,7 @@ namespace dnSpy.Text.Operations {
 				return false;
 			var text = wpfTextView.Selection.GetText(Options.GetNewLineCharacter());
 			try {
-				Clipboard.SetText(text);
+				DsClipboard.SetText(text);
 			}
 			catch (ExternalException) { return false; }
 			AddUserInput(string.Empty);
@@ -299,11 +299,11 @@ namespace dnSpy.Text.Operations {
 		public bool Paste() {
 			if (!UpdateCaretForEdit())
 				return false;
-			string text;
+			string? text;
 			try {
-				if (!Clipboard.ContainsText())
+				if (!DsClipboard.ContainsText())
 					return false;
-				text = Clipboard.GetText();
+				text = DsClipboard.GetText();
 			}
 			catch (ExternalException) { return false; }
 			if (string.IsNullOrEmpty(text))

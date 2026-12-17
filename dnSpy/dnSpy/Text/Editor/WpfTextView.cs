@@ -51,6 +51,14 @@ namespace dnSpy.Text.Editor {
 		bool IsMouseOverOverlayLayerElement(PointerEventArgs e);
 		/// <summary>Pointer position (view coordinates) of the last context menu request, or null if it came from the keyboard</summary>
 		Point? ContextRequestedPosition { get; }
+		/// <summary>true if the view is visible and in a window</summary>
+		bool IsVisibleInWindow { get; }
+		/// <summary>Raised when <see cref="IsVisibleInWindow"/> may have changed</summary>
+		event EventHandler? IsVisibleInWindowChanged;
+		/// <summary>false if the view is in a window that isn't active. A focused view in an inactive window doesn't have the keyboard focus.</summary>
+		bool IsWindowActive { get; }
+		/// <summary>Raised when the view's window is activated or deactivated</summary>
+		event EventHandler? IsWindowActiveChanged;
 	}
 
 	sealed partial class WpfTextView : Canvas, IDsWpfTextView, ILineTransformSource, IDsWpfTextViewImpl {
@@ -66,7 +74,7 @@ namespace dnSpy.Text.Editor {
 		ITextSelection ITextView.Selection => Selection;
 		TextSelection Selection { get; }
 		public IViewScroller ViewScroller { get; }
-		public bool HasAggregateFocus => IsKeyboardFocusWithin || spaceReservationStack.HasAggregateFocus;
+		public bool HasAggregateFocus => IsWindowActive && (IsKeyboardFocusWithin || spaceReservationStack.HasAggregateFocus);
 		public bool IsMouseOverViewOrAdornments => IsPointerOver || spaceReservationStack.IsMouseOver;
 		public ITextBuffer TextBuffer => TextViewModel.EditBuffer;
 		public ITextSnapshot TextSnapshot => TextBuffer.CurrentSnapshot;
@@ -657,6 +665,7 @@ namespace dnSpy.Text.Editor {
 			IsVisibleInWindowChanged -= WpfTextView_IsVisibleInWindowChanged;
 			ContextRequested -= WpfTextView_ContextRequested;
 			mouseScrollHelper.OnClosed();
+			SetWindow(null);
 		}
 
 		void InitializeOptions() {
@@ -954,15 +963,41 @@ namespace dnSpy.Text.Editor {
 			QueueSpaceReservationStackRefresh();
 
 		// The view is shown or hidden when it's added to or removed from a window, or when its own IsVisible changes
-		bool IsVisibleInWindow => IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null;
-		event EventHandler? IsVisibleInWindowChanged;
+		public bool IsVisibleInWindow => IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null;
+		public event EventHandler? IsVisibleInWindowChanged;
 		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
 			base.OnAttachedToVisualTree(e);
+			SetWindow(TopLevel.GetTopLevel(this) as Avalonia.Controls.WindowBase);
 			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 		}
 		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
 			base.OnDetachedFromVisualTree(e);
+			SetWindow(null);
 			IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		// WPF moves the keyboard focus out of a window that is deactivated; Avalonia keeps the focused element, so the
+		// view watches its window: the caret stops blinking and the selection is inactive while the window is inactive
+		public bool IsWindowActive => window?.IsActive ?? true;
+		public event EventHandler? IsWindowActiveChanged;
+		Avalonia.Controls.WindowBase? window;
+		void SetWindow(Avalonia.Controls.WindowBase? newWindow) {
+			if (window == newWindow)
+				return;
+			if (window is not null) {
+				window.Activated -= Window_ActiveChanged;
+				window.Deactivated -= Window_ActiveChanged;
+			}
+			window = newWindow;
+			if (window is not null) {
+				window.Activated += Window_ActiveChanged;
+				window.Deactivated += Window_ActiveChanged;
+			}
+		}
+
+		void Window_ActiveChanged(object? sender, EventArgs e) {
+			IsWindowActiveChanged?.Invoke(this, EventArgs.Empty);
+			UpdateKeyboardFocus();
 		}
 
 		public bool IsMouseOverOverlayLayerElement(PointerEventArgs e) => overlayAdornmentLayerCollection.IsMouseOverOverlayLayerElement(e);

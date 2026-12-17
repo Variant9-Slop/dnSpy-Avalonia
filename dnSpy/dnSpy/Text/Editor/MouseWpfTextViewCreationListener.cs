@@ -28,10 +28,10 @@ using Microsoft.VisualStudio.Text.Operations;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.Text.Editor {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedTextViewRoles.Interactive)]
 	[ContentType(ContentTypes.Any)]
-	sealed class MouseWpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class MouseWpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly IEditorOperationsFactoryService editorOperationsFactoryService;
 		readonly Lazy<IMouseProcessorProvider, IOrderableContentTypeAndTextViewRoleMetadata>[] mouseProcessorProviders;
 
@@ -41,7 +41,7 @@ namespace dnSpy.Text.Editor {
 			this.mouseProcessorProviders = Orderer.Order(mouseProcessorProviders).ToArray();
 		}
 
-		public void TextViewCreated(IWpfTextView textView) {
+		public void TextViewCreated(IAvaloniaTextView textView) {
 			if (!textView.Roles.Contains(PredefinedTextViewRoles.Interactive))
 				return;
 

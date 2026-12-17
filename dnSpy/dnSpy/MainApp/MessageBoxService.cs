@@ -133,7 +133,7 @@ namespace dnSpy.MainApp {
 
 		static void CopyText(MsgBoxVM vm) {
 			try {
-				Clipboard.SetText(vm.Message);
+				DsClipboard.SetText(vm.Message);
 			}
 			catch (ExternalException) { }
 		}
