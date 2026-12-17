@@ -18,12 +18,12 @@
 */
 
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media.TextFormatting;
+using Avalonia;
+using Avalonia.Media.TextFormatting;
 
 namespace dnSpy.Contracts.Hex.Formatting {
 	/// <summary>
-	/// WPF hex view line
+	/// Hex view line formatted with Avalonia's text formatter
 	/// </summary>
 	public abstract class WpfHexViewLine : HexViewLine {
 		/// <summary>

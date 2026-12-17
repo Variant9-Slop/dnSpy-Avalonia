@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>

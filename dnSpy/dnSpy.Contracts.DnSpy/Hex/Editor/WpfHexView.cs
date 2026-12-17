@@ -18,14 +18,14 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex.Formatting;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>
-	/// WPF hex view
+	/// Hex view shown in a control
 	/// </summary>
 	public abstract class WpfHexView : HexView {
 		/// <summary>
@@ -36,12 +36,12 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Gets the UI element
 		/// </summary>
-		public abstract FrameworkElement VisualElement { get; }
+		public abstract Control VisualElement { get; }
 
 		/// <summary>
 		/// Gets/sets the background brush
 		/// </summary>
-		public abstract Brush? Background { get; set; }
+		public abstract IBrush? Background { get; set; }
 
 		/// <summary>
 		/// Raised when the background property has changed
@@ -69,7 +69,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		public abstract HexLineTransformSource LineTransformSource { get; }
 
 		/// <summary>
-		/// Gets the WPF hex view lines
+		/// Gets the hex view lines
 		/// </summary>
 		public abstract WpfHexViewLineCollection WpfHexViewLines { get; }
 
@@ -94,6 +94,6 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <returns></returns>
 		public abstract WpfHexViewLine GetWpfHexViewLineContainingBufferPosition(HexBufferPoint bufferPosition);
 
-		internal abstract void SetContainer(UIElement container);
+		internal abstract void SetContainer(Control container);
 	}
 }

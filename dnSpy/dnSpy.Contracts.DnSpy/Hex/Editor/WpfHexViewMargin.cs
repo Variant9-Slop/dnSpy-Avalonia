@@ -17,11 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>
-	/// WPF hex view margin
+	/// Hex view margin shown in a control
 	/// </summary>
 	public abstract class WpfHexViewMargin : HexViewMargin {
 		/// <summary>
@@ -32,6 +32,6 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Gets the UI element
 		/// </summary>
-		public abstract FrameworkElement VisualElement { get; }
+		public abstract Control VisualElement { get; }
 	}
 }

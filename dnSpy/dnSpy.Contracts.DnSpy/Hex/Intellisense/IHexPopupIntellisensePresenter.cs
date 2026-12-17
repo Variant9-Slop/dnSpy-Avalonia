@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using VSLI = Microsoft.VisualStudio.Language.Intellisense;
 using VSTA = Microsoft.VisualStudio.Text.Adornments;
@@ -31,7 +31,7 @@ namespace dnSpy.Contracts.Hex.Intellisense {
 		/// <summary>
 		/// Gets the UI element
 		/// </summary>
-		UIElement SurfaceElement { get; }
+		Control SurfaceElement { get; }
 
 		/// <summary>
 		/// Raised after <see cref="SurfaceElement"/> is changed

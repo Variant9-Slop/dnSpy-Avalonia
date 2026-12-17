@@ -18,11 +18,11 @@
 */
 
 using System;
-using System.Windows.Controls;
+using Avalonia.Controls.Primitives;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>
-	/// WPF hex view host
+	/// Hex view host
 	/// </summary>
 	public abstract class WpfHexViewHost {
 		/// <summary>
@@ -60,6 +60,6 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Gets the UI element
 		/// </summary>
-		public abstract Control HostControl { get; }
+		public abstract TemplatedControl HostControl { get; }
 	}
 }

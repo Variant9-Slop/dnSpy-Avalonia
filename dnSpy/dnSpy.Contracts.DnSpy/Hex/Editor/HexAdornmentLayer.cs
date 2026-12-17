@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.ObjectModel;
-using System.Windows;
+using Avalonia.Controls;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Hex.Editor {
@@ -35,7 +35,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Gets the UI element
 		/// </summary>
-		public abstract FrameworkElement VisualElement { get; }
+		public abstract Control VisualElement { get; }
 
 		/// <summary>
 		/// true if the layer is empty
@@ -67,7 +67,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="tag">Tag</param>
 		/// <param name="adornment">Adornment</param>
 		/// <returns></returns>
-		public bool AddAdornment(HexBufferLine line, object? tag, UIElement adornment) =>
+		public bool AddAdornment(HexBufferLine line, object? tag, Control adornment) =>
 			AddAdornment(VSTE.AdornmentPositioningBehavior.TextRelative, line, tag, adornment, null);
 
 		/// <summary>
@@ -79,7 +79,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="adornment">Adornment</param>
 		/// <param name="removedCallback">Called when the adornment is removed</param>
 		/// <returns></returns>
-		public bool AddAdornment(VSTE.AdornmentPositioningBehavior behavior, HexBufferLine line, object? tag, UIElement adornment, VSTE.AdornmentRemovedCallback? removedCallback) {
+		public bool AddAdornment(VSTE.AdornmentPositioningBehavior behavior, HexBufferLine line, object? tag, Control adornment, VSTE.AdornmentRemovedCallback? removedCallback) {
 			if (line is null)
 				throw new ArgumentNullException(nameof(line));
 			return AddAdornment(behavior, line.BufferSpan, tag, adornment, removedCallback);
@@ -92,7 +92,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="tag">Tag</param>
 		/// <param name="adornment">Adornment</param>
 		/// <returns></returns>
-		public bool AddAdornment(HexBufferSpan visualSpan, object? tag, UIElement adornment) =>
+		public bool AddAdornment(HexBufferSpan visualSpan, object? tag, Control adornment) =>
 			AddAdornment(VSTE.AdornmentPositioningBehavior.TextRelative, visualSpan, tag, adornment, null);
 
 		/// <summary>
@@ -104,13 +104,13 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="adornment">Adornment</param>
 		/// <param name="removedCallback">Called when the adornment is removed</param>
 		/// <returns></returns>
-		public abstract bool AddAdornment(VSTE.AdornmentPositioningBehavior behavior, HexBufferSpan? visualSpan, object? tag, UIElement adornment, VSTE.AdornmentRemovedCallback? removedCallback);
+		public abstract bool AddAdornment(VSTE.AdornmentPositioningBehavior behavior, HexBufferSpan? visualSpan, object? tag, Control adornment, VSTE.AdornmentRemovedCallback? removedCallback);
 
 		/// <summary>
 		/// Removes an adornment
 		/// </summary>
 		/// <param name="adornment">Adornment to remove</param>
-		public abstract void RemoveAdornment(UIElement adornment);
+		public abstract void RemoveAdornment(Control adornment);
 
 		/// <summary>
 		/// Removes all adornments with the specified tag

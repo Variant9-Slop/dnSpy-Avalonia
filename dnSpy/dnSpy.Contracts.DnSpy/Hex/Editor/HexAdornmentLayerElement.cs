@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.Contracts.Hex.Editor {
@@ -33,7 +33,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Gets the adornment
 		/// </summary>
-		public abstract UIElement Adornment { get; }
+		public abstract Control Adornment { get; }
 
 		/// <summary>
 		/// Gets the positioning behavior

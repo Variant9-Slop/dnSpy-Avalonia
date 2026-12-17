@@ -17,8 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media;
-using System.Windows.Media.TextFormatting;
+using Avalonia.Media.TextFormatting;
 
 namespace dnSpy.Contracts.Hex.Formatting {
 	/// <summary>
@@ -66,8 +65,7 @@ namespace dnSpy.Contracts.Hex.Formatting {
 		public abstract double TextHeightBelowBaseline { get; }
 
 		/// <summary>
-		/// true to use <see cref="TextFormattingMode.Display"/> mode, false to use
-		/// <see cref="TextFormattingMode.Ideal"/> mode
+		/// true if text is formatted for display (pixel aligned), false for ideal (resolution independent) layout
 		/// </summary>
 		public abstract bool UseDisplayMode { get; }
 

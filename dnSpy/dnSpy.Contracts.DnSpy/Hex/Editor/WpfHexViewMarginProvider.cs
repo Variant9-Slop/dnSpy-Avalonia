@@ -30,7 +30,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Creates a margin or returns null
 		/// </summary>
-		/// <param name="wpfHexViewHost">WPF hex view host</param>
+		/// <param name="wpfHexViewHost">Hex view host</param>
 		/// <param name="marginContainer">Margin container</param>
 		/// <returns></returns>
 		public abstract WpfHexViewMargin? CreateMargin(WpfHexViewHost wpfHexViewHost, WpfHexViewMargin marginContainer);

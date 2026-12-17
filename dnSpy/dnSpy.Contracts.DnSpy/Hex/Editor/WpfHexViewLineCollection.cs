@@ -18,14 +18,14 @@
 */
 
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex.Formatting;
 using VST = Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>
-	/// WPF hex view line collection
+	/// Hex view line collection of a hex view shown in a control
 	/// </summary>
 	public abstract class WpfHexViewLineCollection : HexViewLineCollection {
 		/// <summary>

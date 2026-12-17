@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Formatting;
 
 namespace dnSpy.Contracts.Hex.Editor {
@@ -36,6 +36,6 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="line">Line</param>
 		/// <param name="tag">Tag</param>
 		/// <returns></returns>
-		public abstract UIElement? GenerateGlyph(WpfHexViewLine line, HexGlyphTag tag);
+		public abstract Control? GenerateGlyph(WpfHexViewLine line, HexGlyphTag tag);
 	}
 }

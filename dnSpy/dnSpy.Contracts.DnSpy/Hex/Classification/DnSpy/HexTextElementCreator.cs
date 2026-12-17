@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text;
 using CTC = dnSpy.Contracts.Text.Classification;
 
@@ -47,6 +47,6 @@ namespace dnSpy.Contracts.Hex.Classification.DnSpy {
 		/// <param name="colorize">true if it should be colorized</param>
 		/// <param name="tag">Tag (<see cref="CTC.PredefinedTextClassifierTags"/>), can be null</param>
 		/// <returns></returns>
-		public abstract FrameworkElement CreateTextElement(bool colorize = true, string? tag = null);
+		public abstract Control CreateTextElement(bool colorize = true, string? tag = null);
 	}
 }

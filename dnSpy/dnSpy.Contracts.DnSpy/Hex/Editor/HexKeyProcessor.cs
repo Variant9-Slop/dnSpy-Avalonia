@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Input;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>
@@ -50,19 +50,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// Text input handler
 		/// </summary>
 		/// <param name="args">Key event args</param>
-		public virtual void TextInput(TextCompositionEventArgs args) { }
-
-		/// <summary>
-		/// Text input start handler
-		/// </summary>
-		/// <param name="args">Key event args</param>
-		public virtual void TextInputStart(TextCompositionEventArgs args) { }
-
-		/// <summary>
-		/// Text input update handler
-		/// </summary>
-		/// <param name="args">Key event args</param>
-		public virtual void TextInputUpdate(TextCompositionEventArgs args) { }
+		public virtual void TextInput(TextInputEventArgs args) { }
 
 		/// <summary>
 		/// Preview key down handler
@@ -80,18 +68,6 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// Preview text input handler
 		/// </summary>
 		/// <param name="args">Key event args</param>
-		public virtual void PreviewTextInput(TextCompositionEventArgs args) { }
-
-		/// <summary>
-		/// Preview text input start handler
-		/// </summary>
-		/// <param name="args">Key event args</param>
-		public virtual void PreviewTextInputStart(TextCompositionEventArgs args) { }
-
-		/// <summary>
-		/// Preview text input update handler
-		/// </summary>
-		/// <param name="args">Key event args</param>
-		public virtual void PreviewTextInputUpdate(TextCompositionEventArgs args) { }
+		public virtual void PreviewTextInput(TextInputEventArgs args) { }
 	}
 }

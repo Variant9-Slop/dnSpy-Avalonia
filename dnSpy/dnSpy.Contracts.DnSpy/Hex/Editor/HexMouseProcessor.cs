@@ -17,13 +17,19 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 
 namespace dnSpy.Contracts.Hex.Editor {
 	/// <summary>
 	/// Mouse processor
 	/// </summary>
+	/// <remarks>
+	/// <para>The methods are called as those of <see cref="Microsoft.VisualStudio.Text.Editor.IMouseProcessor"/>. Button down
+	/// methods are raised from <see cref="InputElement.PointerPressed"/>, which Avalonia raises for the first button pressed only.</para>
+	/// <para>Button up methods get <see cref="PointerEventArgs"/> because a button released while another one is still down is
+	/// reported by <see cref="InputElement.PointerMoved"/>.</para>
+	/// <para>Wheel methods get Avalonia's <see cref="PointerWheelEventArgs.Delta"/>: 1.0 per notch, X for horizontal scrolling.</para>
+	/// </remarks>
 	public abstract class HexMouseProcessor {
 		/// <summary>
 		/// Constructor
@@ -34,121 +40,121 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// Mouse left button down preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseLeftButtonDown(MouseButtonEventArgs e) { }
+		public virtual void PreprocessMouseLeftButtonDown(PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Mouse left button down postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseLeftButtonDown(MouseButtonEventArgs e) { }
+		public virtual void PostprocessMouseLeftButtonDown(PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Mouse right button down preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseRightButtonDown(MouseButtonEventArgs e) { }
+		public virtual void PreprocessMouseRightButtonDown(PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Mouse right button down postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseRightButtonDown(MouseButtonEventArgs e) { }
+		public virtual void PostprocessMouseRightButtonDown(PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Mouse left button up preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseLeftButtonUp(MouseButtonEventArgs e) { }
+		public virtual void PreprocessMouseLeftButtonUp(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse left button up postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseLeftButtonUp(MouseButtonEventArgs e) { }
+		public virtual void PostprocessMouseLeftButtonUp(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Right button up preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseRightButtonUp(MouseButtonEventArgs e) { }
+		public virtual void PreprocessMouseRightButtonUp(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Right button up postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseRightButtonUp(MouseButtonEventArgs e) { }
+		public virtual void PostprocessMouseRightButtonUp(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse up preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseUp(MouseButtonEventArgs e) { }
+		public virtual void PreprocessMouseUp(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse up postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseUp(MouseButtonEventArgs e) { }
+		public virtual void PostprocessMouseUp(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse down preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseDown(MouseButtonEventArgs e) { }
+		public virtual void PreprocessMouseDown(PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Mouse down postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseDown(MouseButtonEventArgs e) { }
+		public virtual void PostprocessMouseDown(PointerPressedEventArgs e) { }
 
 		/// <summary>
 		/// Mouse move preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseMove(MouseEventArgs e) { }
+		public virtual void PreprocessMouseMove(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse move postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseMove(MouseEventArgs e) { }
+		public virtual void PostprocessMouseMove(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse wheel preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseWheel(MouseWheelEventArgs e) { }
+		public virtual void PreprocessMouseWheel(PointerWheelEventArgs e) { }
 
 		/// <summary>
 		/// Mouse wheel postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseWheel(MouseWheelEventArgs e) { }
+		public virtual void PostprocessMouseWheel(PointerWheelEventArgs e) { }
 
 		/// <summary>
 		/// Mouse enter preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseEnter(MouseEventArgs e) { }
+		public virtual void PreprocessMouseEnter(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse enter postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseEnter(MouseEventArgs e) { }
+		public virtual void PostprocessMouseEnter(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse leave preprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PreprocessMouseLeave(MouseEventArgs e) { }
+		public virtual void PreprocessMouseLeave(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Mouse leave postprocess handler
 		/// </summary>
 		/// <param name="e">Event args</param>
-		public virtual void PostprocessMouseLeave(MouseEventArgs e) { }
+		public virtual void PostprocessMouseLeave(PointerEventArgs e) { }
 
 		/// <summary>
 		/// Drag leave preprocess handler
@@ -197,113 +203,5 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// </summary>
 		/// <param name="e">Event args</param>
 		public virtual void PostprocessDrop(DragEventArgs e) { }
-
-		/// <summary>
-		/// Query continue drag preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessQueryContinueDrag(QueryContinueDragEventArgs e) { }
-
-		/// <summary>
-		/// Query continue drag postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessQueryContinueDrag(QueryContinueDragEventArgs e) { }
-
-		/// <summary>
-		/// Give feedback preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessGiveFeedback(GiveFeedbackEventArgs e) { }
-
-		/// <summary>
-		/// Give feedback postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessGiveFeedback(GiveFeedbackEventArgs e) { }
-
-		/// <summary>
-		/// Touch down preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessTouchDown(TouchEventArgs e) { }
-
-		/// <summary>
-		/// Touch down postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessTouchDown(TouchEventArgs e) { }
-
-		/// <summary>
-		/// Touch up preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessTouchUp(TouchEventArgs e) { }
-
-		/// <summary>
-		/// Touch up postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessTouchUp(TouchEventArgs e) { }
-
-		/// <summary>
-		/// Stylus system gesture preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessStylusSystemGesture(StylusSystemGestureEventArgs e) { }
-
-		/// <summary>
-		/// Stylus system gesture postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessStylusSystemGesture(StylusSystemGestureEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation inertia starting preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessManipulationInertiaStarting(ManipulationInertiaStartingEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation inertia starting postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessManipulationInertiaStarting(ManipulationInertiaStartingEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation starting preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessManipulationStarting(ManipulationStartingEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation starting postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessManipulationStarting(ManipulationStartingEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation delta preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessManipulationDelta(ManipulationDeltaEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation delta postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessManipulationDelta(ManipulationDeltaEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation completed preprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PreprocessManipulationCompleted(ManipulationCompletedEventArgs e) { }
-
-		/// <summary>
-		/// Manipulation completed postprocess handler
-		/// </summary>
-		/// <param name="e">Event args</param>
-		public virtual void PostprocessManipulationCompleted(ManipulationCompletedEventArgs e) { }
 	}
 }

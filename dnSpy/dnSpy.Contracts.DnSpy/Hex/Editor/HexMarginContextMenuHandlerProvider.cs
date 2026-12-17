@@ -19,7 +19,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia;
 using dnSpy.Contracts.Menus;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 

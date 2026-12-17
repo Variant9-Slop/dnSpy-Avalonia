@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.ObjectModel;
-using System.Windows;
+using Avalonia.Controls;
 using VST = Microsoft.VisualStudio.Text;
 using VSTA = Microsoft.VisualStudio.Text.Adornments;
 
@@ -76,7 +76,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="style">Popup style</param>
 		/// <param name="content">Popup content</param>
 		/// <returns></returns>
-		public HexSpaceReservationAgent CreatePopupAgent(HexBufferSpanSelection span, VSTA.PopupStyles style, UIElement content) =>
+		public HexSpaceReservationAgent CreatePopupAgent(HexBufferSpanSelection span, VSTA.PopupStyles style, Control content) =>
 			CreatePopupAgent(span.BufferSpan, span.SelectionFlags, style, content);
 
 		/// <summary>
@@ -87,7 +87,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="style">Popup style</param>
 		/// <param name="content">Popup content</param>
 		/// <returns></returns>
-		public HexSpaceReservationAgent CreatePopupAgent(HexBufferSpan bufferSpan, HexSpanSelectionFlags flags, VSTA.PopupStyles style, UIElement content) =>
+		public HexSpaceReservationAgent CreatePopupAgent(HexBufferSpan bufferSpan, HexSpanSelectionFlags flags, VSTA.PopupStyles style, Control content) =>
 			CreatePopupAgent(new HexLineSpan(bufferSpan, flags), style, content);
 
 		/// <summary>
@@ -98,7 +98,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="style">Popup style</param>
 		/// <param name="content">Popup content</param>
 		/// <returns></returns>
-		public HexSpaceReservationAgent CreatePopupAgent(HexBufferLine line, VST.Span span, VSTA.PopupStyles style, UIElement content) =>
+		public HexSpaceReservationAgent CreatePopupAgent(HexBufferLine line, VST.Span span, VSTA.PopupStyles style, Control content) =>
 			CreatePopupAgent(new HexLineSpan(line, span), style, content);
 
 		/// <summary>
@@ -108,7 +108,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <param name="style">Popup style</param>
 		/// <param name="content">Popup content</param>
 		/// <returns></returns>
-		public abstract HexSpaceReservationAgent CreatePopupAgent(HexLineSpan lineSpan, VSTA.PopupStyles style, UIElement content);
+		public abstract HexSpaceReservationAgent CreatePopupAgent(HexLineSpan lineSpan, VSTA.PopupStyles style, Control content);
 
 		/// <summary>
 		/// Removes an agent
@@ -120,7 +120,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Updates a popup agent
 		/// </summary>
-		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, UIElement)"/></param>
+		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, Control)"/></param>
 		/// <param name="span">Span and selection flags</param>
 		/// <param name="styles">New popup style</param>
 		public void UpdatePopupAgent(HexSpaceReservationAgent agent, HexBufferSpanSelection span, VSTA.PopupStyles styles) =>
@@ -129,7 +129,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Updates a popup agent
 		/// </summary>
-		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, UIElement)"/></param>
+		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, Control)"/></param>
 		/// <param name="bufferSpan">New buffer span</param>
 		/// <param name="flags">New selection flags</param>
 		/// <param name="styles">New popup style</param>
@@ -139,7 +139,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Updates a popup agent
 		/// </summary>
-		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, UIElement)"/></param>
+		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, Control)"/></param>
 		/// <param name="line">Line</param>
 		/// <param name="span">Line span</param>
 		/// <param name="styles">New popup style</param>
@@ -149,7 +149,7 @@ namespace dnSpy.Contracts.Hex.Editor {
 		/// <summary>
 		/// Updates a popup agent
 		/// </summary>
-		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, UIElement)"/></param>
+		/// <param name="agent">Popup agent created by <see cref="CreatePopupAgent(HexLineSpan, VSTA.PopupStyles, Control)"/></param>
 		/// <param name="lineSpan">New line span</param>
 		/// <param name="styles">New popup style</param>
 		public abstract void UpdatePopupAgent(HexSpaceReservationAgent agent, HexLineSpan lineSpan, VSTA.PopupStyles styles);

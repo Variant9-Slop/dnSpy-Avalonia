@@ -18,8 +18,7 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
 using VSTF = Microsoft.VisualStudio.Text.Formatting;
 
 namespace dnSpy.Contracts.Hex.Formatting {
