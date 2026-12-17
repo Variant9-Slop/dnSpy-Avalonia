@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Settings.Fonts;
 
@@ -32,7 +32,7 @@ namespace dnSpy.Settings.Fonts {
 			set {
 				if (value is null)
 					throw new ArgumentNullException(nameof(value));
-				if (fontFamily.Source != value.Source) {
+				if (fontFamily != value) {
 					fontFamily = value;
 					OnPropertyChanged(nameof(FontFamily));
 				}

@@ -108,7 +108,7 @@ namespace dnSpy.Settings.Fonts {
 			if (fontSettings is null)
 				throw new ArgumentNullException(nameof(fontSettings));
 			var section = GetThemeFontSettingsSection(fontSettings.ThemeFontSettings.Name, fontSettings.ThemeGuid);
-			section.Attribute(FontSettingsAttrFontFamily, fontSettings.FontFamily.Source);
+			section.Attribute(FontSettingsAttrFontFamily, fontSettings.FontFamily.FamilyNames.ToString());
 			section.Attribute(FontSettingsAttrFontSize, fontSettings.FontSize);
 		}
 

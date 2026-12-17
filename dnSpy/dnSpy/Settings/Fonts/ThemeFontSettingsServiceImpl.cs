@@ -23,8 +23,8 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Settings.Fonts;
 using dnSpy.Contracts.Themes;
@@ -135,7 +135,7 @@ namespace dnSpy.Settings.Fonts {
 		DefaultFontInfo UIDefaultFontInfo {
 			get {
 				if (uiDefaultFontInfo.FontFamily is null)
-					uiDefaultFontInfo = new DefaultFontInfo(SystemFonts.MessageFontFamily, SystemFonts.MessageFontSize);
+					uiDefaultFontInfo = new DefaultFontInfo(FontManager.Current.DefaultFontFamily, TextElement.FontSizeProperty.GetDefaultValue(typeof(TextElement)));
 				return uiDefaultFontInfo;
 			}
 		}

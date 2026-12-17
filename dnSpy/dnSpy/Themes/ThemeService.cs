@@ -24,12 +24,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security;
-using System.Windows;
 using System.Xml.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Platform;
+using Avalonia.Styling;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Themes;
 using dnSpy.Events;
-using Microsoft.Win32;
 
 namespace dnSpy.Themes {
 	interface IThemeServiceImpl : IThemeService {
@@ -110,16 +112,27 @@ namespace dnSpy.Themes {
 			themes = new Dictionary<Guid, Theme>();
 			Load();
 			Debug.Assert(themes.Count != 0);
-			SystemEvents.UserPreferenceChanged += (s, e) => IsHighContrast = SystemParameters.HighContrast;
-			IsHighContrast = SystemParameters.HighContrast;
+			var platformSettings = Application.Current?.PlatformSettings;
+			if (platformSettings is not null) {
+				platformSettings.ColorValuesChanged += (s, e) => IsHighContrast = IsHighContrastColorValues(e);
+				IsHighContrast = IsHighContrastColorValues(platformSettings.GetColorValues());
+			}
 			Initialize(themeSettings.ThemeGuid ?? DefaultThemeGuid);
 		}
+
+		static bool IsHighContrastColorValues(PlatformColorValues colorValues) =>
+			colorValues.ContrastPreference == ColorContrastPreference.High;
 
 		void InitializeResources() {
 			var app = Application.Current;
 			Debug2.Assert(app is not null);
-			if (app is not null)
-				((Theme)Theme).UpdateResources(app.Resources);
+			if (app is not null) {
+				var theme = (Theme)Theme;
+				Debug2.Assert(app.Resources is ResourceDictionary);
+				if (app.Resources is ResourceDictionary resources)
+					theme.UpdateResources(resources);
+				app.RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+			}
 		}
 
 		Guid CurrentDefaultThemeGuid => IsHighContrast ? DefaultHighContrastThemeGuid : DefaultThemeGuid;

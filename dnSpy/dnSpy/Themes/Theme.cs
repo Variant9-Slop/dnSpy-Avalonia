@@ -20,9 +20,10 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
 using System.Xml.Linq;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Themes;
 
 namespace dnSpy.Themes {
@@ -172,7 +173,7 @@ namespace dnSpy.Themes {
 			}
 		}
 
-		Brush? GetForeground(ColorInfo? info, bool canIncludeDefault) {
+		IBrush? GetForeground(ColorInfo? info, bool canIncludeDefault) {
 			while (info is not null) {
 				if (!canIncludeDefault && info.ColorType == ColorType.DefaultText)
 					break;
@@ -185,7 +186,7 @@ namespace dnSpy.Themes {
 			return null;
 		}
 
-		Brush? GetBackground(ColorInfo? info, bool canIncludeDefault) {
+		IBrush? GetBackground(ColorInfo? info, bool canIncludeDefault) {
 			while (info is not null) {
 				if (!canIncludeDefault && info.ColorType == ColorType.DefaultText)
 					break;
@@ -198,7 +199,7 @@ namespace dnSpy.Themes {
 			return null;
 		}
 
-		Brush? GetColor3(ColorInfo? info, bool canIncludeDefault) {
+		IBrush? GetColor3(ColorInfo? info, bool canIncludeDefault) {
 			while (info is not null) {
 				if (!canIncludeDefault && info.ColorType == ColorType.DefaultText)
 					break;
@@ -211,7 +212,7 @@ namespace dnSpy.Themes {
 			return null;
 		}
 
-		Brush? GetColor4(ColorInfo? info, bool canIncludeDefault) {
+		IBrush? GetColor4(ColorInfo? info, bool canIncludeDefault) {
 			while (info is not null) {
 				if (!canIncludeDefault && info.ColorType == ColorType.DefaultText)
 					break;
@@ -292,11 +293,11 @@ namespace dnSpy.Themes {
 
 			var italics = color.Attribute("italics") ?? color.Attribute("italic");
 			if (italics is not null)
-				hl.FontStyle = (bool)italics ? FontStyles.Italic : FontStyles.Normal;
+				hl.FontStyle = (bool)italics ? FontStyle.Italic : FontStyle.Normal;
 
 			var bold = color.Attribute("bold");
 			if (bold is not null)
-				hl.FontWeight = (bool)bold ? FontWeights.Bold : FontWeights.Normal;
+				hl.FontWeight = (bool)bold ? FontWeight.Bold : FontWeight.Normal;
 
 			return hl;
 		}
@@ -323,29 +324,16 @@ namespace dnSpy.Themes {
 
 		static string? GetAttribute(XElement xml, string attr, string? defVal) {
 			var a = xml.Attribute(attr);
-			if (a is not null)
+			// Avalonia has no system color brushes, so a SystemColors.* value is treated as a missing
+			// attribute: the color's default applies, else the value is inherited from its parent
+			if (a is not null && !a.Value.Trim().StartsWith("SystemColors."))
 				return a.Value;
 			return defVal;
 		}
 
-		static readonly ColorConverter colorConverter = new ColorConverter();
-		static Brush? CreateColor(string color) {
-			if (color.StartsWith("SystemColors.")) {
-				string shortName = color.Substring(13);
-				var property = typeof(SystemColors).GetProperty(shortName + "Brush");
-				Debug2.Assert(property is not null);
-				if (property is null)
-					return null;
-				return (Brush)property.GetValue(null, null)!;
-			}
-
+		static IBrush? CreateColor(string color) {
 			try {
-				var clr = (System.Windows.Media.Color?)colorConverter.ConvertFromInvariantString(color);
-				if (clr is null)
-					return null;
-				var brush = new SolidColorBrush(clr.Value);
-				brush.Freeze();
-				return brush;
+				return new ImmutableSolidColorBrush(Avalonia.Media.Color.Parse(color.Trim()));
 			}
 			catch {
 				Debug.Fail($"Couldn't convert color '{color}'");
@@ -360,10 +348,12 @@ namespace dnSpy.Themes {
 			return ColorType.LastUI;
 		}
 
-		internal void UpdateResources(ResourceDictionary resources) {
+		internal void UpdateResources(ResourceDictionary resources) => resources.SetItems(GetResources());
+
+		IEnumerable<KeyValuePair<object, object?>> GetResources() {
 			foreach (var color in hlColors) {
 				foreach (var kv in color.ColorInfo.GetResourceKeyValues(color.InheritedColor))
-					resources[kv.Item1] = kv.Item2;
+					yield return new KeyValuePair<object, object?>(kv.Item1!, kv.Item2);
 			}
 		}
 

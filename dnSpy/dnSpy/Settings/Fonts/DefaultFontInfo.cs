@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace dnSpy.Settings.Fonts {
 	readonly struct DefaultFontInfo {

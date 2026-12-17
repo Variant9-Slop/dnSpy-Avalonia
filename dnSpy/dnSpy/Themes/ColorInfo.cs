@@ -20,8 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Media;
 using dnSpy.Contracts.Themes;
 
 namespace dnSpy.Themes {
@@ -63,11 +63,11 @@ namespace dnSpy.Themes {
 		public override IEnumerable<(object?, object)> GetResourceKeyValues(ThemeColor hlColor) {
 			if (ForegroundResourceKey is not null) {
 				Debug2.Assert(hlColor.Foreground is not null);
-				yield return (ForegroundResourceKey, ((SolidColorBrush)hlColor.Foreground).Color);
+				yield return (ForegroundResourceKey, ((ISolidColorBrush)hlColor.Foreground).Color);
 			}
 			if (BackgroundResourceKey is not null) {
 				Debug2.Assert(hlColor.Background is not null);
-				yield return (BackgroundResourceKey, ((SolidColorBrush)hlColor.Background).Color);
+				yield return (BackgroundResourceKey, ((ISolidColorBrush)hlColor.Background).Color);
 			}
 		}
 	}
@@ -113,15 +113,13 @@ namespace dnSpy.Themes {
 			}
 		}
 
-		DrawingBrush CreateDrawingBrush(Brush brush) {
+		DrawingBrush CreateDrawingBrush(IBrush brush) {
 			DrawingBrush db = new DrawingBrush() {
 				TileMode = TileMode.Tile,
-				ViewboxUnits = BrushMappingMode.Absolute,
-				ViewportUnits = BrushMappingMode.Absolute,
 			};
 			if (IsHorizontal) {
-				db.Viewbox = new Rect(0, 0, 4, 5);
-				db.Viewport = new Rect(0, 0, 4, 5);
+				db.SourceRect = new RelativeRect(0, 0, 4, 5, RelativeUnit.Absolute);
+				db.DestinationRect = new RelativeRect(0, 0, 4, 5, RelativeUnit.Absolute);
 				db.Drawing = new GeometryDrawing {
 					Brush = brush,
 					Geometry = new GeometryGroup {
@@ -134,8 +132,8 @@ namespace dnSpy.Themes {
 				};
 			}
 			else {
-				db.Viewbox = new Rect(0, 0, 5, 4);
-				db.Viewport = new Rect(0, 0, 5, 4);
+				db.SourceRect = new RelativeRect(0, 0, 5, 4, RelativeUnit.Absolute);
+				db.DestinationRect = new RelativeRect(0, 0, 5, 4, RelativeUnit.Absolute);
 				db.Drawing = new GeometryDrawing {
 					Brush = brush,
 					Geometry = new GeometryGroup {
@@ -147,7 +145,6 @@ namespace dnSpy.Themes {
 					}
 				};
 			}
-			db.Freeze();
 			return db;
 		}
 	}
@@ -171,16 +168,14 @@ namespace dnSpy.Themes {
 
 		public override IEnumerable<(object?, object)> GetResourceKeyValues(ThemeColor hlColor) {
 			var br = new LinearGradientBrush() {
-				StartPoint = StartPoint,
-				EndPoint = EndPoint,
+				StartPoint = new RelativePoint(StartPoint, RelativeUnit.Relative),
+				EndPoint = new RelativePoint(EndPoint, RelativeUnit.Relative),
 			};
 			for (int i = 0; i < GradientOffsets.Length; i++) {
-				var gs = new GradientStop(((SolidColorBrush)hlColor.GetBrushByIndex(i)!).Color, GradientOffsets[i]);
-				gs.Freeze();
+				var gs = new GradientStop(((ISolidColorBrush)hlColor.GetBrushByIndex(i)!).Color, GradientOffsets[i]);
 				br.GradientStops.Add(gs);
 			}
-			br.Freeze();
-			yield return (ResourceKey, br);
+			yield return (ResourceKey, br.ToImmutable());
 		}
 	}
 }

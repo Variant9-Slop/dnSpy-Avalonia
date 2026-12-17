@@ -20,13 +20,12 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Settings.Fonts;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.Themes;
-using dnSpy.Text.Classification;
 using Microsoft.VisualStudio.Text.Classification;
 
 namespace dnSpy.Settings.AppearanceCategory {
@@ -95,7 +94,7 @@ namespace dnSpy.Settings.AppearanceCategory {
 			var tc = theme.GetColor(def.ColorType);
 			var foreground = tc.Foreground;
 			var background = tc.Background;
-			var typeface = new Typeface(activeFontSettings.FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal, ClassificationFontUtils.DefaultFallbackFontFamily);
+			var typeface = new Typeface(activeFontSettings.FontFamily, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal);
 			// Round to an integer so the IFormattedLine property sizes (Height etc) are integers
 			var renderingSize = Math.Round(activeFontSettings.FontSize);
 
