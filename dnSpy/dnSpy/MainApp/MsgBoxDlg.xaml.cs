@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using System;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 
@@ -32,10 +32,10 @@ namespace dnSpy.MainApp {
 		public MsgBoxDlg() {
 			clickedButton = MsgBoxButton.None;
 			InitializeComponent();
-			IsVisibleChanged += MsgBoxDlg_IsVisibleChanged;
+			Opened += MsgBoxDlg_Opened;
 		}
 
-		void MsgBoxDlg_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
+		void MsgBoxDlg_Opened(object? sender, EventArgs e) {
 			var vm = DataContext as MsgBoxVM;
 			if (vm is null)
 				return;
@@ -47,8 +47,7 @@ namespace dnSpy.MainApp {
 
 		public void Close(MsgBoxButton button) {
 			ClickedButton = button;
-			DialogResult = true;
-			Close();
+			Close(true);
 		}
 	}
 }

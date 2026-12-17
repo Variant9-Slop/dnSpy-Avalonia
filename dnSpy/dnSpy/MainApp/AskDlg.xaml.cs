@@ -17,10 +17,16 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.MainApp {
 	sealed partial class AskDlg : WindowBase {
 		public AskDlg() => InitializeComponent();
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			textBox.Focus();
+		}
 	}
 }

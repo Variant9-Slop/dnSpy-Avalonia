@@ -18,6 +18,7 @@
 */
 
 using System;
+using System.Collections;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -25,7 +26,7 @@ namespace dnSpy.Contracts.MVVM {
 	/// <summary>
 	/// Base class of view models
 	/// </summary>
-	public abstract class ViewModelBase : INotifyPropertyChanged, IDataErrorInfo {
+	public abstract class ViewModelBase : INotifyPropertyChanged, INotifyDataErrorInfo {
 		/// <inheritdoc/>
 		public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -41,8 +42,17 @@ namespace dnSpy.Contracts.MVVM {
 		/// <param name="e">Changed event args</param>
 		protected void OnPropertyChanged(PropertyChangedEventArgs e) => PropertyChanged?.Invoke(this, e);
 
-		string IDataErrorInfo.Error { get { throw new NotImplementedException(); } }
-		string IDataErrorInfo.this[string columnName] => Verify(columnName)!;
+		/// <inheritdoc/>
+		public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+
+		bool INotifyDataErrorInfo.HasErrors => HasError;
+
+		IEnumerable INotifyDataErrorInfo.GetErrors(string? propertyName) {
+			if (string.IsNullOrEmpty(propertyName))
+				return Array.Empty<string>();
+			var error = Verify(propertyName);
+			return string.IsNullOrEmpty(error) ? Array.Empty<string>() : new[] { error };
+		}
 
 		/// <summary>
 		/// true if there's an error
@@ -58,8 +68,12 @@ namespace dnSpy.Contracts.MVVM {
 		protected virtual string? Verify(string columnName) => string.Empty;
 
 		/// <summary>
-		/// Call this method if some property's error state changed
+		/// Call this method if some property's error state changed. Raises <see cref="PropertyChanged"/> for
+		/// <see cref="HasError"/> and <see cref="ErrorsChanged"/> for all properties.
 		/// </summary>
-		protected void HasErrorUpdated() => OnPropertyChanged(nameof(HasError));
+		protected void HasErrorUpdated() {
+			OnPropertyChanged(nameof(HasError));
+			ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(string.Empty));
+		}
 	}
 }

@@ -22,10 +22,12 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Settings;
 using dnSpy.Properties;
 
@@ -80,6 +82,8 @@ namespace dnSpy.MainApp {
 		}
 
 		public MsgBoxButton? ShowIgnorableMessage(Guid guid, string message, MsgBoxButton buttons, Window? ownerWindow) {
+			if (!Dispatcher.UIThread.CheckAccess())
+				return Dispatcher.UIThread.Invoke(() => ShowIgnorableMessage(guid, message, buttons, ownerWindow));
 			if (ignoredMessages.Contains(guid))
 				return null;
 			Create(message, buttons, true, ownerWindow, out var win, out var vm);
@@ -92,6 +96,8 @@ namespace dnSpy.MainApp {
 		}
 
 		public MsgBoxButton Show(string message, MsgBoxButton buttons, Window? ownerWindow) {
+			if (!Dispatcher.UIThread.CheckAccess())
+				return Dispatcher.UIThread.Invoke(() => Show(message, buttons, ownerWindow));
 			Create(message, buttons, false, ownerWindow, out var win, out var vm);
 			win.ShowDialog();
 			return win.ClickedButton;
@@ -120,9 +126,9 @@ namespace dnSpy.MainApp {
 			vm.HasNoButton = (buttons & MsgBoxButton.No) != 0;
 			vm.HasCancelButton = (buttons & MsgBoxButton.Cancel) != 0;
 			win.DataContext = vm;
-			win.Owner = ownerWindow ?? appWindow.MainWindow;
+			win.DialogOwner = ownerWindow ?? appWindow.MainWindow;
 			var vmTmp = vm;
-			win.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (s, e) => CopyText(vmTmp)));
+			ControlCommands.AddFocusHandler(win, FocusCommandId.Copy, new RelayCommand(a => CopyText(vmTmp)));
 		}
 
 		static void CopyText(MsgBoxVM vm) {
@@ -133,6 +139,8 @@ namespace dnSpy.MainApp {
 		}
 
 		public T? Ask<T>(string labelMessage, string? defaultText, string? title, Func<string, T>? converter, Func<string, string?>? verifier, Window? ownerWindow) {
+			if (!Dispatcher.UIThread.CheckAccess())
+				return Dispatcher.UIThread.Invoke(() => Ask(labelMessage, defaultText, title, converter, verifier, ownerWindow));
 			var win = new AskDlg();
 			if (converter is null)
 				converter = CreateDefaultConverter<T>();
@@ -142,7 +150,7 @@ namespace dnSpy.MainApp {
 			var vm = new AskVM(labelMessage, s => converter(s), verifier);
 			vm.Text = defaultText ?? string.Empty;
 			win.DataContext = vm;
-			win.Owner = ownerWindow ?? appWindow.MainWindow;
+			win.DialogOwner = ownerWindow ?? appWindow.MainWindow;
 			if (!string.IsNullOrWhiteSpace(title))
 				win.Title = title;
 			if (win.ShowDialog() != true)
