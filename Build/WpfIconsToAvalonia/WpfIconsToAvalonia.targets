@@ -1,0 +1,50 @@
+<Project>
+
+  <!--
+    Converts WPF vector icons to Avalonia XAML at build time and compiles them as AvaloniaXaml items.
+    Usage: import this file and add the icons as WpfIcon items whose Link metadata is the resource path,
+    e.g. <WpfIcon Include="Images\*.xaml" Link="Images\%(Filename)%(Extension)" />
+    The generated files go to $(IntermediateOutputPath)WpfIconsToAvalonia\%(Link).
+  -->
+
+  <PropertyGroup>
+    <WpfIconsToAvaloniaProject>$(MSBuildThisFileDirectory)WpfIconsToAvalonia.csproj</WpfIconsToAvaloniaProject>
+    <WpfIconsToAvaloniaAssembly>$(MSBuildThisFileDirectory)bin\$(Configuration)\netstandard2.0\WpfIconsToAvalonia.dll</WpfIconsToAvaloniaAssembly>
+  </PropertyGroup>
+
+  <!-- The task is built from source, so it runs in a task host: the long-lived MSBuild nodes don't keep the DLL loaded -->
+  <UsingTask TaskName="WpfIconsToAvalonia.WpfIconsToAvalonia" AssemblyFile="$(WpfIconsToAvaloniaAssembly)" TaskFactory="TaskHostFactory" />
+
+  <ItemGroup>
+    <ProjectReference Include="$(WpfIconsToAvaloniaProject)" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0" />
+  </ItemGroup>
+
+  <!-- Adds the generated files as AvaloniaXaml items before Avalonia's targets read them -->
+  <Target Name="_WpfIconsToAvaloniaAddXaml" BeforeTargets="AddAvaloniaResources;AvaloniaCollectUpToDateCheckInputDesignTime" Condition=" '@(WpfIcon)' != '' ">
+    <Error Condition=" '%(WpfIcon.Link)' == '' " Code="DSIMG002" Text="WpfIcon item '%(WpfIcon.Identity)' has no Link metadata" />
+    <PropertyGroup>
+      <!-- Absolute: the task host's current directory isn't the project directory -->
+      <WpfIconsToAvaloniaOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'WpfIconsToAvalonia'))</WpfIconsToAvaloniaOutputPath>
+    </PropertyGroup>
+    <!-- The transform keeps the Link metadata, which becomes the generated file's resource path -->
+    <ItemGroup>
+      <_WpfIconsToAvaloniaOutput Include="@(WpfIcon->'$(WpfIconsToAvaloniaOutputPath)%(Link)')" />
+      <AvaloniaXaml Include="@(_WpfIconsToAvaloniaOutput)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Inputs map 1:1 to outputs, so only changed icons are converted; a changed task converts all of them -->
+  <Target Name="WpfIconsToAvalonia"
+          BeforeTargets="GenerateAvaloniaResources"
+          DependsOnTargets="_WpfIconsToAvaloniaAddXaml;ResolveProjectReferences"
+          Condition=" '@(WpfIcon)' != '' "
+          Inputs="@(WpfIcon);$(WpfIconsToAvaloniaAssembly);$(MSBuildThisFileFullPath)"
+          Outputs="@(WpfIcon->'$(WpfIconsToAvaloniaOutputPath)%(Link)')">
+    <Error Condition=" !Exists('$(WpfIconsToAvaloniaAssembly)') " Code="DSIMG003" Text="The WpfIconsToAvalonia task wasn't built to '$(WpfIconsToAvaloniaAssembly)'" />
+    <WpfIconsToAvalonia Icons="@(WpfIcon)" OutputDirectory="$(WpfIconsToAvaloniaOutputPath)" />
+    <ItemGroup>
+      <FileWrites Include="@(_WpfIconsToAvaloniaOutput)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

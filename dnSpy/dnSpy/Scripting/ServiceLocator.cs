@@ -22,7 +22,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Scripting;
 using Microsoft.VisualStudio.Composition;
 

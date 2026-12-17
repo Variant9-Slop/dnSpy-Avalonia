@@ -22,9 +22,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Windows;
-using dnlib.DotNet;
-using dnlib.DotNet.Resources;
+using Avalonia;
+using Avalonia.Platform;
 using dnSpy.Contracts.Images;
 
 namespace dnSpy.Images {
@@ -32,7 +31,13 @@ namespace dnSpy.Images {
 		readonly Assembly assembly;
 		Dictionary<string, ImageSourceInfo[]>? nameToInfosDict;
 
-		public DefaultImageSourceInfoProvider(Assembly assembly) => this.assembly = assembly ?? throw new ArgumentNullException(nameof(assembly));
+		readonly string baseUri;
+		const string imagesPrefix = "Images/";
+
+		public DefaultImageSourceInfoProvider(Assembly assembly) {
+			this.assembly = assembly ?? throw new ArgumentNullException(nameof(assembly));
+			baseUri = "avares://" + assembly.GetName().Name + "/";
+		}
 
 		public ImageSourceInfo[]? GetImageSourceInfos(string name) {
 			if (nameToInfosDict is null)
@@ -40,51 +45,41 @@ namespace dnSpy.Images {
 			Debug2.Assert(nameToInfosDict is not null);
 			if (nameToInfosDict.TryGetValue(name, out var infos))
 				return infos;
-			return null;
+			// Compiled XAML can't be enumerated, so it's only a candidate that might not exist
+			return new[] { CreateXamlImageSourceInfo(name) };
 		}
+
+		ImageSourceInfo CreateXamlImageSourceInfo(string name) =>
+			new ImageSourceInfo {
+				Uri = baseUri + imagesPrefix + name + ".xaml",
+				Size = ImageSourceInfo.AnySize,
+			};
 
 		void InitializeResources() {
 			if (nameToInfosDict is not null)
 				return;
 			var dict = new Dictionary<string, List<ImageSourceInfo>>(StringComparer.InvariantCultureIgnoreCase);
 
-			var asmName = assembly.GetName();
-			var rsrcName = asmName.Name + ".g.resources";
 			try {
-				var baseUri = "/" + asmName.Name + ";v" + asmName.Version + ";component/";
-				var options = new ModuleCreationOptions();
-				options.TryToLoadPdbFromDisk = false;
-				using (var mod = ModuleDefMD.Load(assembly.ManifestModule, options)) {
-					var rsrc = mod.Resources.Find(rsrcName) as EmbeddedResource;
-					Debug2.Assert(rsrc is not null);
-					if (rsrc is not null) {
-						var set = ResourceReader.Read(mod, rsrc.CreateReader());
-						foreach (var elem in set.ResourceElements) {
-							const string imagesPrefix = "images/";
-							if (elem.Name is not null && elem.Name.StartsWith(imagesPrefix, StringComparison.OrdinalIgnoreCase)) {
-								var imageName = elem.Name.Substring(imagesPrefix.Length);
-								var nameNoExt = RemoveExtension(imageName);
-								string? nameKey = null;
-								ImageSourceInfo? info = null;
-								if (imageName.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) || imageName.EndsWith(".baml", StringComparison.OrdinalIgnoreCase)) {
-									nameKey = nameNoExt;
-									info = new ImageSourceInfo {
-										Uri = baseUri + RemoveExtension(elem.Name) + ".xaml",
-										Size = ImageSourceInfo.AnySize,
-									};
-								}
-								else if (imageName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) {
-									info = new ImageSourceInfo {
-										Uri = baseUri + elem.Name,
-										Size = GetImageSize(nameNoExt, out nameKey) ?? new Size(16, 16),
-									};
-								}
-								if (info is not null && nameKey is not null) {
-									if (!dict.TryGetValue(nameKey, out var list))
-										dict.Add(nameKey, list = new List<ImageSourceInfo>());
-									list.Add(info.Value);
-								}
+				foreach (var uri in AssetLoader.GetAssets(new Uri(baseUri + imagesPrefix), null)) {
+					var elemName = Uri.UnescapeDataString(uri.AbsolutePath).TrimStart('/');
+					if (elemName.StartsWith(imagesPrefix, StringComparison.OrdinalIgnoreCase)) {
+						var imageName = elemName.Substring(imagesPrefix.Length);
+						var nameNoExt = RemoveExtension(imageName);
+						string? nameKey = null;
+						ImageSourceInfo? info = null;
+						if (imageName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) {
+							info = new ImageSourceInfo {
+								Uri = uri.ToString(),
+								Size = GetImageSize(nameNoExt, out nameKey) ?? new Size(16, 16),
+							};
+						}
+						if (info is not null && nameKey is not null) {
+							if (!dict.TryGetValue(nameKey, out var list)) {
+								dict.Add(nameKey, list = new List<ImageSourceInfo>());
+								list.Add(CreateXamlImageSourceInfo(nameKey));
 							}
+							list.Add(info.Value);
 						}
 					}
 				}

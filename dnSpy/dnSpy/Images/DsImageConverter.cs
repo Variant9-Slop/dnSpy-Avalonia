@@ -18,33 +18,39 @@
 */
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
 using dnSpy.Contracts.Images;
 
 namespace dnSpy.Images {
 	sealed class DsImageConverter : IMultiValueConverter {
 		internal static IImageService? imageService;
 
-		public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) {
 			Debug2.Assert(imageService is not null);
 			if (values is null)
 				throw new ArgumentNullException(nameof(values));
-			bool b = values.Length == 7;
+			bool b = values.Count == 7;
 			Debug.Assert(b);
 			if (!b)
 				return null;
+			// The bindings' values are unset until they've all been resolved
+			foreach (var value in values) {
+				if (value == AvaloniaProperty.UnsetValue)
+					return AvaloniaProperty.UnsetValue;
+			}
 
-			var width = (double)values[0];
-			var height = (double)values[1];
-			var imageReference = (ImageReference)values[2];
+			var width = (double)values[0]!;
+			var height = (double)values[1]!;
+			var imageReference = (ImageReference)values[2]!;
 			var backgroundColor = (Color?)values[3];
-			var backgroundBrush = (Brush)values[4];
-			var zoom = (double)values[5];
-			var dpi = (double)values[6];
+			var backgroundBrush = (IBrush?)values[4];
+			var zoom = (double)values[5]!;
+			var dpi = (double)values[6]!;
 
 			var options = new ImageOptions {
 				BackgroundColor = backgroundColor,
@@ -56,7 +62,5 @@ namespace dnSpy.Images {
 
 			return imageService.GetImage(imageReference, options);
 		}
-
-		public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 	}
 }

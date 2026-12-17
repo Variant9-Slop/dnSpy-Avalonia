@@ -20,7 +20,8 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Controls {
@@ -45,20 +46,26 @@ namespace dnSpy.Controls {
 		public event EventHandler<WindowDpiChangedEventArgs>? DpiChanged;
 
 		DpiService() {
-			Debug2.Assert(Application.Current is null || Application.Current.Windows.Count == 0);
+			Debug2.Assert(Lifetime is null || Lifetime.Windows.Count == 0);
 			MetroWindow.MetroWindowCreated += MetroWindow_MetroWindowCreated;
 		}
 
+		static IClassicDesktopStyleApplicationLifetime? Lifetime => Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+
 		void MetroWindow_MetroWindowCreated(object? sender, MetroWindowCreatedEventArgs e) {
 			e.MetroWindow.WindowDpiChanged += MetroWindow_WindowDpiChanged;
+			e.MetroWindow.Opened += MetroWindow_Opened;
 			e.MetroWindow.Closed += MetroWindow_Closed;
 			UpdateMainWindowDpi(e.MetroWindow);
 		}
 
 		void UpdateMainWindowDpi(MetroWindow window) {
-			if (window == Application.Current.MainWindow)
+			if (window == Lifetime?.MainWindow)
 				MainWindowDpi = window.WindowDpi;
 		}
+
+		// The main window is created before it becomes the app's main window
+		void MetroWindow_Opened(object? sender, EventArgs e) => UpdateMainWindowDpi((MetroWindow)sender!);
 
 		void MetroWindow_WindowDpiChanged(object? sender, EventArgs e) {
 			var window = (MetroWindow)sender!;
@@ -69,6 +76,7 @@ namespace dnSpy.Controls {
 		void MetroWindow_Closed(object? sender, EventArgs e) {
 			var window = (MetroWindow)sender!;
 			window.WindowDpiChanged -= MetroWindow_WindowDpiChanged;
+			window.Opened -= MetroWindow_Opened;
 			window.Closed -= MetroWindow_Closed;
 		}
 	}

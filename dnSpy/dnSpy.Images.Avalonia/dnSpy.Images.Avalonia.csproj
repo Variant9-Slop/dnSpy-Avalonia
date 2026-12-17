@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\DnSpyCommon.props" />
+
+  <PropertyGroup>
+    <!-- Same assembly as the dnSpy.Images submodule's WPF project, so image references (DsImages, img:dnSpy.Images,Name) keep resolving -->
+    <AssemblyName>dnSpy.Images</AssemblyName>
+    <RootNamespace>dnSpy.Images</RootNamespace>
+    <Copyright>$(DnSpyAssemblyCopyright)</Copyright>
+    <Version>$(DnSpyAssemblyVersion)</Version>
+    <InformationalVersion>$(DnSpyAssemblyInformationalVersion)</InformationalVersion>
+
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\..\dnSpy.snk</AssemblyOriginatorKeyFile>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+
+  <!-- The submodule's icons are the input; it isn't built or modified -->
+  <ItemGroup>
+    <WpfIcon Include="..\dnSpy.Images\Images\*.xaml" Link="Images\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\dnSpy.Images\Images\*.16.16.png" Link="Images\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="..\..\Build\WpfIconsToAvalonia\WpfIconsToAvalonia.targets" />
+
+</Project>

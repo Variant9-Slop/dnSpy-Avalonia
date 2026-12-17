@@ -1,6 +1,9 @@
 using System;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 
 namespace dnSpy.Images {
 	// Fixes the VS2013 images to work with any theme. Same algo as VS2015 itself uses...
@@ -84,12 +87,16 @@ namespace dnSpy.Images {
 			}
 		}
 
-		public static BitmapSource CreateThemedBitmapSource(BitmapSource src, Color bgColor, bool isHighContrast) {
+		public static Bitmap CreateThemedBitmapSource(Bitmap src, Color bgColor, bool isHighContrast) {
 			unchecked {
-				if (src.Format != PixelFormats.Bgra32)
-					src = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0.0);
-				var pixels = new byte[src.PixelWidth * src.PixelHeight * 4];
-				src.CopyPixels(pixels, src.PixelWidth * 4, 0);
+				// The algorithm works on straight (not premultiplied) alpha
+				var newImage = new WriteableBitmap(src.PixelSize, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Unpremul);
+				using var buffer = newImage.Lock();
+				src.CopyPixels(buffer);
+				int rowSize = buffer.Size.Width * 4;
+				var pixels = new byte[rowSize * buffer.Size.Height];
+				for (int y = 0; y < buffer.Size.Height; y++)
+					Marshal.Copy(buffer.Address + y * buffer.RowBytes, pixels, y * rowSize, rowSize);
 
 				var bg = HslColor.FromColor(bgColor);
 				int offs = 0;
@@ -113,8 +120,8 @@ namespace dnSpy.Images {
 					offs += 4;
 				}
 
-				BitmapSource newImage = BitmapSource.Create(src.PixelWidth, src.PixelHeight, src.DpiX, src.DpiY, PixelFormats.Bgra32, src.Palette, pixels, src.PixelWidth * 4);
-				newImage.Freeze();
+				for (int y = 0; y < buffer.Size.Height; y++)
+					Marshal.Copy(pixels, y * rowSize, buffer.Address + y * buffer.RowBytes, rowSize);
 				return newImage;
 			}
 		}

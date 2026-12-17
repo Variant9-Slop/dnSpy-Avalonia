@@ -2,11 +2,13 @@
   "solution": {
     "path": "dnSpy.sln",
     "projects": [
+      "Build\\WpfIconsToAvalonia\\WpfIconsToAvalonia.csproj",
       "dnSpy\\dnSpy.Contracts.Debugger.DotNet\\dnSpy.Contracts.Debugger.DotNet.csproj",
       "dnSpy\\dnSpy.Contracts.Debugger\\dnSpy.Contracts.Debugger.csproj",
       "dnSpy\\dnSpy.Contracts.DnSpy\\dnSpy.Contracts.DnSpy.csproj",
       "dnSpy\\dnSpy.Contracts.Logic\\dnSpy.Contracts.Logic.csproj",
       "dnSpy\\dnSpy.Decompiler\\dnSpy.Decompiler.csproj",
+      "dnSpy\\dnSpy.Images.Avalonia\\dnSpy.Images.Avalonia.csproj",
       "dnSpy\\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia\\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia.csproj",
       "dnSpy\\Roslyn\\dnSpy.Roslyn.CSharp.EditorFeatures\\dnSpy.Roslyn.CSharp.EditorFeatures.csproj",
       "dnSpy\\Roslyn\\dnSpy.Roslyn.CSharp.Internal\\dnSpy.Roslyn.CSharp.Internal.csproj",

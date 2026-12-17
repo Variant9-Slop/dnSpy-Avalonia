@@ -19,12 +19,12 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using dnSpy.Contracts.Extension;
 
 namespace dnSpy.Extension {
@@ -60,15 +60,15 @@ namespace dnSpy.Extension {
 			this.extensions = extensions.OrderBy(a => a.Metadata.Order).ToArray();
 		}
 
-		public void LoadExtensions(Collection<ResourceDictionary> mergedDictionaries) {
+		public void LoadExtensions(IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates) {
 			LoadAutoLoaded(AutoLoadedLoadType.BeforeExtensions);
 			// It's not an extension but it needs to show stuff in the options dialog box
-			AddMergedDictionary(mergedDictionaries, typeof(Roslyn.Text.Classification.RoslynClassifier).Assembly.GetName(), "Themes/wpf.styles.templates.xaml");
+			AddMergedDictionary(mergedDictionaries, dataTemplates, typeof(Roslyn.Text.Classification.RoslynClassifier).Assembly.GetName(), "Themes/wpf.styles.templates.xaml");
 			foreach (var m in extensions) {
 				var extension = m.Value;
 				foreach (var rsrc in extension.MergedResourceDictionaries) {
 					var asm = extension.GetType().Assembly.GetName();
-					AddMergedDictionary(mergedDictionaries, asm, rsrc);
+					AddMergedDictionary(mergedDictionaries, dataTemplates, asm, rsrc);
 				}
 			}
 			LoadAutoLoaded(AutoLoadedLoadType.AfterExtensions);
@@ -76,9 +76,9 @@ namespace dnSpy.Extension {
 			LoadAutoLoaded(AutoLoadedLoadType.AfterExtensionsLoaded);
 		}
 
-		void AddMergedDictionary(Collection<ResourceDictionary> mergedDictionaries, AssemblyName asm, string rsrc) {
-			var uri = new Uri("pack://application:,,,/" + asm.Name + ";v" + asm.Version + ";component/" + rsrc, UriKind.Absolute);
-			mergedDictionaries.Add(new ResourceDictionary { Source = uri });
+		void AddMergedDictionary(IList<IResourceProvider> mergedDictionaries, DataTemplates dataTemplates, AssemblyName asm, string rsrc) {
+			var uri = new Uri("avares://" + asm.Name + "/" + rsrc, UriKind.Absolute);
+			ResourceDictionaryLoader.AddMergedDictionary(mergedDictionaries, dataTemplates, uri);
 		}
 
 		void LoadAutoLoaded(AutoLoadedLoadType loadType) {

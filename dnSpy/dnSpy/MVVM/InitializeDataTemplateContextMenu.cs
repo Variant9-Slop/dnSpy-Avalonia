@@ -18,7 +18,8 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.MVVM;
 
@@ -30,8 +31,8 @@ namespace dnSpy.MVVM {
 		[ImportingConstructor]
 		InitializeDataTemplateContextMenu(IMenuService menuService) => this.menuService = menuService;
 
-		public void Initialize(DependencyObject d) {
-			var fwe = d as FrameworkElement;
+		public void Initialize(AvaloniaObject d) {
+			var fwe = d as Control;
 			if (fwe is null)
 				return;
 
