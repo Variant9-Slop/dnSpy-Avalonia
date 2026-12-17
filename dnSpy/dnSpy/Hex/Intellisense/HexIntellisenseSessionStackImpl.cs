@@ -22,8 +22,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Intellisense;
 using VSLI = Microsoft.VisualStudio.Language.Intellisense;
@@ -60,7 +60,7 @@ namespace dnSpy.Hex.Intellisense {
 			sessions = new ObservableCollection<HexIntellisenseSession>();
 			commandTargetFilter = new CommandTargetFilter(this);
 			sessionStates = new List<SessionState>();
-			clearOpacityTimer = new DispatcherTimer(DispatcherPriority.Background, wpfHexView.VisualElement.Dispatcher);
+			clearOpacityTimer = new DispatcherTimer(DispatcherPriority.Background);
 			clearOpacityTimer.Interval = TimeSpan.FromMilliseconds(clearOpacityIntervalMilliSecs);
 			clearOpacityTimer.Tick += ClearOpacityTimer_Tick;
 			Sessions = new ReadOnlyObservableCollection<HexIntellisenseSession>(sessions);
@@ -88,9 +88,10 @@ namespace dnSpy.Hex.Intellisense {
 		void VisualElement_KeyDown(object? sender, KeyEventArgs e) {
 			if (wpfHexView.IsClosed)
 				return;
-			var key = e.Key == Key.System ? e.SystemKey : e.Key;
+			var key = e.Key;
 			bool isCtrl = key == Key.LeftCtrl || key == Key.RightCtrl;
-			if (isCtrl && e.KeyboardDevice.Modifiers == ModifierKeys.Control) {
+			// Some platforms (X11) report the modifiers as they were before the event, without the Ctrl key that was pressed
+			if (isCtrl && (e.KeyModifiers & ~KeyModifiers.Control) == KeyModifiers.None) {
 				if (!clearOpacityTimer.IsEnabled)
 					clearOpacityTimer.Start();
 			}

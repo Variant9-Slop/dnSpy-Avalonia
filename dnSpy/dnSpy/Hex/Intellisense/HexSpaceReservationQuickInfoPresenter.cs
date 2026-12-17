@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Intellisense;
 using VSLI = Microsoft.VisualStudio.Language.Intellisense;
@@ -26,7 +26,7 @@ using VSTA = Microsoft.VisualStudio.Text.Adornments;
 
 namespace dnSpy.Hex.Intellisense {
 	sealed class HexSpaceReservationQuickInfoPresenter : HexQuickInfoPresenterBase, IHexPopupIntellisensePresenter {
-		UIElement IHexPopupIntellisensePresenter.SurfaceElement => control;
+		Control IHexPopupIntellisensePresenter.SurfaceElement => control;
 		VSTA.PopupStyles IHexPopupIntellisensePresenter.PopupStyles => VSTA.PopupStyles.PositionClosest;
 		string IHexPopupIntellisensePresenter.SpaceReservationManagerName => HexIntellisenseSpaceReservationManagerNames.QuickInfoSpaceReservationManagerName;
 		event EventHandler? IHexPopupIntellisensePresenter.SurfaceElementChanged { add { } remove { } }

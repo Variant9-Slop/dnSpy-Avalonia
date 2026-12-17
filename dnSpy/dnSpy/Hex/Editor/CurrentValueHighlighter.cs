@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
@@ -130,7 +130,7 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void WpfHexView_BufferLinesChanged(object? sender, BufferLinesChangedEventArgs e) =>
-			wpfHexView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(ReinitializeCurrentValue));
+			Dispatcher.UIThread.Post(ReinitializeCurrentValue, DispatcherPriority.Send);
 
 		void RefreshAll() => currentValueHighlighterTagger?.RaiseTagsChanged(new HexBufferSpan(new HexBufferPoint(wpfHexView.Buffer, 0), new HexBufferPoint(wpfHexView.Buffer, HexPosition.MaxEndPosition)));
 
@@ -247,7 +247,7 @@ namespace dnSpy.Hex.Editor {
 			}
 			// Always stop and restart the timer so nothing is highlighted if eg. PgDown is held down
 			StopTimer();
-			delayDispatcherTimer = new DispatcherTimer(DispatcherPriority.Normal, wpfHexView.VisualElement.Dispatcher);
+			delayDispatcherTimer = new DispatcherTimer(DispatcherPriority.Normal);
 			if (delayMs < 20 || delayMs > 2000)
 				delayMs = DefaultHexViewOptions.DefaultHighlightCurrentValueDelayMilliSeconds;
 			delayDispatcherTimer.Interval = TimeSpan.FromMilliseconds(delayMs);

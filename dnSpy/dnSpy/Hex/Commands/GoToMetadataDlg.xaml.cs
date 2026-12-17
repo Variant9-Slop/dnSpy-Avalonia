@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Input;
+using System;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Hex.Commands {
@@ -27,15 +28,20 @@ namespace dnSpy.Hex.Commands {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
 				if (DataContext is GoToMetadataVM vm) {
-					InputBindings.Add(new KeyBinding(vm.GoToMetadataTableCommand, new KeyGesture(Key.D1, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.GoToMetadataMemberRvaCommand, new KeyGesture(Key.D2, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.GoToMetadataBlobCommand, new KeyGesture(Key.D3, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.GoToMetadatatStringsCommand, new KeyGesture(Key.D4, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.GoToMetadataUSCommand, new KeyGesture(Key.D5, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.GoToMetadataGUIDCommand, new KeyGesture(Key.D6, ModifierKeys.Control)));
+					ControlCommands.AddKey(this, vm.GoToMetadataTableCommand, KeyModifiers.Control, Key.D1);
+					ControlCommands.AddKey(this, vm.GoToMetadataMemberRvaCommand, KeyModifiers.Control, Key.D2);
+					ControlCommands.AddKey(this, vm.GoToMetadataBlobCommand, KeyModifiers.Control, Key.D3);
+					ControlCommands.AddKey(this, vm.GoToMetadatatStringsCommand, KeyModifiers.Control, Key.D4);
+					ControlCommands.AddKey(this, vm.GoToMetadataUSCommand, KeyModifiers.Control, Key.D5);
+					ControlCommands.AddKey(this, vm.GoToMetadataGUIDCommand, KeyModifiers.Control, Key.D6);
 				}
 			};
 			Loaded += OnLoaded;
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			numberTextBox.Focus();
 		}
 
 		void OnLoaded(object? sender, RoutedEventArgs e) {

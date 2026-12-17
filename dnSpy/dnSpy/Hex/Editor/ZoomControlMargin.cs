@@ -21,12 +21,13 @@ using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
 using dnSpy.Contracts.Hex.Operations;
+using TE = dnSpy.Text.Editor;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 using VSUTIL = Microsoft.VisualStudio.Utilities;
 
@@ -48,14 +49,41 @@ namespace dnSpy.Hex.Editor {
 
 	sealed class ZoomControlMargin : WpfHexViewMargin {
 		public override bool Enabled => wpfHexViewHost.HexView.Options.IsZoomControlEnabled() && wpfHexViewHost.HexView.Options.IsHorizontalScrollBarEnabled();
-		public override double MarginSize => zoomControl.ActualHeight;
-		public override FrameworkElement VisualElement => zoomControl;
+		public override double MarginSize => zoomControl.IsVisible ? zoomControl.Bounds.Height : 0;
+		public override Control VisualElement => zoomControl;
 
-		sealed class TheZoomControl : VSTE.ZoomControl {
+		// An editable combo box with the zoom levels
+		sealed class TheZoomControl : ComboBox {
+			// The combo box theme is used
+			protected override Type StyleKeyOverride => typeof(ComboBox);
+
+			static readonly double[] zoomLevels = new double[] { 20, 50, 70, 100, 150, 200, 400 };
+			static string[] CreateZoomLevelItems() {
+				var items = new string[zoomLevels.Length];
+				for (int i = 0; i < items.Length; i++)
+					items[i] = zoomLevelConverter.Convert(zoomLevels[i], typeof(string), null, CultureInfo.CurrentUICulture) as string ?? zoomLevels[i].ToString("F0");
+				return items;
+			}
+
 			readonly ZoomControlMargin owner;
 			public TheZoomControl(ZoomControlMargin owner) {
 				this.owner = owner;
-				IsVisibleChanged += ZoomControlMargin_IsVisibleChanged;
+				IsEditable = true;
+				ItemsSource = CreateZoomLevelItems();
+				IsVisibleInWindowChanged += ZoomControlMargin_IsVisibleInWindowChanged;
+			}
+
+			// Raised when the control is added to or removed from a window, or when its own IsVisible changes
+			event EventHandler? IsVisibleInWindowChanged;
+
+			protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+				base.OnAttachedToVisualTree(e);
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+			}
+
+			protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+				base.OnDetachedFromVisualTree(e);
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 			}
 
 			double HexViewZoomLevel {
@@ -68,27 +96,27 @@ namespace dnSpy.Hex.Editor {
 				}
 			}
 
-			protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) {
-				base.OnGotKeyboardFocus(e);
+			protected override void OnGotFocus(FocusChangedEventArgs e) {
+				base.OnGotFocus(e);
 				originalZoomLevel = HexViewZoomLevel;
 			}
 			double? originalZoomLevel;
 
-			protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) {
-				base.OnLostKeyboardFocus(e);
+			protected override void OnLostFocus(FocusChangedEventArgs e) {
+				base.OnLostFocus(e);
 				originalZoomLevel = null;
 				UpdateTextWithZoomLevel();
 			}
 
 			protected override void OnKeyDown(KeyEventArgs e) {
 				if (owner.Enabled) {
-					if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Enter) {
+					if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Enter) {
 						TryUpdateZoomLevel();
 						owner.wpfHexViewHost.HexView.VisualElement.Focus();
 						e.Handled = true;
 						return;
 					}
-					if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Escape) {
+					if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Escape) {
 						Debug2.Assert(originalZoomLevel is not null);
 						if (originalZoomLevel is not null)
 							HexViewZoomLevel = originalZoomLevel.Value;
@@ -102,20 +130,24 @@ namespace dnSpy.Hex.Editor {
 				base.OnKeyDown(e);
 			}
 
-			protected override void OnSelectionChanged(SelectionChangedEventArgs e) {
-				base.OnSelectionChanged(e);
-				TryUpdateZoomLevel();
+			// The base class updates the text when the selected item changes
+			protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+				base.OnPropertyChanged(change);
+				if (change.Property == SelectedItemProperty)
+					TryUpdateZoomLevel();
+				else if (change.Property == IsVisibleProperty)
+					IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
 			}
 
-			static readonly VSTE.ZoomLevelConverter zoomLevelConverter = new VSTE.ZoomLevelConverter();
+			static readonly TE.ZoomLevelConverter zoomLevelConverter = new TE.ZoomLevelConverter();
 
-			void ZoomControlMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-				if (Visibility == Visibility.Visible) {
+			void ZoomControlMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+				if (IsVisible) {
 					originalZoomLevel = null;
 					owner.RegisterEvents();
 					UpdateTextWithZoomLevel();
 
-					// The combobox is too tall, but I want to use the style from the UI.Wpf dll
+					// The combobox is too tall, so it gets the height of the horizontal scroll bar
 					if (horizontalScrollBarMargin is null) {
 						horizontalScrollBarMargin = owner.wpfHexViewHost.GetHexViewMargin(PredefinedHexMarginNames.HorizontalScrollBar);
 						Debug2.Assert(horizontalScrollBarMargin is not null);
@@ -147,7 +179,7 @@ namespace dnSpy.Hex.Editor {
 			}
 
 			public void Dispose() {
-				IsVisibleChanged -= ZoomControlMargin_IsVisibleChanged;
+				IsVisibleInWindowChanged -= ZoomControlMargin_IsVisibleInWindowChanged;
 				if (horizontalScrollBarMargin is not null)
 					horizontalScrollBarMargin.VisualElement.SizeChanged -= VisualElement_SizeChanged;
 			}
@@ -164,16 +196,13 @@ namespace dnSpy.Hex.Editor {
 
 			wpfHexViewHost.HexView.Options.OptionChanged += Options_OptionChanged;
 
-			// Need to set these explicitly so our themed styles are used
-			zoomControl.SetResourceReference(FrameworkElement.StyleProperty, typeof(ComboBox));
-			zoomControl.SetResourceReference(ItemsControl.ItemContainerStyleProperty, typeof(ComboBoxItem));
 			zoomControl.MinHeight = 0;
 			zoomControl.Margin = new Thickness(0);
 			zoomControl.Width = 60;
 			UpdateVisibility();
 		}
 
-		void UpdateVisibility() => zoomControl.Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => zoomControl.IsVisible = Enabled;
 
 		public override HexViewMargin? GetHexViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedHexMarginNames.ZoomControl, marginName) ? this : null;

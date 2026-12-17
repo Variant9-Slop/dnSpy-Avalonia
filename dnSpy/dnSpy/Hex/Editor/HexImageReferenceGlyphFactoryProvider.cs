@@ -19,8 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
 using dnSpy.Contracts.Hex.Tagging;
@@ -36,7 +35,7 @@ namespace dnSpy.Hex.Editor {
 	}
 
 	sealed class HexImageReferenceGlyphFactory : HexGlyphFactory {
-		public override UIElement? GenerateGlyph(WpfHexViewLine line, HexGlyphTag tag) {
+		public override Control? GenerateGlyph(WpfHexViewLine line, HexGlyphTag tag) {
 			var glyphTag = tag as HexImageReferenceTag;
 			if (glyphTag is null)
 				return null;
@@ -50,7 +49,7 @@ namespace dnSpy.Hex.Editor {
 				Height = imageLength,
 				ImageReference = glyphTag.ImageReference,
 			};
-			Panel.SetZIndex(image, glyphTag.ZIndex);
+			image.ZIndex = glyphTag.ZIndex;
 			return image;
 		}
 	}

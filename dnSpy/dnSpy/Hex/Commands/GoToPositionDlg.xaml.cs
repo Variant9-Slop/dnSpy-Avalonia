@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Input;
+using System;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Hex.Commands {
@@ -27,13 +28,18 @@ namespace dnSpy.Hex.Commands {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
 				if (DataContext is GoToPositionVM vm) {
-					InputBindings.Add(new KeyBinding(vm.SelectPositionAbsoluteCommand, new KeyGesture(Key.D1, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.SelectPositionFileCommand, new KeyGesture(Key.D2, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.SelectPositionRVACommand, new KeyGesture(Key.D3, ModifierKeys.Control)));
-					InputBindings.Add(new KeyBinding(vm.SelectPositionCurrentCommand, new KeyGesture(Key.D4, ModifierKeys.Control)));
+					ControlCommands.AddKey(this, vm.SelectPositionAbsoluteCommand, KeyModifiers.Control, Key.D1);
+					ControlCommands.AddKey(this, vm.SelectPositionFileCommand, KeyModifiers.Control, Key.D2);
+					ControlCommands.AddKey(this, vm.SelectPositionRVACommand, KeyModifiers.Control, Key.D3);
+					ControlCommands.AddKey(this, vm.SelectPositionCurrentCommand, KeyModifiers.Control, Key.D4);
 				}
 			};
 			Loaded += OnLoaded;
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			offsetTextBox.Focus();
 		}
 
 		void OnLoaded(object? sender, RoutedEventArgs e) {

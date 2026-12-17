@@ -22,11 +22,10 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Classification;
 using dnSpy.Contracts.Hex.Editor;
@@ -74,11 +73,34 @@ namespace dnSpy.Hex.Editor {
 	}
 
 	sealed class HexGlyphMargin : WpfHexViewMargin {
-		public override bool Enabled => wpfHexViewHost.HexView.Options.IsGlyphMarginEnabled();
-		public override double MarginSize => canvas.ActualWidth;
-		public override FrameworkElement VisualElement => canvas;
+		sealed class MarginCanvas : Canvas {
+			// Raised when the canvas is added to or removed from a window, or when its own IsVisible changes
+			public event EventHandler? IsVisibleInWindowChanged;
 
-		readonly Canvas canvas;
+			protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+				base.OnAttachedToVisualTree(e);
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+			}
+
+			protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+				base.OnDetachedFromVisualTree(e);
+				IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+			}
+
+			protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+				base.OnPropertyChanged(change);
+				if (change.Property == IsVisibleProperty)
+					IsVisibleInWindowChanged?.Invoke(this, EventArgs.Empty);
+			}
+		}
+
+		public override bool Enabled => wpfHexViewHost.HexView.Options.IsGlyphMarginEnabled();
+		public override double MarginSize => canvas.IsVisible ? canvas.Bounds.Width : 0;
+		public override Control VisualElement => zoomControl;
+
+		readonly MarginCanvas canvas;
+		// Zooms the margin with the hex view
+		readonly LayoutTransformControl zoomControl;
 		readonly WpfHexViewHost wpfHexViewHost;
 		readonly HexViewTagAggregatorFactoryService viewTagAggregatorFactoryService;
 		readonly HexEditorFormatMapService editorFormatMapService;
@@ -116,16 +138,16 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		readonly struct IconInfo {
-			public UIElement Element { get; }
+			public Control Element { get; }
 			public double BaseTopValue { get; }
 			public int Order { get; }
-			public IconInfo(int order, UIElement element) {
+			public IconInfo(int order, Control element) {
 				Element = element ?? throw new ArgumentNullException(nameof(element));
 				BaseTopValue = GetBaseTopValue(element);
 				Order = order;
 			}
 
-			static double GetBaseTopValue(UIElement element) {
+			static double GetBaseTopValue(Control element) {
 				double top = Canvas.GetTop(element);
 				return double.IsNaN(top) ? 0 : top;
 			}
@@ -137,7 +159,7 @@ namespace dnSpy.Hex.Editor {
 		public HexGlyphMargin(IMenuService menuService, WpfHexViewHost wpfHexViewHost, HexViewTagAggregatorFactoryService viewTagAggregatorFactoryService, HexEditorFormatMapService editorFormatMapService, Lazy<HexGlyphMouseProcessorProvider, IGlyphMouseProcessorProviderMetadata>[] glyphMouseProcessorProviders, Lazy<HexGlyphFactoryProvider, IGlyphMetadata>[] glyphFactoryProviders, HexMarginContextMenuService marginContextMenuHandlerProviderService) {
 			if (menuService is null)
 				throw new ArgumentNullException(nameof(menuService));
-			canvas = new Canvas();
+			canvas = new MarginCanvas();
 			glyphFactories = new Dictionary<Type, GlyphFactoryInfo>();
 			childCanvases = Array.Empty<Canvas>();
 			this.wpfHexViewHost = wpfHexViewHost ?? throw new ArgumentNullException(nameof(wpfHexViewHost));
@@ -146,24 +168,21 @@ namespace dnSpy.Hex.Editor {
 			lazyGlyphMouseProcessorProviders = glyphMouseProcessorProviders ?? throw new ArgumentNullException(nameof(glyphMouseProcessorProviders));
 			lazyGlyphFactoryProviders = glyphFactoryProviders ?? throw new ArgumentNullException(nameof(glyphFactoryProviders));
 
-			var binding = new Binding {
-				Path = new PropertyPath(Panel.BackgroundProperty),
-				Source = canvas,
-			};
-			canvas.SetBinding(DsImage.BackgroundBrushProperty, binding);
+			canvas.Bind(DsImage.BackgroundBrushProperty, canvas.GetObservable(Panel.BackgroundProperty));
+			zoomControl = new LayoutTransformControl { Child = canvas };
 
 			wpfHexViewHost.HexView.Options.OptionChanged += Options_OptionChanged;
 			wpfHexViewHost.HexView.ZoomLevelChanged += HexView_ZoomLevelChanged;
-			canvas.IsVisibleChanged += GlyphMargin_IsVisibleChanged;
+			canvas.IsVisibleInWindowChanged += GlyphMargin_IsVisibleInWindowChanged;
 			UpdateVisibility();
 			canvas.Width = MARGIN_WIDTH;
 			canvas.ClipToBounds = true;
 			menuService.InitializeContextMenu(VisualElement, new Guid(MenuConstants.GUIDOBJ_GLYPHMARGIN_GUID), marginContextMenuHandlerProviderService.Create(wpfHexViewHost, this, PredefinedHexMarginNames.Glyph), null, new Guid(MenuConstants.GLYPHMARGIN_GUID));
 		}
 
-		void UpdateVisibility() => canvas.Visibility = Enabled ? Visibility.Visible : Visibility.Collapsed;
+		void UpdateVisibility() => canvas.IsVisible = Enabled;
 		void HexView_ZoomLevelChanged(object? sender, VSTE.ZoomLevelChangedEventArgs e) {
-			canvas.LayoutTransform = e.ZoomTransform;
+			zoomControl.LayoutTransform = e.ZoomTransform;
 			DsImage.SetZoom(canvas, e.NewZoomLevel / 100);
 		}
 
@@ -245,19 +264,19 @@ namespace dnSpy.Hex.Editor {
 				return;
 			iconCanvas = new Canvas { Background = Brushes.Transparent };
 			canvas.Children.Add(iconCanvas);
-			mouseProcessorCollection = new HexMouseProcessorCollection(VisualElement, null, new DefaultHexMouseProcessor(), CreateMouseProcessors(), null);
+			mouseProcessorCollection = new HexMouseProcessorCollection(VisualElement, new DefaultHexMouseProcessor(), CreateMouseProcessors(), null);
 			lineInfos = new Dictionary<object, LineInfo>();
 			tagAggregator = viewTagAggregatorFactoryService.CreateTagAggregator<HexGlyphTag>(wpfHexViewHost.HexView);
 			editorFormatMap = editorFormatMapService.GetEditorFormatMap(wpfHexViewHost.HexView);
 			InitializeGlyphFactories();
 		}
 
-		void GlyphMargin_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if (canvas.Visibility == Visibility.Visible && !wpfHexViewHost.IsClosed) {
+		void GlyphMargin_IsVisibleInWindowChanged(object? sender, EventArgs e) {
+			if (canvas.IsVisible && !wpfHexViewHost.IsClosed) {
 				Initialize();
 				RegisterEvents();
 				UpdateBackground();
-				Canvas.SetTop(iconCanvas, -wpfHexViewHost.HexView.ViewportTop);
+				Canvas.SetTop(iconCanvas!, -wpfHexViewHost.HexView.ViewportTop);
 				RefreshEverything();
 			}
 			else {
@@ -278,7 +297,7 @@ namespace dnSpy.Hex.Editor {
 
 		void HexView_LayoutChanged(object? sender, HexViewLayoutChangedEventArgs e) {
 			if (e.OldViewState.ViewportTop != e.NewViewState.ViewportTop)
-				Canvas.SetTop(iconCanvas, -wpfHexViewHost.HexView.ViewportTop);
+				Canvas.SetTop(iconCanvas!, -wpfHexViewHost.HexView.ViewportTop);
 			OnNewLayout(e.NewOrReformattedLines, e.TranslatedLines);
 		}
 
@@ -363,7 +382,7 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		void TagAggregator_BatchedTagsChanged(object? sender, HexBatchedTagsChangedEventArgs e) {
-			canvas.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			HashSet<HexViewLine>? checkedLines = null;
 			foreach (var span in e.Spans)
 				Update(span, ref checkedLines);
@@ -416,7 +435,7 @@ namespace dnSpy.Hex.Editor {
 				canvas.Background = newBackground;
 				// The images could depend on the background color, so recreate every icon
 				if (childCanvases.Any(a => a.Children.Count > 0))
-					canvas.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(RefreshEverything));
+					Dispatcher.UIThread.Post(RefreshEverything, DispatcherPriority.Background);
 			}
 		}
 
@@ -446,7 +465,7 @@ namespace dnSpy.Hex.Editor {
 		protected override void DisposeCore() {
 			wpfHexViewHost.HexView.Options.OptionChanged -= Options_OptionChanged;
 			wpfHexViewHost.HexView.ZoomLevelChanged -= HexView_ZoomLevelChanged;
-			canvas.IsVisibleChanged -= GlyphMargin_IsVisibleChanged;
+			canvas.IsVisibleInWindowChanged -= GlyphMargin_IsVisibleInWindowChanged;
 			UnregisterEvents();
 			lineInfos?.Clear();
 			iconCanvas?.Children.Clear();

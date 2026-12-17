@@ -1050,6 +1050,9 @@ namespace dnSpy.Hex.Editor {
 		}
 		readonly MouseHoverHelper mouseHoverHelper;
 
+		// Pointer position relative to the view while the pointer is over it, kept from the pointer events
+		internal Point? PointerPosition => mouseHoverHelper.PointerPosition;
+
 		public override HexSpaceReservationManager GetSpaceReservationManager(string name) {
 			if (name is null)
 				throw new ArgumentNullException(nameof(name));

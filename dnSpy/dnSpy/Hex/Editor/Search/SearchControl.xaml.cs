@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
+using Avalonia.Controls;
 
 namespace dnSpy.Hex.Editor.Search {
 	sealed partial class SearchControl : UserControl {

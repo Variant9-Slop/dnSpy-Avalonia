@@ -17,10 +17,16 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.Hex.Commands {
 	sealed partial class LocalSettingsDlg : WindowBase {
 		public LocalSettingsDlg() => InitializeComponent();
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			startPositionTextBox.Focus();
+		}
 	}
 }

@@ -21,9 +21,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Classification;
 using dnSpy.Contracts.Hex.Editor;
@@ -112,10 +113,10 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		sealed class MarkerElement : UIElement {
+		sealed class MarkerElement : Control {
 			readonly Geometry geometry;
 
-			public Brush? BackgroundBrush {
+			public IBrush? BackgroundBrush {
 				get => backgroundBrush;
 				set {
 					if (value is null)
@@ -126,9 +127,9 @@ namespace dnSpy.Hex.Editor {
 					}
 				}
 			}
-			Brush? backgroundBrush;
+			IBrush? backgroundBrush;
 
-			public Pen? Pen {
+			public IPen? Pen {
 				get => pen;
 				set {
 					if (pen != value) {
@@ -137,11 +138,11 @@ namespace dnSpy.Hex.Editor {
 					}
 				}
 			}
-			Pen? pen;
+			IPen? pen;
 
 			public HexBufferSpan Span { get; }
 			public string Type { get; }
-			public int ZIndex { get; }
+			public new int ZIndex { get; }
 
 			public MarkerElement(HexBufferSpan span, string type, int zIndex, Geometry geometry) {
 				if (span.IsDefault)
@@ -150,11 +151,11 @@ namespace dnSpy.Hex.Editor {
 				Type = type ?? throw new ArgumentNullException(nameof(type));
 				ZIndex = zIndex;
 				this.geometry = geometry ?? throw new ArgumentNullException(nameof(geometry));
-				Panel.SetZIndex(this, zIndex);
+				base.ZIndex = zIndex;
 			}
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
 				drawingContext.DrawGeometry(BackgroundBrush, Pen, geometry);
 			}
 		}
@@ -198,7 +199,7 @@ namespace dnSpy.Hex.Editor {
 		void TagAggregator_BatchedTagsChanged(object? sender, HexBatchedTagsChangedEventArgs e) {
 			if (wpfHexView.IsClosed)
 				return;
-			wpfHexView.VisualElement.Dispatcher.VerifyAccess();
+			Dispatcher.UIThread.VerifyAccess();
 			List<HexBufferSpan>? intersectionSpans = null;
 			foreach (var span in e.Spans) {
 				var intersection = wpfHexView.HexViewLines.FormattedSpan.Intersection(span);
@@ -271,7 +272,7 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		readonly VSTE.AdornmentRemovedCallback onRemovedDelegate;
-		void OnRemoved(object tag, UIElement element) => markerElements.Remove((MarkerElement)element);
+		void OnRemoved(object tag, Control element) => markerElements.Remove((MarkerElement)element);
 
 		void UpdateRange(NormalizedHexBufferSpanCollection spans) {
 			if (spans.Count == 1 && spans[0].Start <= wpfHexView.BufferLines.BufferStart && spans[0].End >= wpfHexView.BufferLines.BufferEnd)
@@ -290,60 +291,35 @@ namespace dnSpy.Hex.Editor {
 
 		bool ShouldUseHighContrastOpacity => useReducedOpacityForHighContrast && isInContrastMode;
 
-		Brush GetBackgroundBrush(ResourceDictionary props) {
+		IBrush GetBackgroundBrush(ResourceDictionary props) {
 			const double BG_BRUSH_OPACITY = 0.8;
 			const double BG_BRUSH_HIGHCONTRAST_OPACITY = 0.5;
-			Brush newBrush;
-			if (props[VSTC.EditorFormatDefinition.BackgroundColorId] is Color color) {
-				newBrush = new SolidColorBrush(color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[VSTC.EditorFormatDefinition.BackgroundBrushId] is SolidColorBrush scBrush) {
-				newBrush = new SolidColorBrush(scBrush.Color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[VSTC.MarkerFormatDefinition.FillId] is Brush fillBrush) {
-				newBrush = fillBrush;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
-			else {
-				newBrush = new SolidColorBrush(Colors.DarkGray);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
+			IBrush newBrush;
+			if (props[VSTC.EditorFormatDefinition.BackgroundColorId] is Color color)
+				newBrush = new ImmutableSolidColorBrush(color, BG_BRUSH_OPACITY);
+			else if (props[VSTC.EditorFormatDefinition.BackgroundBrushId] is ISolidColorBrush scBrush)
+				newBrush = new ImmutableSolidColorBrush(scBrush.Color, BG_BRUSH_OPACITY);
+			else if (props[VSTC.MarkerFormatDefinition.FillId] is IBrush fillBrush)
+				newBrush = fillBrush.ToImmutable();
+			else
+				newBrush = new ImmutableSolidColorBrush(Colors.DarkGray, BG_BRUSH_OPACITY);
 
-			if (ShouldUseHighContrastOpacity) {
-				newBrush = newBrush.Clone();
-				newBrush.Opacity = BG_BRUSH_HIGHCONTRAST_OPACITY;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
+			// Only solid colour brushes can get another opacity
+			if (ShouldUseHighContrastOpacity && newBrush is ISolidColorBrush solidBrush)
+				newBrush = new ImmutableSolidColorBrush(solidBrush.Color, BG_BRUSH_HIGHCONTRAST_OPACITY);
 
 			return newBrush;
 		}
 
-		Pen? GetPen(ResourceDictionary props) {
+		IPen? GetPen(ResourceDictionary props) {
 			const double PEN_THICKNESS = 0.5;
-			Pen? newPen;
-			if (props[VSTC.EditorFormatDefinition.ForegroundColorId] is Color color) {
-				var brush = new SolidColorBrush(color);
-				brush.Freeze();
-				newPen = new Pen(brush, PEN_THICKNESS);
-				newPen.Freeze();
-			}
-			else if (props[VSTC.EditorFormatDefinition.ForegroundBrushId] is SolidColorBrush scBrush) {
-				if (scBrush.CanFreeze)
-					scBrush.Freeze();
-				newPen = new Pen(scBrush, PEN_THICKNESS);
-				newPen.Freeze();
-			}
-			else if ((newPen = props[VSTC.MarkerFormatDefinition.BorderId] as Pen) is not null) {
-				if (newPen.CanFreeze)
-					newPen.Freeze();
-			}
+			IPen? newPen;
+			if (props[VSTC.EditorFormatDefinition.ForegroundColorId] is Color color)
+				newPen = new ImmutablePen(new ImmutableSolidColorBrush(color), PEN_THICKNESS);
+			else if (props[VSTC.EditorFormatDefinition.ForegroundBrushId] is ISolidColorBrush scBrush)
+				newPen = new ImmutablePen(scBrush.ToImmutable(), PEN_THICKNESS);
+			else if ((newPen = props[VSTC.MarkerFormatDefinition.BorderId] as IPen) is Pen pen)
+				newPen = pen.ToImmutable();
 
 			return newPen;
 		}

@@ -21,9 +21,9 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
@@ -176,7 +176,7 @@ namespace dnSpy.Hex.Editor {
 
 		sealed class AdornmentTagInfo {
 			public HexSpaceNegotiatingAdornmentTag? Tag;
-			public readonly UIElement UserUIElement;
+			public readonly Control UserUIElement;
 			public ZoomingUIElement? TopUIElement;
 			public object? LineIdentityTag;
 
@@ -186,13 +186,13 @@ namespace dnSpy.Hex.Editor {
 			public readonly IHexTagSpan<HexIntraTextAdornmentTag>? HexTagSpan;
 			public readonly IHexTextTagSpan<HexIntraTextAdornmentTag>? HexTextTagSpan;
 
-			public AdornmentTagInfo(HexBufferSpan span, UIElement element, IHexTagSpan<HexIntraTextAdornmentTag> tagSpan) {
+			public AdornmentTagInfo(HexBufferSpan span, Control element, IHexTagSpan<HexIntraTextAdornmentTag> tagSpan) {
 				BufferSpan = span;
 				UserUIElement = element;
 				HexTagSpan = tagSpan;
 			}
 
-			public AdornmentTagInfo(HexBufferSpan span, UIElement element, IHexTextTagSpan<HexIntraTextAdornmentTag> textTagSpan) {
+			public AdornmentTagInfo(HexBufferSpan span, Control element, IHexTextTagSpan<HexIntraTextAdornmentTag> textTagSpan) {
 				BufferSpan = span;
 				UserUIElement = element;
 				HexTextTagSpan = textTagSpan;
@@ -285,7 +285,7 @@ namespace dnSpy.Hex.Editor {
 			Debug2.Assert(adornmentInfo.TopUIElement is not null);
 			Debug2.Assert(layer is not null);
 
-			SizeChangedEventHandler sizeChanged = (a, e) => {
+			EventHandler<SizeChangedEventArgs> sizeChanged = (a, e) => {
 				var bounds = line.GetAdornmentBounds(adornmentInfo);
 				if (bounds is null)
 					return;
@@ -319,14 +319,14 @@ namespace dnSpy.Hex.Editor {
 			return added;
 		}
 
-		sealed class ZoomingUIElement : ContentControl {
-			readonly UIElement uiElem;
-			public ZoomingUIElement(UIElement uiElem) => this.uiElem = uiElem;
-			public void Initialize() => Content = uiElem;
+		sealed class ZoomingUIElement : LayoutTransformControl {
+			readonly Control uiElem;
+			public ZoomingUIElement(Control uiElem) => this.uiElem = uiElem;
+			public void Initialize() => Child = uiElem;
 			public void SetScale(double value) =>
-				LayoutTransform = value == 1 ? ScaleTransform.Identity : new ScaleTransform(1, value);
+				LayoutTransform = value == 1 ? null : new ScaleTransform(1, value);
 			// Make sure the UIElement can be cached and re-used
-			public void OnRemoved() => Content = null;
+			public void OnRemoved() => Child = null;
 		}
 
 		public override void RegisterTagger(IIntraTextAdornmentServiceSpaceNegotiatingAdornmentTagger tagger) {

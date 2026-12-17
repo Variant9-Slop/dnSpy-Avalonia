@@ -19,8 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
 using dnSpy.Contracts.Hex.Classification.DnSpy;
 using dnSpy.Contracts.Hex.Files.DnSpy;
 using dnSpy.Contracts.Hex.Files.ToolTips;
@@ -72,7 +73,7 @@ namespace dnSpy.Hex.Files.DnSpy {
 			return res;
 		}
 
-		FrameworkElement CreateTextElement(HexClassifiedTextCollection coll) {
+		Control CreateTextElement(HexClassifiedTextCollection coll) {
 			var creator = hexTextElementCreatorProvider.Create();
 			foreach (var text in coll)
 				creator.Writer.Write(GetColor(text.Tag), text.Text);

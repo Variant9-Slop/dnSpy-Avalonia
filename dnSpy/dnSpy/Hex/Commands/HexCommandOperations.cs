@@ -20,8 +20,10 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
@@ -89,24 +91,15 @@ namespace dnSpy.Hex.Commands {
 			HexCommandOperationsFactoryServiceImpl.RemoveFromProperties(this);
 		}
 
-		Dispatcher CurrentDispatcher {
-			get {
-				var wpfHexView = HexView as WpfHexView;
-				Debug2.Assert(wpfHexView is not null);
-				return wpfHexView?.VisualElement.Dispatcher ?? Dispatcher.CurrentDispatcher;
-			}
-		}
-
-		Window OwnerWindow {
+		Window? OwnerWindow {
 			get {
 				var wpfHexView = HexView as WpfHexView;
 				Debug2.Assert(wpfHexView is not null);
 				if (wpfHexView is not null) {
-					var window = Window.GetWindow(wpfHexView.VisualElement);
-					if (window is not null)
+					if (TopLevel.GetTopLevel(wpfHexView.VisualElement) is Window window)
 						return window;
 				}
-				return Application.Current.MainWindow;
+				return (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 			}
 		}
 
@@ -119,7 +112,7 @@ namespace dnSpy.Hex.Commands {
 			data.PositionKind = positionKind;
 			var win = new GoToPositionDlg();
 			win.DataContext = data;
-			win.Owner = OwnerWindow;
+			win.DialogOwner = OwnerWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -176,7 +169,7 @@ namespace dnSpy.Hex.Commands {
 			data.GoToMetadataKind = mdKind;
 			var win = new GoToMetadataDlg();
 			win.DataContext = data;
-			win.Owner = OwnerWindow;
+			win.DialogOwner = OwnerWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -303,7 +296,7 @@ namespace dnSpy.Hex.Commands {
 			data.PositionLengthKind = SelectPositionLengthKind.Position;
 			var win = new SelectDlg();
 			win.DataContext = data;
-			win.Owner = OwnerWindow;
+			win.DialogOwner = OwnerWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -347,10 +340,10 @@ namespace dnSpy.Hex.Commands {
 				return;
 
 			var selectionSpan = HexView.Selection.StreamSelectionSpan;
-			var data = new ProgressVM(CurrentDispatcher, new HexBufferDataSaver(HexView.Buffer, selectionSpan, fileName));
+			var data = new ProgressVM(Dispatcher.UIThread, new HexBufferDataSaver(HexView.Buffer, selectionSpan, fileName));
 			var win = new ProgressDlg();
 			win.DataContext = data;
-			win.Owner = OwnerWindow;
+			win.DialogOwner = OwnerWindow;
 			var info = SelectionToUserValue(selectionSpan.Start, selectionSpan.End);
 			win.Title = string.Format(dnSpy_Resources.HexEditorSaveSelection_Title, info.Anchor.ToUInt64(), info.Active.ToUInt64());
 			var res = win.ShowDialog();
@@ -404,7 +397,7 @@ namespace dnSpy.Hex.Commands {
 			var vm = new LocalSettingsVM(new LocalGroupOptions(HexView), hexEditorGroupFactoryService.Value.GetDefaultLocalOptions(HexView));
 			var win = new LocalSettingsDlg();
 			win.DataContext = vm;
-			win.Owner = OwnerWindow;
+			win.DialogOwner = OwnerWindow;
 			if (win.ShowDialog() != true)
 				return;
 

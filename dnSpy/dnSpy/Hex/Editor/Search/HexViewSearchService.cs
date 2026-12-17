@@ -26,12 +26,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
@@ -268,8 +271,8 @@ namespace dnSpy.Hex.Editor.Search {
 			replaceString = string.Empty;
 			searchKind = SearchKind.None;
 			searchControlPosition = SearchControlPosition.Default;
-			wpfHexView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Find, (s, e) => ShowFind()));
-			wpfHexView.VisualElement.CommandBindings.Add(new CommandBinding(ApplicationCommands.Replace, (s, e) => ShowReplace()));
+			ControlCommands.AddFocusHandler(wpfHexView.VisualElement, FocusCommandId.Find, new RelayCommand(a => ShowFind()));
+			ControlCommands.AddFocusHandler(wpfHexView.VisualElement, FocusCommandId.Replace, new RelayCommand(a => ShowReplace()));
 			wpfHexView.Closed += WpfHexView_Closed;
 			UseGlobalSettings(true);
 		}
@@ -420,28 +423,28 @@ namespace dnSpy.Hex.Editor.Search {
 			bool wasShown = IsSearchControlVisible;
 			if (searchControl is null) {
 				searchControl = new SearchControl { DataContext = this };
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => CloseSearchControl()), new KeyGesture(Key.Escape, ModifierKeys.None)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => ShowFind()), new KeyGesture(Key.F, ModifierKeys.Control)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => ShowReplace()), new KeyGesture(Key.H, ModifierKeys.Control)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNext(true)), new KeyGesture(Key.F, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNext(true)), new KeyGesture(Key.Enter, ModifierKeys.None)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNext(false)), new KeyGesture(Key.Enter, ModifierKeys.Shift)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNext(true)), new KeyGesture(Key.F3, ModifierKeys.None)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNext(false)), new KeyGesture(Key.F3, ModifierKeys.Shift)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNextSelected(true)), new KeyGesture(Key.F3, ModifierKeys.Control)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FindNextSelected(false)), new KeyGesture(Key.F3, ModifierKeys.Control | ModifierKeys.Shift)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FocusSearchStringTextBox()), new KeyGesture(Key.N, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => FocusReplaceStringTextBox(), a => IsReplaceMode), new KeyGesture(Key.P, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => MatchCase = !MatchCase), new KeyGesture(Key.C, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => IsBigEndian = !IsBigEndian), new KeyGesture(Key.B, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => DataKind = HexDataKind.Bytes), new KeyGesture(Key.H, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => DataKind = HexDataKind.Utf16String), new KeyGesture(Key.U, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => DataKind = HexDataKind.Utf8String), new KeyGesture(Key.D8, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(ReplaceNextCommand, new KeyGesture(Key.R, ModifierKeys.Alt)));
-				searchControl.InputBindings.Add(new KeyBinding(ReplaceAllCommand, new KeyGesture(Key.A, ModifierKeys.Alt)));
-				searchControl.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(SearchControl_GotKeyboardFocus), true);
-				searchControl.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(SearchControl_LostKeyboardFocus), true);
-				searchControl.AddHandler(UIElement.MouseDownEvent, new MouseButtonEventHandler(SearchControl_MouseDown), true);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => CloseSearchControl()), KeyModifiers.None, Key.Escape);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => ShowFind()), KeyModifiers.Control, Key.F);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => ShowReplace()), KeyModifiers.Control, Key.H);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNext(true)), KeyModifiers.Alt, Key.F);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNext(true)), KeyModifiers.None, Key.Enter);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNext(false)), KeyModifiers.Shift, Key.Enter);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNext(true)), KeyModifiers.None, Key.F3);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNext(false)), KeyModifiers.Shift, Key.F3);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNextSelected(true)), KeyModifiers.Control, Key.F3);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FindNextSelected(false)), KeyModifiers.Control | KeyModifiers.Shift, Key.F3);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FocusSearchStringTextBox()), KeyModifiers.Alt, Key.N);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => FocusReplaceStringTextBox(), a => IsReplaceMode), KeyModifiers.Alt, Key.P);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => MatchCase = !MatchCase), KeyModifiers.Alt, Key.C);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => IsBigEndian = !IsBigEndian), KeyModifiers.Alt, Key.B);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => DataKind = HexDataKind.Bytes), KeyModifiers.Alt, Key.H);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => DataKind = HexDataKind.Utf16String), KeyModifiers.Alt, Key.U);
+				ControlCommands.AddKey(searchControl, new RelayCommand(a => DataKind = HexDataKind.Utf8String), KeyModifiers.Alt, Key.D8);
+				ControlCommands.AddKey(searchControl, ReplaceNextCommand, KeyModifiers.Alt, Key.R);
+				ControlCommands.AddKey(searchControl, ReplaceAllCommand, KeyModifiers.Alt, Key.A);
+				searchControl.AddHandler(InputElement.GotFocusEvent, SearchControl_GotFocus, RoutingStrategies.Bubble, true);
+				searchControl.AddHandler(InputElement.LostFocusEvent, SearchControl_LostFocus, RoutingStrategies.Bubble, true);
+				searchControl.AddHandler(InputElement.PointerPressedEvent, SearchControl_PointerPressed, RoutingStrategies.Bubble, true);
 				SelectAllWhenFocused(searchControl.searchStringTextBox);
 				SelectAllWhenFocused(searchControl.replaceStringTextBox);
 				searchControl.SizeChanged += SearchControl_SizeChanged;
@@ -464,16 +467,16 @@ namespace dnSpy.Hex.Editor.Search {
 		}
 
 		static void SelectAllWhenFocused(TextBox textBox) =>
-			textBox.GotKeyboardFocus += (s, e) => textBox.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => textBox.SelectAll()));
+			textBox.GotFocus += (s, e) => Dispatcher.UIThread.Post(() => textBox.SelectAll(), DispatcherPriority.Background);
 
 		public bool HasSearchControlFocus => searchControl is not null && searchControl.IsKeyboardFocusWithin;
-		void SearchControl_LostKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) => OnPropertyChanged(nameof(HasSearchControlFocus));
-		void SearchControl_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		void SearchControl_LostFocus(object? sender, FocusChangedEventArgs e) => OnPropertyChanged(nameof(HasSearchControlFocus));
+		void SearchControl_GotFocus(object? sender, FocusChangedEventArgs e) {
 			CloseSearchControlIfIncrementalSearch();
 			OnPropertyChanged(nameof(HasSearchControlFocus));
 		}
 
-		void SearchControl_MouseDown(object? sender, MouseButtonEventArgs e) => CloseSearchControlIfIncrementalSearch();
+		void SearchControl_PointerPressed(object? sender, PointerPressedEventArgs e) => CloseSearchControlIfIncrementalSearch();
 		void CloseSearchControlIfIncrementalSearch() {
 			if (wpfHexView.IsClosed)
 				return;
@@ -528,7 +531,7 @@ namespace dnSpy.Hex.Editor.Search {
 			Debug2.Assert(searchControl is not null);
 			Action? callback = null;
 			// If it hasn't been loaded yet, it has no binding and we must select it in its Loaded event
-			if (searchControl.searchStringTextBox.Text.Length == 0 && SearchString.Length != 0)
+			if (string.IsNullOrEmpty(searchControl.searchStringTextBox.Text) && SearchString.Length != 0)
 				callback = () => searchControl.searchStringTextBox.SelectAll();
 			else
 				searchControl.searchStringTextBox.SelectAll();
@@ -539,7 +542,7 @@ namespace dnSpy.Hex.Editor.Search {
 			Debug2.Assert(searchControl is not null);
 			Action? callback = null;
 			// If it hasn't been loaded yet, it has no binding and we must select it in its Loaded event
-			if (searchControl.replaceStringTextBox.Text.Length == 0 && ReplaceString.Length != 0)
+			if (string.IsNullOrEmpty(searchControl.replaceStringTextBox.Text) && ReplaceString.Length != 0)
 				callback = () => searchControl.replaceStringTextBox.SelectAll();
 			else
 				searchControl.replaceStringTextBox.SelectAll();
@@ -558,10 +561,10 @@ namespace dnSpy.Hex.Editor.Search {
 
 		void PositionSearchControl(Rect rect) => PositionSearchControl(rect.Left, rect.Top);
 		void PositionSearchControl(double left, double top) {
-			if (Canvas.GetLeft(searchControl) == left && Canvas.GetTop(searchControl) == top)
+			if (Canvas.GetLeft(searchControl!) == left && Canvas.GetTop(searchControl!) == top)
 				return;
-			Canvas.SetLeft(searchControl, left);
-			Canvas.SetTop(searchControl, top);
+			Canvas.SetLeft(searchControl!, left);
+			Canvas.SetTop(searchControl!, top);
 		}
 
 		void PositionWithoutCoveringSpan(HexBufferSpan span) =>
@@ -642,7 +645,8 @@ namespace dnSpy.Hex.Editor.Search {
 			if (!b)
 				return false;
 			var r = new Rect(left, top, right - left, bottom - top);
-			return r.IntersectsWith(rect);
+			// Rectangles that only touch count as intersecting
+			return r.Left <= rect.Right && r.Right >= rect.Left && r.Top <= rect.Bottom && r.Bottom >= rect.Top;
 		}
 
 		void CloseSearchControl() {

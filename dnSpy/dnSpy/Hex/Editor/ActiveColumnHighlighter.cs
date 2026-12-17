@@ -21,10 +21,11 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Classification;
 using dnSpy.Contracts.Hex.Editor;
@@ -75,13 +76,13 @@ namespace dnSpy.Hex.Editor {
 		bool enabled;
 		readonly List<RectangleElement> rectangleElements;
 
-		sealed class RectangleElement : UIElement {
+		sealed class RectangleElement : Control {
 			public HexColumnType Column { get; }
 			readonly Rect rect;
-			readonly Brush brush;
-			readonly Pen? pen;
+			readonly IBrush brush;
+			readonly IPen? pen;
 
-			public RectangleElement(HexColumnType column, Rect rect, Brush brush, Pen? pen) {
+			public RectangleElement(HexColumnType column, Rect rect, IBrush brush, IPen? pen) {
 				Canvas.SetTop(this, 0);
 				Column = column;
 				this.rect = rect;
@@ -89,8 +90,8 @@ namespace dnSpy.Hex.Editor {
 				this.pen = pen;
 			}
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
 				drawingContext.DrawRectangle(brush, pen, rect);
 			}
 		}
@@ -189,7 +190,7 @@ namespace dnSpy.Hex.Editor {
 		void DelayRecreateRectangles() {
 			if (delayRecreateRectanglesCalled)
 				return;
-			wpfHexView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(RecreateRectangles));
+			Dispatcher.UIThread.Post(RecreateRectangles, DispatcherPriority.Send);
 		}
 		bool delayRecreateRectanglesCalled;
 
@@ -233,24 +234,15 @@ namespace dnSpy.Hex.Editor {
 			}
 		}
 
-		Brush? GetBackgroundBrush(ResourceDictionary props) {
+		IBrush? GetBackgroundBrush(ResourceDictionary props) {
 			const double BG_BRUSH_OPACITY = 0.4;
-			Brush newBrush;
-			if (props[VSTC.EditorFormatDefinition.BackgroundColorId] is Color color) {
-				newBrush = new SolidColorBrush(color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[VSTC.EditorFormatDefinition.BackgroundBrushId] is SolidColorBrush scBrush) {
-				newBrush = new SolidColorBrush(scBrush.Color);
-				newBrush.Opacity = BG_BRUSH_OPACITY;
-				newBrush.Freeze();
-			}
-			else if (props[VSTC.MarkerFormatDefinition.FillId] is Brush fillBrush) {
-				newBrush = fillBrush;
-				if (newBrush.CanFreeze)
-					newBrush.Freeze();
-			}
+			IBrush newBrush;
+			if (props[VSTC.EditorFormatDefinition.BackgroundColorId] is Color color)
+				newBrush = new ImmutableSolidColorBrush(color, BG_BRUSH_OPACITY);
+			else if (props[VSTC.EditorFormatDefinition.BackgroundBrushId] is ISolidColorBrush scBrush)
+				newBrush = new ImmutableSolidColorBrush(scBrush.Color, BG_BRUSH_OPACITY);
+			else if (props[VSTC.MarkerFormatDefinition.FillId] is IBrush fillBrush)
+				newBrush = fillBrush.ToImmutable();
 			else
 				return null;
 

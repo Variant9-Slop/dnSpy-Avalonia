@@ -21,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
@@ -33,6 +34,9 @@ namespace dnSpy.Hex.Editor {
 			readonly List<MouseHoverHandler> handlers;
 			readonly DispatcherTimer timer;
 			LinePosition? position;
+
+			// Pointer position relative to the view while the pointer is over it
+			public Point? PointerPosition { get; private set; }
 
 			readonly struct LinePosition : IEquatable<LinePosition> {
 				public HexBufferLine Line { get; }
@@ -68,6 +72,7 @@ namespace dnSpy.Hex.Editor {
 			}
 
 			void WpfHexView_PointerMoved(object? sender, PointerEventArgs e) {
+				PointerPosition = e.GetPosition(owner.VisualElement);
 				if (owner.IsClosed || owner.IsMouseOverOverlayLayerElement(e)) {
 					ClearMouseHoverPositionAndStopTimer();
 					return;
@@ -107,7 +112,10 @@ namespace dnSpy.Hex.Editor {
 			}
 
 			void WpfHexView_PointerPressed(object? sender, PointerPressedEventArgs e) => StopTimer();
-			void WpfHexView_PointerExited(object? sender, PointerEventArgs e) => ClearMouseHoverPositionAndStopTimer();
+			void WpfHexView_PointerExited(object? sender, PointerEventArgs e) {
+				PointerPosition = null;
+				ClearMouseHoverPositionAndStopTimer();
+			}
 
 			public event EventHandler<HexMouseHoverEventArgs>? MouseHover {
 				add {

@@ -22,7 +22,9 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Menus;
 using dnSpy.Hex.MEF;
@@ -41,13 +43,21 @@ namespace dnSpy.Hex.Editor {
 			readonly string marginName;
 			readonly Lazy<HexMarginContextMenuHandlerProvider, IMarginContextMenuHandlerProviderMetadata>[] marginContextMenuHandlerProviders;
 			IHexMarginContextMenuHandler[]? handlers;
+			// Pointer position of the last context menu request, relative to the margin
+			Point contextRequestedPosition;
 
 			public GuidObjectsProvider(WpfHexViewHost wpfHexViewHost, WpfHexViewMargin margin, string marginName, Lazy<HexMarginContextMenuHandlerProvider, IMarginContextMenuHandlerProviderMetadata>[] marginContextMenuHandlerProviders) {
 				this.wpfHexViewHost = wpfHexViewHost;
 				this.margin = margin;
 				this.marginName = marginName;
 				this.marginContextMenuHandlerProviders = marginContextMenuHandlerProviders;
+				// Added before the context menu provider's handler, which calls GetGuidObjects()
+				margin.VisualElement.ContextRequested += VisualElement_ContextRequested;
 			}
+
+			// A request from the keyboard has no position: the margin's top left corner is used
+			void VisualElement_ContextRequested(object? sender, ContextRequestedEventArgs e) =>
+				contextRequestedPosition = e.TryGetPosition(margin.GetContentElement(), out var position) ? position : default;
 
 			void InitializeHandlers() {
 				if (handlers is not null)
@@ -70,7 +80,7 @@ namespace dnSpy.Hex.Editor {
 					InitializeHandlers();
 				Debug2.Assert(handlers is not null);
 
-				var point = Mouse.PrimaryDevice.GetPosition(margin.VisualElement);
+				var point = contextRequestedPosition;
 
 				yield return new GuidObject(MenuConstants.GUIDOBJ_WPF_HEXVIEW_HOST_GUID, wpfHexViewHost);
 				yield return new GuidObject(MenuConstants.GUIDOBJ_WPF_HEXVIEW_GUID, wpfHexViewHost.HexView);
@@ -95,5 +105,12 @@ namespace dnSpy.Hex.Editor {
 				throw new ArgumentException();
 			return new GuidObjectsProvider(wpfHexViewHost, margin, marginName, marginContextMenuHandlerProviders);
 		}
+	}
+
+	static class WpfHexViewMarginExtensions {
+		// Margins that zoom with the hex view (glyph, left selection) are the child of a LayoutTransformControl, their
+		// VisualElement. Positions relative to the returned element are in the margin's own, unzoomed units.
+		public static Control GetContentElement(this WpfHexViewMargin margin) =>
+			margin.VisualElement is LayoutTransformControl { Child: Control child } ? child : margin.VisualElement;
 	}
 }

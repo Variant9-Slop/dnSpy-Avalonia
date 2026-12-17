@@ -23,10 +23,11 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Classification;
 using dnSpy.Contracts.Hex.Editor;
@@ -89,14 +90,14 @@ namespace dnSpy.Hex.Editor {
 			CTC.ThemeClassificationTypeNameKeys.HexColumnLineGroup1,
 		};
 
-		sealed class LineElement : UIElement {
+		sealed class LineElement : Control {
 			public LineElementKind Kind { get; }
 			readonly double x;
 			readonly double top;
 			readonly double bottom;
-			readonly Pen? pen;
+			readonly IPen? pen;
 
-			public LineElement(LineElementKind kind, double x, double top, double bottom, Pen? pen) {
+			public LineElement(LineElementKind kind, double x, double top, double bottom, IPen? pen) {
 				Canvas.SetTop(this, top);
 				Kind = kind;
 				this.x = x;
@@ -105,9 +106,10 @@ namespace dnSpy.Hex.Editor {
 				this.pen = pen;
 			}
 
-			protected override void OnRender(DrawingContext drawingContext) {
-				base.OnRender(drawingContext);
-				drawingContext.DrawLine(pen, new Point(x, 0), new Point(x, bottom - top));
+			public override void Render(DrawingContext drawingContext) {
+				base.Render(drawingContext);
+				if (pen is not null)
+					drawingContext.DrawLine(pen, new Point(x, 0), new Point(x, bottom - top));
 			}
 		}
 
@@ -220,7 +222,7 @@ namespace dnSpy.Hex.Editor {
 		void DelayRecreateColumnLines() {
 			if (delayRecreateColumnLinesCalled)
 				return;
-			wpfHexView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(RecreateColumnLines));
+			Dispatcher.UIThread.Post(RecreateColumnLines, DispatcherPriority.Send);
 		}
 		bool delayRecreateColumnLinesCalled;
 
@@ -268,29 +270,21 @@ namespace dnSpy.Hex.Editor {
 		}
 
 		const double PEN_THICKNESS = 1.0;
-		static Pen? GetPen(ResourceDictionary props, HexColumnLineKind lineKind) {
-			Pen? newPen;
-			if (props[VSTC.EditorFormatDefinition.ForegroundColorId] is Color color) {
-				var brush = new SolidColorBrush(color);
-				brush.Freeze();
-				newPen = InitializePen(new Pen(brush, PEN_THICKNESS), lineKind);
-				newPen.Freeze();
-			}
-			else if (props[VSTC.EditorFormatDefinition.ForegroundBrushId] is SolidColorBrush scBrush) {
-				if (scBrush.CanFreeze)
-					scBrush.Freeze();
-				newPen = InitializePen(new Pen(scBrush, PEN_THICKNESS), lineKind);
-				newPen.Freeze();
-			}
-			else if ((newPen = props[VSTC.MarkerFormatDefinition.BorderId] as Pen) is not null) {
-				if (newPen.CanFreeze)
-					newPen.Freeze();
-			}
+		static IPen? GetPen(ResourceDictionary props, HexColumnLineKind lineKind) {
+			IPen? newPen;
+			if (props[VSTC.EditorFormatDefinition.ForegroundColorId] is Color color)
+				newPen = InitializePen(new ImmutableSolidColorBrush(color), lineKind);
+			else if (props[VSTC.EditorFormatDefinition.ForegroundBrushId] is ISolidColorBrush scBrush)
+				newPen = InitializePen(scBrush.ToImmutable(), lineKind);
+			else if ((newPen = props[VSTC.MarkerFormatDefinition.BorderId] as IPen) is Pen pen)
+				newPen = pen.ToImmutable();
 
 			return newPen;
 		}
 
-		static Pen InitializePen(Pen pen, HexColumnLineKind lineKind) {
+		// Dashes have flat caps (the pen's default line cap)
+		static IPen InitializePen(IImmutableBrush brush, HexColumnLineKind lineKind) {
+			ImmutableDashStyle? dashStyle = null;
 			switch (lineKind) {
 			case HexColumnLineKind.None:
 				Debug.Fail("Shouldn't be here");
@@ -300,30 +294,26 @@ namespace dnSpy.Hex.Editor {
 				break;
 
 			case HexColumnLineKind.Dashed_1_1:
-				pen.DashStyle = new DashStyle(dashed_1_1_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_1_1_DashStyle, 1);
 				break;
 
 			case HexColumnLineKind.Dashed_2_2:
-				pen.DashStyle = new DashStyle(dashed_2_2_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_2_2_DashStyle, 1);
 				break;
 
 			case HexColumnLineKind.Dashed_3_3:
-				pen.DashStyle = new DashStyle(dashed_3_3_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_3_3_DashStyle, 1);
 				break;
 
 			case HexColumnLineKind.Dashed_4_4:
-				pen.DashStyle = new DashStyle(dashed_4_4_DashStyle, 1);
-				pen.DashCap = PenLineCap.Flat;
+				dashStyle = new ImmutableDashStyle(dashed_4_4_DashStyle, 1);
 				break;
 
 			default:
 				Debug.Fail($"Unknown line kind: {lineKind}");
 				break;
 			}
-			return pen;
+			return new ImmutablePen(brush, PEN_THICKNESS, dashStyle);
 		}
 		static readonly IEnumerable<double> dashed_1_1_DashStyle = new ReadOnlyCollection<double>(new double[] { 1, 1 });
 		static readonly IEnumerable<double> dashed_2_2_DashStyle = new ReadOnlyCollection<double>(new double[] { 2, 2 });

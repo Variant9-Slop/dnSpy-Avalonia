@@ -20,9 +20,10 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Classification;
 using dnSpy.Contracts.Hex.Editor;
@@ -195,10 +196,10 @@ namespace dnSpy.Hex.Editor {
 		}
 	}
 
-	sealed class CurrentLineHighlighterElement : UIElement {
+	sealed class CurrentLineHighlighterElement : Control {
 		const int PEN_THICKNESS = 2;
 
-		public Brush? BackgroundBrush {
+		public IBrush? BackgroundBrush {
 			get => backgroundBrush;
 			set {
 				if (!TWPF.BrushComparer.Equals(backgroundBrush, value)) {
@@ -207,27 +208,23 @@ namespace dnSpy.Hex.Editor {
 				}
 			}
 		}
-		Brush? backgroundBrush;
+		IBrush? backgroundBrush;
 
-		public Brush? ForegroundBrush {
+		public IBrush? ForegroundBrush {
 			get => foregroundBrush;
 			set {
 				if (!TWPF.BrushComparer.Equals(foregroundBrush, value)) {
 					foregroundBrush = value;
 					if (foregroundBrush is null)
 						pen = null;
-					else {
-						pen = new Pen(foregroundBrush, PEN_THICKNESS);
-						pen.DashCap = PenLineCap.Flat;
-						if (pen.CanFreeze)
-							pen.Freeze();
-					}
+					else
+						pen = new ImmutablePen(foregroundBrush.ToImmutable(), PEN_THICKNESS);
 					InvalidateVisual();
 				}
 			}
 		}
-		Brush? foregroundBrush;
-		Pen? pen;
+		IBrush? foregroundBrush;
+		IPen? pen;
 
 		Rect geometryRect;
 		Geometry? geometry;
@@ -241,16 +238,13 @@ namespace dnSpy.Hex.Editor {
 			geometryRect = newRect;
 			if (geometryRect.Height == 0 || geometryRect.Width == 0)
 				geometry = null;
-			else {
+			else
 				geometry = new RectangleGeometry(geometryRect);
-				if (geometry.CanFreeze)
-					geometry.Freeze();
-			}
 			InvalidateVisual();
 		}
 
-		protected override void OnRender(DrawingContext drawingContext) {
-			base.OnRender(drawingContext);
+		public override void Render(DrawingContext drawingContext) {
+			base.Render(drawingContext);
 			if (geometry is not null)
 				drawingContext.DrawGeometry(BackgroundBrush, pen, geometry);
 		}
