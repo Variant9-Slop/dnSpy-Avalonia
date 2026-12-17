@@ -20,43 +20,51 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Controls;
 
 namespace dnSpy.Tabs {
 	sealed class TabElementZoomer : IDisposable {
-		readonly List<CommandBinding> commandBindings;
-		readonly List<KeyBinding> keyBindings;
-		FrameworkElement? zoomElement;
+		readonly List<(ICommand command, KeyModifiers modifiers, Key key)> keyBindings;
+		Control? zoomElement;
 		IUIObjectProvider? uiObjectProvider;
 		IZoomable? zoomable;
 
+		// The zoom as a scale transform, null at 100%. The host that shows the element applies it as the layout
+		// transform of the content it shows (a LayoutTransformControl).
+		public ITransform? ZoomTransform { get; private set; }
+		public event EventHandler? ZoomTransformChanged;
+
 		public TabElementZoomer() {
-			commandBindings = new List<CommandBinding>();
-			keyBindings = new List<KeyBinding>();
+			keyBindings = new List<(ICommand command, KeyModifiers modifiers, Key key)>();
 			ResetBindings();
 		}
 
 		void ResetBindings() {
-			commandBindings.Clear();
 			keyBindings.Clear();
 
 			ICommand cmd;
-			commandBindings.Add(new CommandBinding(cmd = new RoutedCommand("ZoomIncrease", typeof(TabElementZoomer)), (s, e) => ZoomIncrease(), (s, e) => e.CanExecute = true));
-			keyBindings.Add(new KeyBinding(cmd, Key.OemPlus, ModifierKeys.Control));
-			keyBindings.Add(new KeyBinding(cmd, Key.Add, ModifierKeys.Control));
-			commandBindings.Add(new CommandBinding(cmd = new RoutedCommand("ZoomDecrease", typeof(TabElementZoomer)), (s, e) => ZoomDecrease(), (s, e) => e.CanExecute = true));
-			keyBindings.Add(new KeyBinding(cmd, Key.OemMinus, ModifierKeys.Control));
-			keyBindings.Add(new KeyBinding(cmd, Key.Subtract, ModifierKeys.Control));
-			commandBindings.Add(new CommandBinding(cmd = new RoutedCommand("ZoomReset", typeof(TabElementZoomer)), (s, e) => ZoomReset(), (s, e) => e.CanExecute = true));
-			keyBindings.Add(new KeyBinding(cmd, Key.D0, ModifierKeys.Control));
-			keyBindings.Add(new KeyBinding(cmd, Key.NumPad0, ModifierKeys.Control));
+			cmd = new RelayCommand(a => ZoomIncrease());
+			keyBindings.Add((cmd, KeyModifiers.Control, Key.OemPlus));
+			keyBindings.Add((cmd, KeyModifiers.Control, Key.Add));
+			cmd = new RelayCommand(a => ZoomDecrease());
+			keyBindings.Add((cmd, KeyModifiers.Control, Key.OemMinus));
+			keyBindings.Add((cmd, KeyModifiers.Control, Key.Subtract));
+			cmd = new RelayCommand(a => ZoomReset());
+			keyBindings.Add((cmd, KeyModifiers.Control, Key.D0));
+			keyBindings.Add((cmd, KeyModifiers.Control, Key.NumPad0));
 		}
 
-		public void InstallZoom(IUIObjectProvider provider, FrameworkElement? elem) {
+		public void InstallZoom(IUIObjectProvider provider, Control? elem) {
 			var zoomable = (provider as IZoomableProvider)?.Zoomable ?? provider as IZoomable;
 			if (zoomable is not null)
 				InstallScaleCore(provider, zoomable);
@@ -72,15 +80,15 @@ namespace dnSpy.Tabs {
 			SetZoomValue(zoomable.ZoomValue, force: true);
 		}
 
-		void InstallScaleCore(IUIObjectProvider provider, FrameworkElement? elem) {
+		void InstallScaleCore(IUIObjectProvider provider, Control? elem) {
 			UninstallScale();
 			zoomElement = elem;
 			uiObjectProvider = provider;
 			if (zoomElement is null)
 				return;
-			zoomElement.PreviewMouseWheel += ZoomElement_PreviewMouseWheel;
-			zoomElement.CommandBindings.AddRange(commandBindings);
-			zoomElement.InputBindings.AddRange(keyBindings);
+			zoomElement.AddHandler(InputElement.PointerWheelChangedEvent, ZoomElement_PreviewMouseWheel, RoutingStrategies.Tunnel);
+			foreach (var b in keyBindings)
+				ControlCommands.AddKey(zoomElement, b.command, b.modifiers, b.key);
 			SetZoomValue(ZoomValue, force: true);
 		}
 
@@ -89,27 +97,23 @@ namespace dnSpy.Tabs {
 			uiObjectProvider = null;
 			if (zoomElement is null)
 				return;
-			if (metroWindow is not null)
-				metroWindow.WindowDpiChanged -= MetroWindow_WindowDpiChanged;
-			zoomElement.Loaded -= ZoomElement_Loaded;
-			zoomElement.PreviewMouseWheel -= ZoomElement_PreviewMouseWheel;
-			foreach (var b in commandBindings)
-				zoomElement.CommandBindings.Remove(b);
+			zoomElement.RemoveHandler(InputElement.PointerWheelChangedEvent, ZoomElement_PreviewMouseWheel);
 			foreach (var b in keyBindings)
-				zoomElement.InputBindings.Remove(b);
+				ControlCommands.RemoveKey(zoomElement, b.command, b.modifiers, b.key);
 			zoomElement = null;
+			SetZoomTransform(null);
 			ResetBindings();
 		}
 
-		void ZoomElement_PreviewMouseWheel(object? sender, MouseWheelEventArgs e) {
-			if (Keyboard.Modifiers != ModifierKeys.Control)
+		void ZoomElement_PreviewMouseWheel(object? sender, PointerWheelEventArgs e) {
+			if (e.KeyModifiers != KeyModifiers.Control)
 				return;
 
-			ZoomMouseWheel(e.Delta);
+			ZoomMouseWheel(e.Delta.Y);
 			e.Handled = true;
 		}
 
-		void ZoomMouseWheel(int delta) {
+		void ZoomMouseWheel(double delta) {
 			if (delta > 0)
 				ZoomIncrease();
 			else if (delta < 0)
@@ -125,7 +129,6 @@ namespace dnSpy.Tabs {
 			set => SetZoomValue(value, force: false);
 		}
 		double currentZoomValue = 1;
-		MetroWindow? metroWindow;
 
 		void SetZoomValue(double value, bool force) {
 			var newZoomValue = value;
@@ -148,45 +151,15 @@ namespace dnSpy.Tabs {
 
 		void AddScaleTransform() {
 			Debug2.Assert(zoomElement is not null);
-			var mwin = GetWindow();
-			if (mwin is not null) {
-				mwin.SetScaleTransform(zoomElement, currentZoomValue);
-				DsImage.SetZoom(zoomElement, currentZoomValue);
-			}
+			SetZoomTransform(currentZoomValue == 1 ? null : new ImmutableTransform(Matrix.CreateScale(currentZoomValue, currentZoomValue)));
+			DsImage.SetZoom(zoomElement, currentZoomValue);
 		}
 
-		MetroWindow? GetWindow() {
-			Debug2.Assert(zoomElement is not null);
-			if (metroWindow is not null)
-				return metroWindow;
-			if (zoomElement is null)
-				return null;
-
-			var win = Window.GetWindow(zoomElement);
-			metroWindow = win as MetroWindow;
-			if (metroWindow is not null) {
-				metroWindow.WindowDpiChanged += MetroWindow_WindowDpiChanged;
-				return metroWindow;
-			}
-
-			// zoomElement.IsLoaded can be true if we've moved a tool window, so always hook the
-			// loaded event.
-			zoomElement.Loaded -= ZoomElement_Loaded;
-			zoomElement.Loaded += ZoomElement_Loaded;
-
-			return null;
-		}
-
-		void MetroWindow_WindowDpiChanged(object? sender, EventArgs e) {
-			Debug2.Assert(sender is not null && sender == metroWindow);
-			((MetroWindow)sender).SetScaleTransform(zoomElement, currentZoomValue);
-		}
-
-		void ZoomElement_Loaded(object? sender, RoutedEventArgs e) {
-			var fe = (FrameworkElement)sender!;
-			fe.Loaded -= ZoomElement_Loaded;
-			if (zoomElement is not null)
-				AddScaleTransform();
+		void SetZoomTransform(ITransform? transform) {
+			if (ZoomTransform == transform)
+				return;
+			ZoomTransform = transform;
+			ZoomTransformChanged?.Invoke(this, EventArgs.Empty);
 		}
 
 		public void Dispose() => UninstallScale();

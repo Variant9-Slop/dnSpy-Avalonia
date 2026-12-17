@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.Collections.Generic;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Settings;
 
 namespace dnSpy.Controls {
@@ -38,7 +39,7 @@ namespace dnSpy.Controls {
 			section.Attribute(ISHORIZONTAL_ATTR, state.IsHorizontal);
 			foreach (var length in state.RowsCols) {
 				var lengthSect = section.CreateSection(LENGTH_SECTION);
-				lengthSect.Attribute(LENGTH_ATTR, length);
+				lengthSect.Attribute(LENGTH_ATTR, length.ToString());
 			}
 		}
 
@@ -49,12 +50,27 @@ namespace dnSpy.Controls {
 				return null;
 			state.IsHorizontal = b.Value;
 			foreach (var lengthSect in section.SectionsWithName(LENGTH_SECTION)) {
-				var length = lengthSect.Attribute<GridLength?>(LENGTH_ATTR);
+				var length = TryParseGridLength(lengthSect.Attribute<string>(LENGTH_ATTR));
 				if (length is null)
 					return null;
 				state.RowsCols.Add(length.Value);
 			}
 			return state;
+		}
+
+		// GridLength has no type converter, so lengths are saved as strings: "Auto", "<n>*" ("*" is 1*) or "<n>"
+		static GridLength? TryParseGridLength(string? s) {
+			if (s is null)
+				return null;
+			try {
+				return GridLength.Parse(s.Trim());
+			}
+			catch (FormatException) {
+				return null;
+			}
+			catch (ArgumentException) {
+				return null;
+			}
 		}
 	}
 }

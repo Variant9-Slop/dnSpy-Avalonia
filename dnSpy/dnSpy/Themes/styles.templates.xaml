@@ -36,6 +36,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <MergeResourceInclude Source="avares://dnSpy/Themes/ToolBar.xaml" />
                 <MergeResourceInclude Source="avares://dnSpy/Themes/SharpTreeView.xaml" />
+                <MergeResourceInclude Source="avares://dnSpy/Themes/Tabs.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <img2:DsImageConverter x:Key="dsImageConverter" />

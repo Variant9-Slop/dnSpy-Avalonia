@@ -21,9 +21,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace dnSpy.Controls {
 	struct GridChildLength {
@@ -149,7 +151,7 @@ namespace dnSpy.Controls {
 		public StackedContent(bool isHorizontal = true, double splitterLength = DEFAULT_SPLITTER_LENGTH, Thickness? margin = null) {
 			children = new List<ChildInfo>();
 			grid = new Grid();
-			grid.SetResourceReference(FrameworkElement.StyleProperty, "StackedContentGridStyle");
+			grid.Bind(StyledElement.ThemeProperty, grid.GetResourceObservable("StackedContentGridStyle"));
 			if (margin is not null)
 				grid.Margin = margin.Value;
 			this.isHorizontal = isHorizontal;
@@ -198,7 +200,7 @@ namespace dnSpy.Controls {
 				foreach (var info in children) {
 					if (needSplitter && !info.LengthInfo.Vertical.GridLength!.Value.IsAuto) {
 						var gridSplitter = new GridSplitter();
-						Panel.SetZIndex(gridSplitter, 1);
+						gridSplitter.ZIndex = 1;
 						grid.RowDefinitions.Add(new RowDefinition() { Height = new GridLength(splitterLength, GridUnitType.Pixel) });
 						gridSplitter.SetValue(Grid.RowProperty, rowCol);
 						gridSplitter.Margin = new Thickness(0, -5, 0, -5);
@@ -232,7 +234,7 @@ namespace dnSpy.Controls {
 				foreach (var info in children) {
 					if (needSplitter && !info.LengthInfo.Horizontal.GridLength!.Value.IsAuto) {
 						var gridSplitter = new GridSplitter();
-						Panel.SetZIndex(gridSplitter, 1);
+						gridSplitter.ZIndex = 1;
 						grid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(splitterLength, GridUnitType.Pixel) });
 						gridSplitter.SetValue(Grid.ColumnProperty, rowCol);
 						gridSplitter.Margin = new Thickness(-5, 0, -5, 0);
@@ -297,9 +299,9 @@ namespace dnSpy.Controls {
 			return len;
 		}
 
-		static UIElement GetUIElement(TChild child) {
+		static Control GetUIElement(TChild child) {
 			var obj = child.UIObject;
-			var uiel = obj as UIElement;
+			var uiel = obj as Control;
 			if (uiel is null)
 				uiel = new ContentPresenter { Content = obj };
 			return uiel;

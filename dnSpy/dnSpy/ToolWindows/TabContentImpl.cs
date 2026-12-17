@@ -17,11 +17,14 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Media;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Tabs;
@@ -68,16 +71,16 @@ namespace dnSpy.ToolWindows {
 			get {
 				if (contentPresenter is null) {
 					contentPresenter = new ContentPresenter { Content = this };
-					contentPresenter.MouseDown += (s, e) => {
+					contentPresenter.PointerPressed += (s, e) => {
 						if (!e.Handled && Owner is not null) {
 							Owner.SetFocus(this);
 							e.Handled = true;
 						}
 					};
-					contentPresenter.InputBindings.Add(new KeyBinding(CloseCommand, Key.Escape, ModifierKeys.Shift));
+					ControlCommands.AddKey(contentPresenter, CloseCommand, KeyModifiers.Shift, Key.Escape);
 					// Needed if the content already has keyboard focus, eg. happens when moving
 					// the tool window from one side to the other.
-					contentPresenter.IsVisibleChanged += ContentPresenter_IsVisibleChanged;
+					contentPresenter.LayoutUpdated += ContentPresenter_LayoutUpdated;
 				}
 				return contentPresenter;
 			}
@@ -86,19 +89,21 @@ namespace dnSpy.ToolWindows {
 
 		void UpdateZoomElement() => elementZoomer.InstallZoom(Content, Content.ZoomElement);
 
-		void ContentPresenter_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			var cp = (ContentPresenter)sender!;
-			cp.IsVisibleChanged -= ContentPresenter_IsVisibleChanged;
+		// Called after each layout pass until the first one that ends with the content presenter visible
+		void ContentPresenter_LayoutUpdated(object? sender, EventArgs e) {
+			var cp = contentPresenter;
+			if (cp is null || !TabUtils.IsVisible(cp))
+				return;
+			cp.LayoutUpdated -= ContentPresenter_LayoutUpdated;
 
-			if ((bool)e.NewValue)
-				IsActive = IsKeyboardFocusWithin;
+			IsActive = IsKeyboardFocusWithin;
 		}
 
 		bool IsKeyboardFocusWithin {
 			get {
 				if (contentPresenter?.IsKeyboardFocusWithin == true)
 					return true;
-				var f = ContentUIObject as IInputElement;
+				var f = ContentUIObject as InputElement;
 				return f is not null && f.IsKeyboardFocusWithin;
 			}
 		}
@@ -134,10 +139,14 @@ namespace dnSpy.ToolWindows {
 		}
 		ToolWindowGroup? owner;
 
+		// The zoom of the content, applied by the template's LayoutTransformControl around the content
+		public ITransform? ZoomTransform => elementZoomer.ZoomTransform;
+
 		readonly TabElementZoomer elementZoomer;
 
 		public TabContentImpl(ToolWindowGroup owner, ToolWindowContent content) {
 			elementZoomer = new TabElementZoomer();
+			elementZoomer.ZoomTransformChanged += (s, e) => OnPropertyChanged(nameof(ZoomTransform));
 			this.owner = owner;
 			Content = content;
 			AddEvents();
@@ -266,7 +275,7 @@ namespace dnSpy.ToolWindows {
 		bool CanShowWindowPositionMenu => true;
 
 		void ShowWindowPositionMenu(object? uiObj) {
-			var fe = uiObj as FrameworkElement;
+			var fe = uiObj as Control;
 			Debug2.Assert(fe is not null);
 			if (fe is null)
 				return;

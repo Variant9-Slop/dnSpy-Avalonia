@@ -22,10 +22,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.MVVM;
@@ -105,7 +106,7 @@ namespace dnSpy.Tabs {
 				fel = sv.Content as IInputElement ?? fel;
 
 			if (content is IFocusable focusable && focusable.CanFocus) {
-				if (fel is UIElement uiel && !uiel.IsVisible)
+				if (fel is Layoutable uiel && !TabUtils.IsVisible(uiel))
 					new SetFocusWhenVisible(this, content, uiel, () => {
 						if (wpfFocusService.CanFocus)
 							focusable.Focus();
@@ -119,7 +120,7 @@ namespace dnSpy.Tabs {
 				if (fel is null || !fel.Focusable)
 					return;
 
-				if (fel is UIElement uiel && !uiel.IsVisible)
+				if (fel is Layoutable uiel && !TabUtils.IsVisible(uiel))
 					new SetFocusWhenVisible(this, content, uiel, () => SetFocusNoChecks(fel));
 				else
 					SetFocusNoChecks(fel);
@@ -147,22 +148,25 @@ namespace dnSpy.Tabs {
 			return true;
 		}
 
+		// Calls the callback after the first layout pass that ends with the element visible
 		sealed class SetFocusWhenVisible {
 			readonly TabGroup tabGroup;
 			readonly ITabContent content;
-			readonly UIElement uiElem;
+			readonly Layoutable uiElem;
 			readonly Action callback;
 
-			public SetFocusWhenVisible(TabGroup tabGroup, ITabContent content, UIElement uiElem, Action callback) {
+			public SetFocusWhenVisible(TabGroup tabGroup, ITabContent content, Layoutable uiElem, Action callback) {
 				this.tabGroup = tabGroup;
 				this.content = content;
 				this.uiElem = uiElem;
 				this.callback = callback;
-				uiElem.IsVisibleChanged += uiElem_IsVisibleChanged;
+				uiElem.LayoutUpdated += uiElem_LayoutUpdated;
 			}
 
-			void uiElem_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-				uiElem.IsVisibleChanged -= uiElem_IsVisibleChanged;
+			void uiElem_LayoutUpdated(object? sender, EventArgs e) {
+				if (!TabUtils.IsVisible(uiElem))
+					return;
+				uiElem.LayoutUpdated -= uiElem_LayoutUpdated;
 				if (tabGroup.IsActiveTab(content))
 					callback();
 			}
@@ -191,7 +195,7 @@ namespace dnSpy.Tabs {
 
 		object? IStackedContentChild.UIObject => tabControl;
 
-		readonly TabControl tabControl;
+		readonly DsTabControl tabControl;
 		readonly IWpfFocusService wpfFocusService;
 		readonly TabGroupServiceOptions options;
 
@@ -213,12 +217,11 @@ namespace dnSpy.Tabs {
 			tabContentAttached = new WeakEventList<TabContentAttachedEventArgs>();
 			this.tabGroupService = tabGroupService;
 			this.wpfFocusService = wpfFocusService;
-			tabControl = new TabControl();
-			AutomationPeerMemoryLeakWorkaround.SetInitialize(tabControl, true);
+			tabControl = new DsTabControl();
 			tabControl.DataContext = this;
 			tabControl.SetStyle(options.TabControlStyle ?? "FileTabGroupTabControlStyle");
 			tabControl.SelectionChanged += TabControl_SelectionChanged;
-			tabControl.PreviewKeyDown += TabControl_PreviewKeyDown;
+			tabControl.AddHandler(InputElement.KeyDownEvent, TabControl_PreviewKeyDown, RoutingStrategies.Tunnel);
 			if (options.InitializeContextMenu is not null)
 				contextMenuProvider = options.InitializeContextMenu(menuService, this, tabControl);
 			else if (options.TabGroupGuid != Guid.Empty)
@@ -228,7 +231,7 @@ namespace dnSpy.Tabs {
 		void TabControl_PreviewKeyDown(object? sender, KeyEventArgs e) {
 			// Tool windows hack: if there's only one tool window in the TabControl, the tab is
 			// hidden, but this causes a crash in TabControl when we press Ctrl+Tab.
-			if (tabControl.Items.Count == 1 && e.Key == Key.Tab && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control) {
+			if (tabControl.Items.Count == 1 && e.Key == Key.Tab && (e.KeyModifiers & KeyModifiers.Control) == KeyModifiers.Control) {
 				e.Handled = true;
 				return;
 			}
@@ -264,28 +267,28 @@ namespace dnSpy.Tabs {
 		}
 
 		void AddEvents(TabItemImpl impl) {
-			impl.MouseRightButtonDown += tabItem_MouseRightButtonDown;
-			impl.PreviewMouseDown += tabItem_PreviewMouseDown;
-			impl.PreviewMouseUp += tabItem_PreviewMouseUp;
-			impl.PreviewMouseMove += tabItem_PreviewMouseMove;
-			impl.DragOver += tabItem_DragOver;
-			impl.Drop += tabItem_Drop;
-			impl.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(tabItem_GotKeyboardFocus), true);
-			impl.AddHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(tabItem_LostKeyboardFocus), true);
+			impl.AddHandler(InputElement.PointerPressedEvent, tabItem_MouseRightButtonDown, RoutingStrategies.Bubble);
+			impl.AddHandler(InputElement.PointerPressedEvent, tabItem_PreviewMouseDown, RoutingStrategies.Tunnel);
+			impl.AddHandler(InputElement.PointerReleasedEvent, tabItem_PreviewMouseUp, RoutingStrategies.Tunnel);
+			impl.AddHandler(InputElement.PointerMovedEvent, tabItem_PreviewMouseMove, RoutingStrategies.Tunnel);
+			impl.AddHandler(DragDrop.DragOverEvent, tabItem_DragOver);
+			impl.AddHandler(DragDrop.DropEvent, tabItem_Drop);
+			impl.GotKeyboardFocus += tabItem_GotKeyboardFocus;
+			impl.LostKeyboardFocus += tabItem_LostKeyboardFocus;
 		}
 
 		void RemoveEvents(TabItemImpl impl) {
-			impl.MouseRightButtonDown -= tabItem_MouseRightButtonDown;
-			impl.PreviewMouseDown -= tabItem_PreviewMouseDown;
-			impl.PreviewMouseUp -= tabItem_PreviewMouseUp;
-			impl.PreviewMouseMove -= tabItem_PreviewMouseMove;
-			impl.DragOver -= tabItem_DragOver;
-			impl.Drop -= tabItem_Drop;
-			impl.RemoveHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(tabItem_GotKeyboardFocus));
-			impl.RemoveHandler(UIElement.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(tabItem_LostKeyboardFocus));
+			impl.RemoveHandler(InputElement.PointerPressedEvent, tabItem_MouseRightButtonDown);
+			impl.RemoveHandler(InputElement.PointerPressedEvent, tabItem_PreviewMouseDown);
+			impl.RemoveHandler(InputElement.PointerReleasedEvent, tabItem_PreviewMouseUp);
+			impl.RemoveHandler(InputElement.PointerMovedEvent, tabItem_PreviewMouseMove);
+			impl.RemoveHandler(DragDrop.DragOverEvent, tabItem_DragOver);
+			impl.RemoveHandler(DragDrop.DropEvent, tabItem_Drop);
+			impl.GotKeyboardFocus -= tabItem_GotKeyboardFocus;
+			impl.LostKeyboardFocus -= tabItem_LostKeyboardFocus;
 		}
 
-		void tabItem_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		void tabItem_GotKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			tabGroupService.SetActive(this);
 			var tabItem = GetTabItemImpl(sender);
 			if (tabItem is not null)
@@ -293,7 +296,7 @@ namespace dnSpy.Tabs {
 			IsActive = true;
 		}
 
-		void tabItem_LostKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
+		void tabItem_LostKeyboardFocus(object? sender, FocusChangedEventArgs e) {
 			var tabItem = GetTabItemImpl(sender);
 			if (tabItem is not null)
 				tabItem.IsActive = false;
@@ -309,16 +312,18 @@ namespace dnSpy.Tabs {
 			return tabItem;
 		}
 
-		void tabItem_MouseRightButtonDown(object? sender, MouseButtonEventArgs e) {
+		void tabItem_MouseRightButtonDown(object? sender, PointerPressedEventArgs e) {
+			if (e.Properties.PointerUpdateKind != PointerUpdateKind.RightButtonPressed)
+				return;
 			var tabItem = GetTabItemImpl(sender);
 			if (tabItem is null)
 				return;
 			tabControl.SelectedItem = tabItem;
 		}
 
-		bool IsDragArea(object? sender, MouseEventArgs e, TabItem tabItem) => IsDraggableAP.GetIsDraggable(e.OriginalSource as FrameworkElement);
+		bool IsDragArea(object? sender, PointerEventArgs e, TabItem tabItem) => IsDraggableAP.GetIsDraggable(e.Source as Control);
 
-		bool GetTabItem(object? sender, MouseEventArgs e, [NotNullWhen(true)] out TabItemImpl? tabItem, [NotNullWhen(true)] out TabControl? tabControl) {
+		bool GetTabItem(object? sender, PointerEventArgs e, [NotNullWhen(true)] out TabItemImpl? tabItem, [NotNullWhen(true)] out TabControl? tabControl) {
 			tabItem = null;
 			tabControl = null;
 
@@ -336,44 +341,45 @@ namespace dnSpy.Tabs {
 			return true;
 		}
 
-		void tabItem_PreviewMouseDown(object? sender, MouseButtonEventArgs e) {
+		void tabItem_PreviewMouseDown(object? sender, PointerPressedEventArgs e) {
 			if (!GetTabItem(sender, e, out var tabItem, out var tabControl))
 				return;
 
 			if (tabControl.SelectedItem == tabItem)
 				SetFocus2(tabItem.TabContent);
 
-			if (e.LeftButton == MouseButtonState.Pressed || e.RightButton == MouseButtonState.Pressed) {
+			var props = e.Properties;
+			if (props.IsLeftButtonPressed || props.IsRightButtonPressed) {
 				tabGroupService.SetActive(this);
 				tabControl.SelectedItem = tabItem;
 			}
 
-			possibleDrag = true;
+			possibleDrag = e;
 		}
-		bool possibleDrag;
+		// The press that can start a drag (DoDragDropAsync needs it)
+		PointerPressedEventArgs? possibleDrag;
 
-		void tabItem_PreviewMouseUp(object? sender, MouseButtonEventArgs e) => possibleDrag = false;
+		void tabItem_PreviewMouseUp(object? sender, PointerReleasedEventArgs e) => possibleDrag = null;
 
-		void tabItem_PreviewMouseMove(object? sender, MouseEventArgs e) {
-			bool oldPossibleDrag = possibleDrag;
-			possibleDrag = false;
-			if (!oldPossibleDrag)
+		void tabItem_PreviewMouseMove(object? sender, PointerEventArgs e) {
+			var pressedEvent = possibleDrag;
+			possibleDrag = null;
+			if (pressedEvent is null)
 				return;
 
-			if (!(Keyboard.Modifiers == ModifierKeys.None && e.LeftButton == MouseButtonState.Pressed))
+			if (!(e.KeyModifiers == KeyModifiers.None && e.Properties.IsLeftButtonPressed))
 				return;
 
 			if (!GetTabItem(sender, e, out var tabItem, out var tabControl))
 				return;
 
 			if (tabControl.SelectedItem == tabItem) {
-				try {
-					DragDrop.DoDragDrop(tabItem, tabItem, DragDropEffects.Move);
-				}
-				catch (COMException) { // Rarely happens
-				}
+				var data = new DataTransfer();
+				data.Add(DataTransferItem.Create(TabItemImplFormat, tabItem));
+				_ = DragDrop.DoDragDropAsync(pressedEvent, data, DragDropEffects.Move);
 			}
 		}
+		static readonly DataFormat<TabItemImpl> TabItemImplFormat = DataFormat.CreateInProcessFormat<TabItemImpl>("dnSpy-TabItemImpl");
 
 		bool GetInfo(object? sender, DragEventArgs e,
 					[NotNullWhen(true)] out TabItemImpl? tabItemSource, [NotNullWhen(true)] out TabItemImpl? tabItemTarget,
@@ -382,11 +388,11 @@ namespace dnSpy.Tabs {
 			tabItemSource = tabItemTarget = null;
 			tabGroupSource = tabGroupTarget = null;
 
-			if (!e.Data.GetDataPresent(typeof(TabItemImpl)))
+			if (!e.DataTransfer.Contains(TabItemImplFormat))
 				return false;
 
 			tabItemTarget = sender as TabItemImpl;
-			tabItemSource = (TabItemImpl)e.Data.GetData(typeof(TabItemImpl));
+			tabItemSource = e.DataTransfer.TryGetValue(TabItemImplFormat);
 			if (tabItemTarget is null || tabItemSource is null || (!canBeSame && tabItemTarget == tabItemSource))
 				return false;
 			var tabControlTarget = tabItemTarget.Parent as TabControl;
@@ -416,7 +422,7 @@ namespace dnSpy.Tabs {
 			if (GetInfo(sender, e, out var tabItemSource, out var tabItemTarget, out var tabGroupSource, out var tabGroupTarget, true))
 				canDrag = true;
 
-			e.Effects = canDrag ? DragDropEffects.Move : DragDropEffects.None;
+			e.DragEffects = canDrag ? DragDropEffects.Move : DragDropEffects.None;
 			e.Handled = true;
 		}
 
@@ -496,7 +502,7 @@ namespace dnSpy.Tabs {
 			DetachTabItem(srcTabItem);
 			dstTabGroup.AttachTabItem(srcTabItem, insertIndex);
 
-			if (srcTabItem.IsKeyboardFocusWithin) {
+			if (srcTabItem.HasKeyboardFocusWithin) {
 				tabGroupService.SetActiveTab(srcTabItem);
 				IsActive = false;
 				dstTabGroup.IsActive = true;
@@ -529,7 +535,9 @@ namespace dnSpy.Tabs {
 
 		void UpdateState(TabItemImpl tabItem) {
 			Debug.Assert(tabControl.Items.IndexOf(tabItem) < 0);
-			tabItem.IsSelected = false;		// It's not inserted so can't be selected
+			// It's not inserted so can't be selected. Cleared rather than set to false: a container with a set IsSelected
+			// value would override the tab control's selection when it's prepared.
+			tabItem.ClearValue(TabItem.IsSelectedProperty);
 			tabItem.IsActive = IsActive && tabControl.IsKeyboardFocusWithin;
 		}
 

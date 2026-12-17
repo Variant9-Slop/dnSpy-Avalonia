@@ -17,86 +17,75 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 
 namespace dnSpy.Controls {
-	class TabButton : ButtonBase {
-		public static readonly DependencyProperty GlyphForegroundProperty =
-			DependencyProperty.Register(nameof(GlyphForeground), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty HoverBackgroundProperty =
-			DependencyProperty.Register(nameof(HoverBackground), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty HoverBorderBrushProperty =
-			DependencyProperty.Register(nameof(HoverBorderBrush), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty HoverForegroundProperty =
-			DependencyProperty.Register(nameof(HoverForeground), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty PressedBackgroundProperty =
-			DependencyProperty.Register(nameof(PressedBackground), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty PressedBorderBrushProperty =
-			DependencyProperty.Register(nameof(PressedBorderBrush), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty PressedForegroundProperty =
-			DependencyProperty.Register(nameof(PressedForeground), typeof(Brush), typeof(TabButton),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty HoverBorderThicknessProperty =
-			DependencyProperty.Register(nameof(HoverBorderThickness), typeof(Thickness), typeof(TabButton),
-			new FrameworkPropertyMetadata(new Thickness()));
-		public static readonly DependencyProperty PressedBorderThicknessProperty =
-			DependencyProperty.Register(nameof(PressedBorderThickness), typeof(Thickness), typeof(TabButton),
-			new FrameworkPropertyMetadata(new Thickness()));
+	class TabButton : Button {
+		public static readonly StyledProperty<IBrush?> GlyphForegroundProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(GlyphForeground));
+		public static readonly StyledProperty<IBrush?> HoverBackgroundProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(HoverBackground));
+		public static readonly StyledProperty<IBrush?> HoverBorderBrushProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(HoverBorderBrush));
+		public static readonly StyledProperty<IBrush?> HoverForegroundProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(HoverForeground));
+		public static readonly StyledProperty<IBrush?> PressedBackgroundProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(PressedBackground));
+		public static readonly StyledProperty<IBrush?> PressedBorderBrushProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(PressedBorderBrush));
+		public static readonly StyledProperty<IBrush?> PressedForegroundProperty =
+			AvaloniaProperty.Register<TabButton, IBrush?>(nameof(PressedForeground));
+		public static readonly StyledProperty<Thickness> HoverBorderThicknessProperty =
+			AvaloniaProperty.Register<TabButton, Thickness>(nameof(HoverBorderThickness));
+		public static readonly StyledProperty<Thickness> PressedBorderThicknessProperty =
+			AvaloniaProperty.Register<TabButton, Thickness>(nameof(PressedBorderThickness));
 
-		public Brush GlyphForeground {
-			get => (Brush)GetValue(GlyphForegroundProperty);
+		public IBrush? GlyphForeground {
+			get => GetValue(GlyphForegroundProperty);
 			set => SetValue(GlyphForegroundProperty, value);
 		}
 
-		public Brush HoverBackground {
-			get => (Brush)GetValue(HoverBackgroundProperty);
+		public IBrush? HoverBackground {
+			get => GetValue(HoverBackgroundProperty);
 			set => SetValue(HoverBackgroundProperty, value);
 		}
 
-		public Brush HoverBorderBrush {
-			get => (Brush)GetValue(HoverBorderBrushProperty);
+		public IBrush? HoverBorderBrush {
+			get => GetValue(HoverBorderBrushProperty);
 			set => SetValue(HoverBorderBrushProperty, value);
 		}
 
-		public Brush HoverForeground {
-			get => (Brush)GetValue(HoverForegroundProperty);
+		public IBrush? HoverForeground {
+			get => GetValue(HoverForegroundProperty);
 			set => SetValue(HoverForegroundProperty, value);
 		}
 
-		public Brush PressedBackground {
-			get => (Brush)GetValue(PressedBackgroundProperty);
+		public IBrush? PressedBackground {
+			get => GetValue(PressedBackgroundProperty);
 			set => SetValue(PressedBackgroundProperty, value);
 		}
 
-		public Brush PressedBorderBrush {
-			get => (Brush)GetValue(PressedBorderBrushProperty);
+		public IBrush? PressedBorderBrush {
+			get => GetValue(PressedBorderBrushProperty);
 			set => SetValue(PressedBorderBrushProperty, value);
 		}
 
-		public Brush PressedForeground {
-			get => (Brush)GetValue(PressedForegroundProperty);
+		public IBrush? PressedForeground {
+			get => GetValue(PressedForegroundProperty);
 			set => SetValue(PressedForegroundProperty, value);
 		}
 
 		public Thickness HoverBorderThickness {
-			get => (Thickness)GetValue(HoverBorderThicknessProperty);
+			get => GetValue(HoverBorderThicknessProperty);
 			set => SetValue(HoverBorderThicknessProperty, value);
 		}
 
 		public Thickness PressedBorderThickness {
-			get => (Thickness)GetValue(PressedBorderThicknessProperty);
+			get => GetValue(PressedBorderThicknessProperty);
 			set => SetValue(PressedBorderThicknessProperty, value);
 		}
-
-		static TabButton() => DefaultStyleKeyProperty.OverrideMetadata(typeof(TabButton), new FrameworkPropertyMetadata(typeof(TabButton)));
 
 		public TabButton() {
 		}

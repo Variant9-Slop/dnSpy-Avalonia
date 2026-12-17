@@ -18,22 +18,27 @@
 */
 
 using System.Diagnostics;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Styling;
 
 namespace dnSpy.Tabs {
 	static class TabUtils {
-		public static void SetStyle(this FrameworkElement elem, object obj) {
-			if (obj is Style style) {
-				elem.Style = style;
+		public static void SetStyle(this StyledElement elem, object obj) {
+			if (obj is ControlTheme theme) {
+				elem.Theme = theme;
 				return;
 			}
 
 			if (obj is not null) {
-				elem.SetResourceReference(FrameworkElement.StyleProperty, obj);
+				elem.Bind(StyledElement.ThemeProperty, elem.GetResourceObservable(obj));
 				return;
 			}
 
 			Debug.Fail("Couldn't set style");
 		}
+
+		// Visible and shown: the element and its ancestors are visible, and it's in a window or popup
+		public static bool IsVisible(Visual visual) => visual.IsEffectivelyVisible && TopLevel.GetTopLevel(visual) is not null;
 	}
 }

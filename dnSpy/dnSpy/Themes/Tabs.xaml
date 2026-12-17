@@ -1,0 +1,405 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<!-- Tab groups (document tabs and tool windows), tool window title bars and the stacked content grid -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctrls="using:dnSpy.Controls"
+                    xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+                    xmlns:p="using:dnSpy.Properties"
+                    xmlns:tabs="using:dnSpy.Tabs"
+                    xmlns:tw="using:dnSpy.ToolWindows">
+
+    <ControlTheme x:Key="StackedContentGridStyle" TargetType="Grid" />
+
+    <ControlTheme x:Key="{x:Type ctrls:TabButton}" TargetType="ctrls:TabButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{Binding GlyphForeground, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="1" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Border"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        Background="{TemplateBinding Background}"
+                        BorderThickness="1">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      RecognizesAccessKey="True" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+            <Setter Property="Foreground" Value="{Binding HoverForeground, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{Binding HoverBorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+            <Setter Property="Background" Value="{Binding HoverBackground, RelativeSource={RelativeSource TemplatedParent}}" />
+            <Setter Property="BorderThickness" Value="{Binding HoverBorderThickness, RelativeSource={RelativeSource TemplatedParent}}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Foreground" Value="{Binding PressedForeground, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style Selector="^:pressed /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{Binding PressedBorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+            <Setter Property="Background" Value="{Binding PressedBackground, RelativeSource={RelativeSource TemplatedParent}}" />
+            <Setter Property="BorderThickness" Value="{Binding PressedBorderThickness, RelativeSource={RelativeSource TemplatedParent}}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Document tab groups. The template's root gets the tab group's state as a class: the content panel's
+         background is the active or inactive tab colour (a line below the tabs) -->
+    <ControlTheme x:Key="FileTabGroupTabControlStyle" TargetType="TabControl" x:DataType="tabs:TabGroup">
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsControlText}" />
+        <Setter Property="Padding" Value="0 2 0 0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="IsVisible" Value="{Binding HasOpenedDoc}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid KeyboardNavigation.TabNavigation="Local"
+                      ClipToBounds="True"
+                      ColumnDefinitions="*,0"
+                      RowDefinitions="Auto,*">
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    mvvm:IsDraggableAP.IsDraggable="True"
+                                    ZIndex="1"
+                                    KeyboardNavigation.TabIndex="1"
+                                    Grid.Column="0"
+                                    Grid.Row="0"
+                                    Margin="0 0 0 0"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    <Border Name="ContentPanel"
+                            mvvm:IsDraggableAP.IsDraggable="False"
+                            Classes.active="{Binding TabGroupState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static tabs:TabGroupState.Active}}"
+                            Classes.inactive="{Binding TabGroupState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static tabs:TabGroupState.Inactive}}"
+                            Background="{TemplateBinding Background}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            KeyboardNavigation.TabNavigation="Local"
+                            KeyboardNavigation.TabIndex="2"
+                            Grid.Column="0"
+                            Grid.Row="1">
+                        <ContentPresenter Name="PART_SelectedContentHost"
+                                          Margin="{TemplateBinding Padding}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ Border#ContentPanel.active">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentFileTabSelectedGradient}" />
+        </Style>
+        <Style Selector="^ /template/ Border#ContentPanel.inactive">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentFileTabInactiveGradient}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Document tabs. :active is set by TabItemImpl while its tab group is active -->
+    <ControlTheme x:Key="FileTabGroupTabItemStyle" TargetType="TabItem" x:DataType="tabs:TabItemImpl+TheHeader">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border ToolTip.Tip="{Binding ToolTip}" mvvm:IsDraggableAP.IsDraggable="True">
+                    <Border>
+                        <Border Name="Border"
+                                Background="{DynamicResource EnvironmentFileTabBackground}"
+                                BorderBrush="{DynamicResource EnvironmentFileTabBorder}"
+                                BorderThickness="0 2 0 0"
+                                Padding="0 1 0 3">
+                            <DockPanel Name="DockPanel" TextElement.Foreground="{DynamicResource EnvironmentFileTabText}">
+                                <ctrls:TabButton Name="CloseButton"
+                                                 mvvm:IsDraggableAP.IsDraggable="False"
+                                                 DockPanel.Dock="Right"
+                                                 Margin="3 0 3 0"
+                                                 Command="{Binding CloseCommand}"
+                                                 GlyphForeground="Transparent"
+                                                 HoverBackground="{DynamicResource EnvironmentFileTabButtonHoverInactive}"
+                                                 HoverBorderBrush="{DynamicResource EnvironmentFileTabButtonHoverInactiveBorder}"
+                                                 HoverForeground="{DynamicResource EnvironmentFileTabButtonHoverInactiveGlyph}"
+                                                 HoverBorderThickness="1"
+                                                 PressedBackground="{DynamicResource EnvironmentFileTabButtonDownInactive}"
+                                                 PressedBorderBrush="{DynamicResource EnvironmentFileTabButtonDownInactiveBorder}"
+                                                 PressedForeground="{DynamicResource EnvironmentFileTabButtonDownInactiveGlyph}"
+                                                 PressedBorderThickness="1"
+                                                 ToolTip.Tip="{x:Static p:dnSpy_Resources.CloseTabButtonToolTip}">
+                                    <Path Name="CloseButtonCross"
+                                          Width="10" Height="8"
+                                          Stretch="Uniform"
+                                          Data="F1M0,0L2,0 5,3 8,0 10,0 6,4 10,8 8,8 5,5 2,8 0,8 4,4 0,0z"
+                                          Fill="{Binding $parent[ctrls:TabButton].Foreground}" />
+                                </ctrls:TabButton>
+                                <TextBlock HorizontalAlignment="Stretch"
+                                           Margin="4 0 4 0"
+                                           VerticalAlignment="Stretch"
+                                           Text="{Binding Header}"
+                                           MaxWidth="230"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding ToolTip}" />
+                            </DockPanel>
+                        </Border>
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#Border">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentFileTabHotGradient}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentFileTabHotBorder}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ DockPanel#DockPanel">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentFileTabHotText}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ ctrls|TabButton#CloseButton">
+            <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentFileTabHotGlyph}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ZIndex" Value="1" />
+        </Style>
+        <Style Selector="^:selected:active /template/ Border#Border">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentFileTabSelectedGradient}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentFileTabSelectedBorder}" />
+        </Style>
+        <Style Selector="^:selected:active /template/ DockPanel#DockPanel">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentFileTabSelectedText}" />
+        </Style>
+        <Style Selector="^:selected:active /template/ ctrls|TabButton#CloseButton">
+            <Setter Property="HoverBackground" Value="{DynamicResource EnvironmentFileTabButtonHoverSelectedActive}" />
+            <Setter Property="HoverBorderBrush" Value="{DynamicResource EnvironmentFileTabButtonHoverSelectedActiveBorder}" />
+            <Setter Property="HoverForeground" Value="{DynamicResource EnvironmentFileTabButtonHoverSelectedActiveGlyph}" />
+            <Setter Property="PressedBackground" Value="{DynamicResource EnvironmentFileTabButtonDownSelectedActive}" />
+            <Setter Property="PressedBorderBrush" Value="{DynamicResource EnvironmentFileTabButtonDownSelectedActiveBorder}" />
+            <Setter Property="PressedForeground" Value="{DynamicResource EnvironmentFileTabButtonDownSelectedActiveGlyph}" />
+            <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentFileTabButtonSelectedActiveGlyph}" />
+        </Style>
+        <Style Selector="^:selected:not(:active) /template/ Border#Border">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentFileTabInactiveGradient}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentFileTabInactiveBorder}" />
+        </Style>
+        <Style Selector="^:selected:not(:active) /template/ DockPanel#DockPanel">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentFileTabInactiveText}" />
+        </Style>
+        <Style Selector="^:selected:not(:active) /template/ ctrls|TabButton#CloseButton">
+            <Setter Property="HoverBackground" Value="{DynamicResource EnvironmentFileTabButtonHoverSelectedInactive}" />
+            <Setter Property="HoverBorderBrush" Value="{DynamicResource EnvironmentFileTabButtonHoverSelectedInactiveBorder}" />
+            <Setter Property="HoverForeground" Value="{DynamicResource EnvironmentFileTabButtonHoverSelectedInactiveGlyph}" />
+            <Setter Property="PressedBackground" Value="{DynamicResource EnvironmentFileTabButtonDownSelectedInactive}" />
+            <Setter Property="PressedBorderBrush" Value="{DynamicResource EnvironmentFileTabButtonDownSelectedInactiveBorder}" />
+            <Setter Property="PressedForeground" Value="{DynamicResource EnvironmentFileTabButtonDownSelectedInactiveGlyph}" />
+            <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentFileTabButtonSelectedInactiveGlyph}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Tool window groups: the tabs are below the content and hidden if there's only one tab -->
+    <ControlTheme x:Key="ToolWindowGroupTabControlStyle" TargetType="TabControl" x:DataType="tabs:TabGroup">
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsControlText}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource EnvironmentToolWindow}" />
+        <Setter Property="IsVisible" Value="{Binding HasOpenedDoc}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid KeyboardNavigation.TabNavigation="Local"
+                      ClipToBounds="True"
+                      ColumnDefinitions="*,0"
+                      RowDefinitions="*,Auto">
+                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                    mvvm:IsDraggableAP.IsDraggable="True"
+                                    ZIndex="1"
+                                    KeyboardNavigation.TabIndex="1"
+                                    Grid.Column="0"
+                                    Grid.Row="1"
+                                    Margin="0 -1 0 0"
+                                    ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    <Border Name="ContentPanel"
+                            mvvm:IsDraggableAP.IsDraggable="False"
+                            Background="{TemplateBinding Background}"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource EnvironmentToolWindowBorder}"
+                            KeyboardNavigation.TabNavigation="Local"
+                            KeyboardNavigation.TabIndex="2"
+                            Grid.Column="0"
+                            Grid.Row="0">
+                        <ContentPresenter Name="PART_SelectedContentHost"
+                                          Margin="{TemplateBinding Padding}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^[ItemCount=1] /template/ ItemsPresenter#PART_ItemsPresenter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Tool window tabs. :active is set by TabItemImpl while its tab group is active -->
+    <ControlTheme x:Key="ToolWindowGroupTabItemStyle" TargetType="TabItem" x:DataType="tabs:TabItemImpl+TheHeader">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="TabBorder"
+                        mvvm:IsDraggableAP.IsDraggable="True"
+                        ToolTip.Tip="{Binding ToolTip}"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        BorderBrush="{DynamicResource EnvironmentToolWindowBorder}"
+                        BorderThickness="0 1 0 0">
+                    <Border Name="Border"
+                            Background="{DynamicResource EnvironmentToolWindowTabGradient}"
+                            BorderBrush="{DynamicResource EnvironmentToolWindowTabBorder}"
+                            BorderThickness="0 0 0 2"
+                            Padding="0 0 0 1">
+                        <DockPanel Name="DockPanel" TextElement.Foreground="{DynamicResource EnvironmentToolWindowTabText}">
+                            <TextBlock HorizontalAlignment="Stretch"
+                                       Margin="5 2 5 0"
+                                       VerticalAlignment="Stretch"
+                                       Text="{Binding Header}"
+                                       MaxWidth="230"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding ToolTip}" />
+                        </DockPanel>
+                    </Border>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#Border">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentToolWindowTabMouseOverBackgroundGradient}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentToolWindowTabMouseOverBorder}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ DockPanel#DockPanel">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentToolWindowTabMouseOverText}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="ZIndex" Value="-1" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="^:selected /template/ Border#Border">
+            <Setter Property="Background" Value="{DynamicResource EnvironmentToolWindowTabSelectedTab}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentToolWindowTabSelectedBorder}" />
+        </Style>
+        <Style Selector="^:selected /template/ Border#TabBorder">
+            <Setter Property="BorderThickness" Value="1,0,1,1" />
+        </Style>
+        <Style Selector="^:selected:not(:active) /template/ DockPanel#DockPanel">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentToolWindowTabSelectedText}" />
+        </Style>
+        <Style Selector="^:selected:active /template/ DockPanel#DockPanel">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentToolWindowTabSelectedActiveText}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- A tool window: its title bar (title, drag handle, window position menu and close buttons) above its content.
+         The root gets the class "active" while the tool window has the keyboard focus. The title bar's colours are
+         set by the root's styles (values set on the elements would win over them). -->
+    <DataTemplate x:Key="{x:Type tw:TabContentImpl}" x:DataType="tw:TabContentImpl">
+        <Border Background="Transparent" Classes="ToolWindowRoot" Classes.active="{Binding IsActive}">
+            <Border.Styles>
+                <Style Selector="Border.ToolWindowRoot > DockPanel > Border#Bd">
+                    <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentTitleBarInactiveBorder}" />
+                    <Setter Property="Background" Value="{DynamicResource EnvironmentTitleBarInactiveGradient}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentTitleBarInactiveText}" />
+                </Style>
+                <Style Selector="Border.ToolWindowRoot > DockPanel > Border#Bd > Grid > Rectangle#Rect">
+                    <Setter Property="Fill" Value="{DynamicResource EnvironmentTitleBarDragHandle}" />
+                </Style>
+                <Style Selector="Border.ToolWindowRoot > DockPanel > Border#Bd > Grid > ctrls|TabButton">
+                    <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentToolWindowButtonInactiveGlyph}" />
+                    <Setter Property="HoverBackground" Value="{DynamicResource EnvironmentToolWindowButtonHoverInactive}" />
+                    <Setter Property="HoverBorderBrush" Value="{DynamicResource EnvironmentToolWindowButtonHoverInactiveBorder}" />
+                    <Setter Property="HoverForeground" Value="{DynamicResource EnvironmentToolWindowButtonHoverInactiveGlyph}" />
+                    <Setter Property="HoverBorderThickness" Value="1" />
+                    <Setter Property="PressedBackground" Value="{DynamicResource EnvironmentToolWindowButtonDown}" />
+                    <Setter Property="PressedBorderBrush" Value="{DynamicResource EnvironmentToolWindowButtonDownBorder}" />
+                    <Setter Property="PressedForeground" Value="{DynamicResource EnvironmentToolWindowButtonDownActiveGlyph}" />
+                    <Setter Property="PressedBorderThickness" Value="1" />
+                </Style>
+                <Style Selector="Border.ToolWindowRoot.active > DockPanel > Border#Bd">
+                    <Setter Property="Background" Value="{DynamicResource EnvironmentTitleBarActiveGradient}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentTitleBarActiveBorder}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource EnvironmentTitleBarActiveText}" />
+                </Style>
+                <Style Selector="Border.ToolWindowRoot.active > DockPanel > Border#Bd > Grid > ctrls|TabButton">
+                    <Setter Property="HoverBackground" Value="{DynamicResource EnvironmentToolWindowButtonHoverActive}" />
+                    <Setter Property="HoverBorderBrush" Value="{DynamicResource EnvironmentToolWindowButtonHoverActiveBorder}" />
+                    <Setter Property="HoverForeground" Value="{DynamicResource EnvironmentToolWindowButtonHoverActiveGlyph}" />
+                    <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentToolWindowButtonActiveGlyph}" />
+                </Style>
+                <Style Selector="Border.ToolWindowRoot.active > DockPanel > Border#Bd > Grid > Rectangle#Rect">
+                    <Setter Property="Fill" Value="{DynamicResource EnvironmentTitleBarDragHandleActive}" />
+                </Style>
+            </Border.Styles>
+            <DockPanel>
+                <Border Name="Bd"
+                        mvvm:IsDraggableAP.IsDraggable="True"
+                        BorderThickness="0,0,0,0"
+                        MinHeight="19"
+                        Padding="1,3,1,3"
+                        Focusable="False"
+                        DockPanel.Dock="Top">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <TextBlock Text="{Binding Title}" Margin="3,0" VerticalAlignment="Center" />
+                        <Rectangle Grid.Column="1" Name="Rect" Height="5" VerticalAlignment="Center" Margin="8 0 4 0" />
+                        <ctrls:TabButton Name="MenuButton"
+                                         Grid.Column="2"
+                                         mvvm:IsDraggableAP.IsDraggable="False"
+                                         Margin="3 -1 3 0"
+                                         ClickMode="Press"
+                                         Command="{Binding ShowWindowPositionCommand}"
+                                         CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+                                         ToolTip.Tip="{x:Static p:dnSpy_Resources.ToolWindowWinPosButtonToolTip}">
+                            <Path Width="8" Height="4"
+                                  Stretch="Uniform"
+                                  Data="F1 M0,0 L4,4 L8,0 L0,0"
+                                  Fill="{Binding $parent[ctrls:TabButton].Foreground}" />
+                        </ctrls:TabButton>
+                        <ctrls:TabButton Name="PART_Close"
+                                         Grid.Column="3"
+                                         mvvm:IsDraggableAP.IsDraggable="False"
+                                         Margin="0 -1 3 0"
+                                         Command="{Binding CloseCommand}"
+                                         ToolTip.Tip="{x:Static p:dnSpy_Resources.CloseTabButtonToolTip}">
+                            <Path Name="CloseButtonCross"
+                                  Width="10" Height="8"
+                                  Stretch="Uniform"
+                                  Data="F1M0,0L2,0 5,3 8,0 10,0 6,4 10,8 8,8 5,5 2,8 0,8 4,4 0,0z"
+                                  Fill="{Binding $parent[ctrls:TabButton].Foreground}" />
+                        </ctrls:TabButton>
+                    </Grid>
+                </Border>
+                <LayoutTransformControl LayoutTransform="{Binding ZoomTransform}">
+                    <ContentPresenter Content="{Binding ContentUIObject}" />
+                </LayoutTransformControl>
+            </DockPanel>
+        </Border>
+    </DataTemplate>
+
+</ResourceDictionary>

@@ -17,10 +17,13 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Tabs;
 
@@ -34,6 +37,7 @@ namespace dnSpy.Tabs {
 			set {
 				if (isActive != value) {
 					isActive = value;
+					PseudoClasses.Set(":active", value);
 					if (Header is TheHeader hdr)
 						hdr.IsActiveChanged();
 				}
@@ -41,7 +45,7 @@ namespace dnSpy.Tabs {
 		}
 		bool isActive;
 
-		sealed class TheHeader : ViewModelBase {
+		internal sealed class TheHeader : ViewModelBase {
 			readonly TabItemImpl impl;
 
 			public bool IsSelected {
@@ -83,6 +87,12 @@ namespace dnSpy.Tabs {
 
 		readonly TheHeader theHeader;
 
+		// The tab control shows the selected item's content outside of the item, so routed events from the content
+		// don't reach the item. These events are raised for focus changes in the item and in its content.
+		internal event EventHandler<FocusChangedEventArgs>? GotKeyboardFocus;
+		internal event EventHandler<FocusChangedEventArgs>? LostKeyboardFocus;
+		Control? contentElement;
+
 		public TabItemImpl(TabGroup tabGroup, ITabContent tabContent, object? objStyle) {
 			this.tabGroup = tabGroup;
 			this.tabContent = tabContent;
@@ -90,17 +100,59 @@ namespace dnSpy.Tabs {
 			theHeader = new TheHeader(this);
 			DataContext = theHeader;
 			Header = theHeader;
-			AllowDrop = true;
-			AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(GotKeyboardFocus2), true);
-			AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(LostKeyboardFocus2), true);
+			DragDrop.SetAllowDrop(this, true);
+			AddFocusHandlers(this);
+			GotKeyboardFocus += GotKeyboardFocus2;
+			LostKeyboardFocus += LostKeyboardFocus2;
 			this.SetStyle(objStyle ?? "FileTabGroupTabItemStyle");
 			AddEvents();
 		}
 
-		protected override void OnMouseDown(MouseButtonEventArgs e) {
-			base.OnMouseDown(e);
+		// The keyboard focus is in the item or in its content
+		internal bool HasKeyboardFocusWithin => IsKeyboardFocusWithin || contentElement?.IsKeyboardFocusWithin == true;
+
+		void AddFocusHandlers(Control control) {
+			control.AddHandler(GotFocusEvent, OnGotFocusWithin, RoutingStrategies.Bubble, true);
+			control.AddHandler(LostFocusEvent, OnLostFocusWithin, RoutingStrategies.Bubble, true);
+		}
+
+		void RemoveFocusHandlers(Control control) {
+			control.RemoveHandler(GotFocusEvent, OnGotFocusWithin);
+			control.RemoveHandler(LostFocusEvent, OnLostFocusWithin);
+		}
+
+		void OnGotFocusWithin(object? sender, FocusChangedEventArgs e) => GotKeyboardFocus?.Invoke(this, e);
+		void OnLostFocusWithin(object? sender, FocusChangedEventArgs e) => LostKeyboardFocus?.Invoke(this, e);
+
+		void Content_PointerPressed(object? sender, PointerPressedEventArgs e) => OnPointerPressed(e, fromContent: true);
+
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == ContentProperty) {
+				if (contentElement is not null) {
+					RemoveFocusHandlers(contentElement);
+					contentElement.RemoveHandler(PointerPressedEvent, Content_PointerPressed);
+				}
+				contentElement = change.NewValue as Control;
+				if (contentElement is not null) {
+					AddFocusHandlers(contentElement);
+					contentElement.AddHandler(PointerPressedEvent, Content_PointerPressed, RoutingStrategies.Bubble);
+				}
+			}
+			else if (change.Property == IsSelectedProperty) {
+				theHeader.IsSelected = IsSelected;
+				tabContent.OnVisibilityChanged(IsSelected ? TabContentVisibilityEvent.Visible : TabContentVisibilityEvent.Hidden);
+			}
+		}
+
+		protected override void OnPointerPressed(PointerPressedEventArgs e) {
+			base.OnPointerPressed(e);
+			OnPointerPressed(e, fromContent: false);
+		}
+
+		void OnPointerPressed(PointerPressedEventArgs e, bool fromContent) {
 			if (!e.Handled) {
-				if (e.Source == this && e.ChangedButton == MouseButton.Middle)
+				if (!fromContent && e.Properties.PointerUpdateKind == PointerUpdateKind.MiddleButtonPressed)
 					Owner.Close(this);
 				else
 					tabGroup.SetFocus(TabContent);
@@ -109,23 +161,11 @@ namespace dnSpy.Tabs {
 			}
 		}
 
-		void GotKeyboardFocus2(object? sender, KeyboardFocusChangedEventArgs e) =>
+		void GotKeyboardFocus2(object? sender, FocusChangedEventArgs e) =>
 			tabContent.OnVisibilityChanged(TabContentVisibilityEvent.GotKeyboardFocus);
 
-		void LostKeyboardFocus2(object? sender, KeyboardFocusChangedEventArgs e) =>
+		void LostKeyboardFocus2(object? sender, FocusChangedEventArgs e) =>
 			tabContent.OnVisibilityChanged(TabContentVisibilityEvent.LostKeyboardFocus);
-
-		protected override void OnSelected(RoutedEventArgs e) {
-			base.OnSelected(e);
-			theHeader.IsSelected = IsSelected;
-			tabContent.OnVisibilityChanged(TabContentVisibilityEvent.Visible);
-		}
-
-		protected override void OnUnselected(RoutedEventArgs e) {
-			base.OnUnselected(e);
-			theHeader.IsSelected = IsSelected;
-			tabContent.OnVisibilityChanged(TabContentVisibilityEvent.Hidden);
-		}
 
 		bool CanClose => true;
 		void Close() => tabGroup.Close(this);

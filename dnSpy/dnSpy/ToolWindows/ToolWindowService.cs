@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Tabs;
 using dnSpy.Contracts.ToolWindows;
@@ -58,7 +58,7 @@ namespace dnSpy.ToolWindows {
 
 			public InitializeContextMenuHelper(Guid tabGroupGuid) => this.tabGroupGuid = tabGroupGuid;
 
-			public IContextMenuProvider InitializeContextMenu(IMenuService menuService, ITabGroup tabGroup, FrameworkElement elem) => menuService.InitializeContextMenu(elem, tabGroupGuid, new GuidObjectsProvider(this, tabGroup));
+			public IContextMenuProvider InitializeContextMenu(IMenuService menuService, ITabGroup tabGroup, Control elem) => menuService.InitializeContextMenu(elem, tabGroupGuid, new GuidObjectsProvider(this, tabGroup));
 
 			sealed class GuidObjectsProvider : IGuidObjectsProvider {
 				readonly InitializeContextMenuHelper owner;
