@@ -20,14 +20,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Documents.Tabs.Dialogs {
-	sealed partial class OpenDocumentListDlg : WindowBase {
+	sealed partial class OpenDocumentListDlg : Contracts.Controls.WindowBase {
 		public OpenDocumentListDlg() {
 			InitializeComponent();
 			listView.SelectionChanged += ListView_SelectionChanged;
@@ -36,12 +36,17 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 				searchBox.Focus();
 				searchBox.SelectAll();
 			});
-			InputBindings.Add(new KeyBinding(cmd, Key.E, ModifierKeys.Control));
-			InputBindings.Add(new KeyBinding(cmd, Key.F, ModifierKeys.Control));
+			ControlCommands.AddKey(this, cmd, KeyModifiers.Control, Key.E);
+			ControlCommands.AddKey(this, cmd, KeyModifiers.Control, Key.F);
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			searchBox.Focus();
 		}
 
 		void ListView_KeyDown(object? sender, KeyEventArgs e) {
-			if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None) {
+			if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None) {
 				if (DataContext is OpenDocumentListVM vm && vm.CanRemove)
 					vm.Remove();
 				e.Handled = true;
@@ -51,12 +56,12 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 
 		void ListView_SelectionChanged(object? sender, SelectionChangedEventArgs e) {
 			if (DataContext is OpenDocumentListVM vm)
-				vm.SelectedItems = listView.SelectedItems.OfType<DocumentListVM>().ToArray();
+				vm.SelectedItems = listView.SelectedItems!.OfType<DocumentListVM>().ToArray();
 		}
 
 		public IEnumerable<DocumentListVM> SelectedItems {
 			get {
-				foreach (DocumentListVM? vm in listView.SelectedItems)
+				foreach (DocumentListVM? vm in listView.SelectedItems!)
 					yield return vm!;
 			}
 		}
@@ -68,8 +73,8 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 				id.Dispose();
 		}
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
 			ClickOK();
 		}

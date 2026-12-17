@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Documents.Tabs.Dialogs {
@@ -39,7 +39,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			this.cancellationToken = cancellationToken;
 		}
 
-		void ExecuteInThread(Action callback) => dispatcher.BeginInvoke(DispatcherPriority.Background, callback);
+		void ExecuteInThread(Action callback) => dispatcher.Post(callback, DispatcherPriority.Background);
 
 		public void Find() {
 			foreach (var info in GacInfo.GetAssemblies(4)) {

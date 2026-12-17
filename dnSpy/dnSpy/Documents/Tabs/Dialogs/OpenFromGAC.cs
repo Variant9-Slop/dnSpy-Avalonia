@@ -20,7 +20,7 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Linq;
-using System.Windows;
+using Avalonia.Controls;
 using dnlib.DotNet;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Documents.TreeView;
@@ -52,7 +52,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			const bool syntaxHighlight = true;
 			var vm = new OpenFromGACVM(syntaxHighlight, classificationFormatMap, textElementProvider);
 			win.DataContext = vm;
-			win.Owner = ownerWindow ?? appWindow.MainWindow;
+			win.DialogOwner = ownerWindow ?? appWindow.MainWindow;
 			if (win.ShowDialog() != true)
 				return Array.Empty<string>();
 			return win.SelectedItems.Select(a => a.Path).ToArray();

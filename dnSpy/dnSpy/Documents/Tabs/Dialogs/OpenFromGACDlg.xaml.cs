@@ -19,27 +19,32 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Documents.Tabs.Dialogs {
-	sealed partial class OpenFromGACDlg : WindowBase {
+	sealed partial class OpenFromGACDlg : Contracts.Controls.WindowBase {
 		public OpenFromGACDlg() {
 			InitializeComponent();
 			var cmd = new RelayCommand(a => {
 				searchBox.Focus();
 				searchBox.SelectAll();
 			});
-			InputBindings.Add(new KeyBinding(cmd, Key.E, ModifierKeys.Control));
-			InputBindings.Add(new KeyBinding(cmd, Key.F, ModifierKeys.Control));
+			ControlCommands.AddKey(this, cmd, KeyModifiers.Control, Key.E);
+			ControlCommands.AddKey(this, cmd, KeyModifiers.Control, Key.F);
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			searchBox.Focus();
 		}
 
 		public IEnumerable<GACFileVM> SelectedItems {
 			get {
-				foreach (GACFileVM? vm in listView.SelectedItems)
+				foreach (GACFileVM? vm in listView.SelectedItems!)
 					yield return vm!;
 			}
 		}
@@ -51,8 +56,8 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 				id.Dispose();
 		}
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
 			ClickOK();
 		}

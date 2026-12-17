@@ -24,6 +24,11 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 	sealed partial class ExportToProjectDlg : WindowBase {
 		public ExportToProjectDlg() => InitializeComponent();
 
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			destDirTextBox.Focus();
+		}
+
 		protected override void OnClosed(EventArgs e) {
 			progressBar.IsIndeterminate = false;
 			base.OnClosed(e);

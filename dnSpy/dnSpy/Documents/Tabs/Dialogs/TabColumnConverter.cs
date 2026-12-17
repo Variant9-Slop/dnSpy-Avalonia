@@ -19,7 +19,7 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 
@@ -31,7 +31,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			public static void FreeWriter(TextClassifierTextColorWriter writer) => writer.Clear();
 		}
 
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
 			var vm = value as TabVM;
 			var tag = parameter as string;
 			if (vm is null || tag is null)
@@ -57,6 +57,6 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			}
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

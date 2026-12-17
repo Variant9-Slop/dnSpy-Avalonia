@@ -17,11 +17,10 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Documents.TreeView;
@@ -33,11 +32,11 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			var loadedDocuments = documentLoader.Load(filenames.Select(a => new DocumentToLoad(DsDocumentInfo.CreateDocument(a))));
 			var document = loadedDocuments.Length == 0 ? null : loadedDocuments[loadedDocuments.Length - 1];
 			if (selectDocument && document is not null) {
-				Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					var node = documentTreeView.FindNode(document);
 					if (node is not null)
 						documentTreeView.TreeView.SelectItems(new[] { node });
-				}));
+				}, DispatcherPriority.Background);
 			}
 			return loadedDocuments;
 		}

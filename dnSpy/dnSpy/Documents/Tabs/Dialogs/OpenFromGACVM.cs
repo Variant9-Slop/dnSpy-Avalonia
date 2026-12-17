@@ -20,13 +20,11 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Data;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnSpy.Contracts.ETW;
 using dnSpy.Contracts.MVVM;
@@ -38,7 +36,7 @@ using Microsoft.VisualStudio.Text.Classification;
 namespace dnSpy.Documents.Tabs.Dialogs {
 	sealed class OpenFromGACVM : ViewModelBase, IGACFileReceiver, IDisposable {
 		public ObservableCollection<GACFileVM> Collection => gacFileList;
-		public ICollectionView CollectionView => collectionView;
+		public SortedFilteredCollection<GACFileVM> CollectionView => collectionView;
 		public bool SyntaxHighlight { get; }
 		public IClassificationFormatMap ClassificationFormatMap { get; }
 		public ITextElementProvider TextElementProvider { get; }
@@ -46,7 +44,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 		public string OpenGAC_Search_ToolTip => ToolTipHelper.AddKeyboardShortcut(dnSpy_Resources.OpenGAC_Search_ToolTip, dnSpy_Resources.ShortCutKeyCtrlF);
 
 		readonly ObservableCollection<GACFileVM> gacFileList;
-		readonly ListCollectionView collectionView;
+		readonly SortedFilteredCollection<GACFileVM> collectionView;
 
 		public object? SelectedItem {
 			get => selectedItem;
@@ -106,14 +104,13 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			ClassificationFormatMap = classificationFormatMap;
 			TextElementProvider = textElementProvider;
 			gacFileList = new ObservableCollection<GACFileVM>();
-			collectionView = (ListCollectionView)CollectionViewSource.GetDefaultView(gacFileList);
-			collectionView.CustomSort = new GACFileVM_Comparer();
+			collectionView = new SortedFilteredCollection<GACFileVM>(gacFileList, new GACFileVM_Comparer());
 			cancellationTokenSource = new CancellationTokenSource();
 			cancellationToken = cancellationTokenSource.Token;
 			searchingGAC = true;
 			uniqueFiles = new HashSet<GACFileVM>(new GACFileVM_EqualityComparer());
 
-			var dispatcher = Dispatcher.CurrentDispatcher;
+			var dispatcher = Dispatcher.UIThread;
 			DnSpyEventSource.Log.OpenFromGACStart();
 			Task.Factory.StartNew(() => new GACFileFinder(this, dispatcher, cancellationToken).Find(), cancellationToken)
 			.ContinueWith(t => {
@@ -149,7 +146,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			if (text == string.Empty && ShowDuplicates)
 				CollectionView.Filter = null;
 			else
-				CollectionView.Filter = o => CalculateIsVisible((GACFileVM)o, text);
+				CollectionView.Filter = o => CalculateIsVisible(o, text);
 			RefreshCounters();
 		}
 

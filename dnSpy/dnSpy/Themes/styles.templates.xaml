@@ -168,6 +168,21 @@
         <Setter Property="ScrollViewer.VerticalSnapPointsType" Value="Mandatory" />
     </Style>
 
+    <!--
+        A table cell's content fills the cell, so a cell template can align its content inside the column. Column headers
+        take the column's value too (text headers look the same).
+    -->
+    <Style Selector="TableViewColumn">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <!--
+        A column header dragged to another position is drawn with the pressed header's colour over it. DsTableView's
+        style key is TableView, so its selector is TableView's.
+    -->
+    <Style Selector="TableView">
+        <Setter Property="ctrls2:DsTableView.ColumnReorderHeaderOverlayBrush" Value="{DynamicResource HeaderMouseDown}" />
+    </Style>
+
     <Style Selector="Border.DialogBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource TabItemSelectedBackground}" />
         <Setter Property="BorderThickness" Value="1" />

@@ -20,12 +20,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Data;
 using System.Windows.Input;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Text.Classification;
@@ -37,11 +35,11 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 		public ICommand RemoveCommand => new RelayCommand(a => Remove(), a => CanRemove);
 		public ICommand CreateListCommand => new RelayCommand(a => CreateList(), a => CanCreateList);
 		public ObservableCollection<DocumentListVM> Collection => documentListColl;
-		public ICollectionView CollectionView => collectionView;
+		public SortedFilteredCollection<DocumentListVM> CollectionView => collectionView;
 		public bool SyntaxHighlight { get; }
 
 		readonly ObservableCollection<DocumentListVM> documentListColl;
-		readonly ListCollectionView collectionView;
+		readonly SortedFilteredCollection<DocumentListVM> collectionView;
 
 		public object? SelectedItem {
 			get => selectedItem;
@@ -115,8 +113,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			this.documentListService = documentListService;
 			this.askUser = askUser;
 			documentListColl = new ObservableCollection<DocumentListVM>();
-			collectionView = (ListCollectionView)CollectionViewSource.GetDefaultView(documentListColl);
-			collectionView.CustomSort = new DocumentListVM_Comparer();
+			collectionView = new SortedFilteredCollection<DocumentListVM>(documentListColl, new DocumentListVM_Comparer());
 			selectedItems = Array.Empty<DocumentListVM>();
 			removedDocumentLists = new HashSet<DocumentListVM>();
 			addedDocumentLists = new List<DocumentListVM>();
@@ -152,7 +149,7 @@ namespace dnSpy.Documents.Tabs.Dialogs {
 			if (text == string.Empty && !ShowSavedLists)
 				CollectionView.Filter = null;
 			else
-				CollectionView.Filter = o => CalculateIsVisible((DocumentListVM)o, text);
+				CollectionView.Filter = o => CalculateIsVisible(o, text);
 		}
 
 		bool CalculateIsVisible(DocumentListVM vm, string filterText) {

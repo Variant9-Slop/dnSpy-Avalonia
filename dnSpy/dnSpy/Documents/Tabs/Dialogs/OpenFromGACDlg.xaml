@@ -18,20 +18,17 @@
 -->
 <ctrls:WindowBase x:Class="dnSpy.Documents.Tabs.Dialogs.OpenFromGACDlg"
         x:ClassModifier="internal"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:dnSpy.Documents.Tabs.Dialogs"
-        xmlns:ctrls="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-        xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-        xmlns:p="clr-namespace:dnSpy.Properties"
-        Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
+        xmlns:local="using:dnSpy.Documents.Tabs.Dialogs"
+        xmlns:ctrls="using:dnSpy.Contracts.Controls"
+        xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+        xmlns:p="using:dnSpy.Properties"
+        x:DataType="local:OpenFromGACVM"
+        Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
         MinHeight="200" MinWidth="300"
-        Title="{x:Static p:dnSpy_Resources.OpenGAC_Title}" Height="540" Width="620"
-        FocusManager.FocusedElement="{Binding ElementName=searchBox}">
+        Title="{x:Static p:dnSpy_Resources.OpenGAC_Title}" Height="540" Width="620">
     <Grid>
-        <Grid.Resources>
-            <BooleanToVisibilityConverter x:Key="booleanToVisibilityConverter" />
-        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -41,38 +38,34 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="180" />
             </Grid.ColumnDefinitions>
-            <ListView Name="listView"
+            <ctrls:DsTableView Name="listView"
                       Grid.Column="0"
-                      MouseDoubleClick="ListView_MouseDoubleClick"
-                      VirtualizingStackPanel.IsVirtualizing="True"
-                      VirtualizingStackPanel.VirtualizationMode="Recycling"
+                      DoubleTapped="ListView_MouseDoubleClick"
                       mvvm:InitDataTemplateAP.Initialize="True"
-                      mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
-                      SelectionMode="Extended"
+                      SelectionMode="Multiple"
                       ItemsSource="{Binding CollectionView}"
-                      SelectedItem="{Binding SelectedItem}">
-                <ListView.Resources>
+                      SelectedItem="{Binding SelectedItem}"
+                      AllowsColumnReorder="True">
+                <ctrls:DsTableView.Resources>
                     <local:GACFileColumnConverter x:Key="gacFileColumnConverter" />
-                </ListView.Resources>
-                <ListView.View>
-                    <GridView AllowsColumnReorder="True">
-                        <GridViewColumn Header="{x:Static p:dnSpy_Resources.OpenGAC_Name_Column}" Width="320">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <ContentPresenter Content="{Binding NameObject, Mode=OneWay, Converter={StaticResource gacFileColumnConverter}, ConverterParameter=Name}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:dnSpy_Resources.OpenGAC_Version_Column}" Width="75">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <ContentPresenter Content="{Binding VersionObject, Mode=OneWay, Converter={StaticResource gacFileColumnConverter}, ConverterParameter=Version}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                    </GridView>
-                </ListView.View>
-            </ListView>
+                </ctrls:DsTableView.Resources>
+                <ctrls:DsTableView.Columns>
+                    <TableViewColumn Header="{x:Static p:dnSpy_Resources.OpenGAC_Name_Column}" Width="320">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:GACFileVM">
+                                <ContentPresenter Content="{Binding NameObject, Mode=OneWay, Converter={StaticResource gacFileColumnConverter}, ConverterParameter=Name}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="{x:Static p:dnSpy_Resources.OpenGAC_Version_Column}" Width="75">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:GACFileVM">
+                                <ContentPresenter Content="{Binding VersionObject, Mode=OneWay, Converter={StaticResource gacFileColumnConverter}, ConverterParameter=Version}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                </ctrls:DsTableView.Columns>
+            </ctrls:DsTableView>
             <Grid Grid.Column="1" Margin="5 0 0 0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -88,18 +81,18 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBox Grid.Row="0" Name="searchBox" Text="{Binding SearchText, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding OpenGAC_Search_ToolTip}" />
+                <TextBox Grid.Row="0" Name="searchBox" Text="{Binding SearchText}" ToolTip.Tip="{Binding OpenGAC_Search_ToolTip}" />
                 <CheckBox Grid.Row="1" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Resources.OpenGAC_ShowDupes_CheckBox}" IsChecked="{Binding ShowDuplicates}" />
                 <TextBlock Grid.Row="2" Margin="10 5 0 0"><Bold><Run Text="{x:Static p:dnSpy_Resources.OpenGAC_Name_Label}"/></Bold></TextBlock>
-                <TextBlock Grid.Row="3" Margin="15 1 0 0" Text="{Binding ElementName=listView, Path=SelectedItem.Name}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="3" Margin="15 1 0 0" Text="{Binding #listView.((local:GACFileVM)SelectedItem).Name}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="4" Margin="10 1 0 0"><Bold><Run Text="{x:Static p:dnSpy_Resources.OpenGAC_CreatedBy_Label}"/></Bold></TextBlock>
-                <TextBlock Grid.Row="5" Margin="15 1 0 0" Text="{Binding ElementName=listView, Path=SelectedItem.CreatedBy}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="5" Margin="15 1 0 0" Text="{Binding #listView.((local:GACFileVM)SelectedItem).CreatedBy}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="6" Margin="10 1 0 0"><Bold><Run Text="{x:Static p:dnSpy_Resources.OpenGAC_Version_Label}"/></Bold></TextBlock>
-                <TextBlock Grid.Row="7" Margin="15 1 0 0" Text="{Binding ElementName=listView, Path=SelectedItem.Version}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="7" Margin="15 1 0 0" Text="{Binding #listView.((local:GACFileVM)SelectedItem).Version}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="8" Margin="10 1 0 0"><Bold><Run Text="{x:Static p:dnSpy_Resources.OpenGAC_FileVersion_Label}"/></Bold></TextBlock>
-                <TextBlock Grid.Row="9" Margin="15 1 0 0" Text="{Binding ElementName=listView, Path=SelectedItem.FileVersion}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="9" Margin="15 1 0 0" Text="{Binding #listView.((local:GACFileVM)SelectedItem).FileVersion}" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="10" Margin="10 1 0 0"><Bold><Run Text="{x:Static p:dnSpy_Resources.OpenGAC_Path_Label}"/></Bold></TextBlock>
-                <TextBlock Grid.Row="11" Margin="15 1 0 0" Text="{Binding ElementName=listView, Path=SelectedItem.Path}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="11" Margin="15 1 0 0" Text="{Binding #listView.((local:GACFileVM)SelectedItem).Path}" TextWrapping="Wrap" />
             </Grid>
         </Grid>
 
@@ -109,10 +102,10 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ProgressBar Name="progressBar" Grid.Column="0" IsIndeterminate="True" Margin="0 0 5 0" Visibility="{Binding SearchingGAC, Converter={StaticResource booleanToVisibilityConverter}}" />
-            <TextBlock Grid.Column="0" Text="{Binding FilesShownInfo}" Visibility="{Binding NotSearchingGAC, Converter={StaticResource booleanToVisibilityConverter}}" />
-            <Button Grid.Column="1" Content="{x:Static p:dnSpy_Resources.Button_OK}" Style="{StaticResource DialogButton}" Margin="0 0 5 0" IsDefault="True" Click="okButton_Click" />
-            <Button Grid.Column="2" Content="{x:Static p:dnSpy_Resources.Button_Cancel}" Style="{StaticResource DialogButton}" Margin="0 0 0 0" IsCancel="True" />
+            <ProgressBar Name="progressBar" Grid.Column="0" IsIndeterminate="True" Margin="0 0 5 0" IsVisible="{Binding SearchingGAC}" />
+            <TextBlock Grid.Column="0" Text="{Binding FilesShownInfo}" IsVisible="{Binding NotSearchingGAC}" />
+            <Button Grid.Column="1" Content="{x:Static p:dnSpy_Resources.Button_OK}" Classes="DialogButton" Margin="0 0 5 0" IsDefault="True" Click="okButton_Click" />
+            <Button Grid.Column="2" Content="{x:Static p:dnSpy_Resources.Button_Cancel}" Classes="DialogButton" Margin="0 0 0 0" IsCancel="True" />
         </Grid>
     </Grid>
 </ctrls:WindowBase>

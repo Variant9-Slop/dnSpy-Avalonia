@@ -18,33 +18,34 @@
 */
 
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Documents.Tabs.Dialogs {
-	partial class TabsDlg : WindowBase {
+	partial class TabsDlg : Contracts.Controls.WindowBase {
 		public TabsDlg() {
 			InitializeComponent();
 			listView.SelectionChanged += ListView_SelectionChanged;
 			UIUtilities.FocusSelector(listView);
-			InputBindings.Add(new KeyBinding(new RelayCommand(a => ClickCancel()), Key.Escape, ModifierKeys.None));
+			ControlCommands.AddKey(this, new RelayCommand(a => ClickCancel()), KeyModifiers.None, Key.Escape);
 		}
 
 		void ListView_SelectionChanged(object? sender, SelectionChangedEventArgs e) {
 			if (DataContext is TabsVM vm)
-				vm.SelectedItems = listView.SelectedItems.OfType<TabVM>().ToArray();
+				vm.SelectedItems = listView.SelectedItems!.OfType<TabVM>().ToArray();
 		}
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
 			ExitDialog();
 		}
 
-		void activateButton_Click(object? sender, System.Windows.RoutedEventArgs e) => ExitDialog();
+		void activateButton_Click(object? sender, RoutedEventArgs e) => ExitDialog();
 
 		void ExitDialog() {
 			var vm = DataContext as TabsVM;
