@@ -3,7 +3,8 @@
     "path": "dnSpy.sln",
     "projects": [
       "dnSpy\\dnSpy.Contracts.Logic\\dnSpy.Contracts.Logic.csproj",
-      "dnSpy\\dnSpy.Decompiler\\dnSpy.Decompiler.csproj"
+      "dnSpy\\dnSpy.Decompiler\\dnSpy.Decompiler.csproj",
+      "dnSpy\\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia\\dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia.csproj"
     ]
   }
 }
