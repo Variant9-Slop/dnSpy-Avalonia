@@ -19,7 +19,7 @@
 
 using System;
 using System.Threading;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Search;

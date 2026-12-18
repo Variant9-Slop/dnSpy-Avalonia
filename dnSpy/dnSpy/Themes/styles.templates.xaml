@@ -31,6 +31,7 @@
         xmlns:img2="using:dnSpy.Images"
         xmlns:mvvm="using:dnSpy.Contracts.MVVM"
         xmlns:p="using:dnSpy.Properties"
+        xmlns:search="using:dnSpy.Search"
         xmlns:hexedsettings="using:dnSpy.Hex.HexEditor">
     <Styles.Resources>
         <ResourceDictionary>
@@ -162,6 +163,27 @@
                     </ControlTemplate>
                 </Setter>
             </ControlTheme>
+
+            <!-- Search window results -->
+            <DataTemplate x:Key="{x:Type search:SearchResult}" x:DataType="search:SearchResult">
+                <Grid ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <img:DsImage Grid.Column="0" ImageReference="{Binding ObjectImageReference}" HorizontalAlignment="Center" />
+                    <ContentPresenter Grid.Column="1" Content="{Binding NameUI}" />
+                    <Grid Grid.Column="2" HorizontalAlignment="Right">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <img:DsImage Grid.Column="0" ImageReference="{Binding LocationImageReference}" HorizontalAlignment="Center" />
+                        <ContentPresenter Grid.Column="1" Content="{Binding LocationUI}" Margin="0 0 2 0" />
+                    </Grid>
+                </Grid>
+            </DataTemplate>
 
             <!-- Hex editor settings pages -->
             <DataTemplate x:Key="{x:Type hexedsettings:GeneralAppSettingsPage}" x:DataType="hexedsettings:GeneralAppSettingsPage">

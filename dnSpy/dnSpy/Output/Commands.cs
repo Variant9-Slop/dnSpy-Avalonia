@@ -18,6 +18,7 @@
 */
 
 using System;
+using System.ComponentModel.Composition;
 using System.Windows.Input;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
@@ -59,22 +60,25 @@ namespace dnSpy.Output {
 
 	[ExportMenuItem(Header = "res:CopyCommand", Icon = DsImagesAttribute.Copy, InputGestureText = "res:CopyKey", Group = MenuConstants.GROUP_CTX_OUTPUT_COPY, Order = 0)]
 	sealed class CopyOutputEditorCtxMenuCommand : LogEditorCtxMenuCommand {
-		CopyOutputEditorCtxMenuCommand()
-			: base(OutputCommands.CopyCommand) {
+		[ImportingConstructor]
+		CopyOutputEditorCtxMenuCommand(OutputCommands outputCommands)
+			: base(outputCommands.CopyCommand) {
 		}
 	}
 
 	[ExportMenuItem(Header = "res:ClearAllCommand", Icon = DsImagesAttribute.ClearWindowContent, InputGestureText = "res:ShortCutKeyCtrlL", Group = MenuConstants.GROUP_CTX_OUTPUT_COPY, Order = 10)]
 	sealed class ClearAllOutputEditorCtxMenuCommand : LogEditorCtxMenuCommand {
-		ClearAllOutputEditorCtxMenuCommand()
-			: base(OutputCommands.ClearAllCommand) {
+		[ImportingConstructor]
+		ClearAllOutputEditorCtxMenuCommand(OutputCommands outputCommands)
+			: base(outputCommands.ClearAllCommand) {
 		}
 	}
 
 	[ExportMenuItem(Header = "res:ShowLineNumbersCommand", Group = MenuConstants.GROUP_CTX_OUTPUT_SETTINGS, Order = 0)]
 	sealed class ToggleShowLineNumbersOutputEditorCtxMenuCommand : LogEditorCtxMenuCommand {
-		ToggleShowLineNumbersOutputEditorCtxMenuCommand()
-			: base(OutputCommands.ToggleShowLineNumbersCommand) {
+		[ImportingConstructor]
+		ToggleShowLineNumbersOutputEditorCtxMenuCommand(OutputCommands outputCommands)
+			: base(outputCommands.ToggleShowLineNumbersCommand) {
 		}
 
 		public override bool IsChecked(LogEditorCtxMenuContext context) => context.Owner.ShowLineNumbers;
@@ -82,8 +86,9 @@ namespace dnSpy.Output {
 
 	[ExportMenuItem(Header = "res:ShowTimestampsCommand", Group = MenuConstants.GROUP_CTX_OUTPUT_SETTINGS, Order = 10)]
 	sealed class ToggleShowTimestampsOutputEditorCtxMenuCommand : LogEditorCtxMenuCommand {
-		ToggleShowTimestampsOutputEditorCtxMenuCommand()
-			: base(OutputCommands.ToggleShowTimestampsCommand) {
+		[ImportingConstructor]
+		ToggleShowTimestampsOutputEditorCtxMenuCommand(OutputCommands outputCommands)
+			: base(outputCommands.ToggleShowTimestampsCommand) {
 		}
 
 		public override bool IsChecked(LogEditorCtxMenuContext context) => context.Owner.ShowTimestamps;
@@ -91,8 +96,9 @@ namespace dnSpy.Output {
 
 	[ExportMenuItem(Header = "res:WordWrapHeader", InputGestureText = "res:ShortCutKeyCtrlECtrlW", Icon = DsImagesAttribute.WordWrap, Group = MenuConstants.GROUP_CTX_OUTPUT_SETTINGS, Order = 20)]
 	sealed class ToggleWordWrapOutputEditorCtxMenuCommand : LogEditorCtxMenuCommand {
-		ToggleWordWrapOutputEditorCtxMenuCommand()
-			: base(OutputCommands.ToggleWordWrapCommand) {
+		[ImportingConstructor]
+		ToggleWordWrapOutputEditorCtxMenuCommand(OutputCommands outputCommands)
+			: base(outputCommands.ToggleWordWrapCommand) {
 		}
 
 		public override bool IsChecked(LogEditorCtxMenuContext context) => context.Owner.WordWrap;

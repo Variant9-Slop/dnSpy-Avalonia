@@ -18,12 +18,13 @@
 -->
 <UserControl x:Class="dnSpy.Output.OutputControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:dnSpy.Output"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Properties">
+             xmlns:local="using:dnSpy.Output"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:p="using:dnSpy.Properties"
+             x:DataType="local:OutputService">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -36,19 +37,15 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0 3" Orientation="Horizontal" img:DsImage.BackgroundBrush="{DynamicResource EnvironmentCommandBarIcon}">
-                <StackPanel.Resources>
-                    <Style TargetType="{x:Type img:DsImage}" BasedOn="{StaticResource {x:Type img:DsImage}}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Control}, AncestorLevel=1}, Path=IsEnabled}" Value="False">
-                                <Setter Property="Opacity" Value="0.30" />
-                            </DataTrigger>
-                        </Style.Triggers>
+                <StackPanel.Styles>
+                    <Style Selector="img|DsImage:disabled">
+                        <Setter Property="Opacity" Value="0.30" />
                     </Style>
-                </StackPanel.Resources>
-                <Label Target="{Binding ElementName=categoriesComboBox}" Content="{x:Static p:dnSpy_Resources.Output_ShowOutputFrom}" />
+                </StackPanel.Styles>
+                <Label Target="{Binding #categoriesComboBox}" Content="{x:Static p:dnSpy_Resources.Output_ShowOutputFrom}" />
                 <ComboBox Name="categoriesComboBox" Width="300" IsEnabled="{Binding HasOutputWindows}" ItemsSource="{Binding OutputBuffers}" SelectedItem="{Binding SelectedOutputBufferVM}">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type local:OutputBufferVM}">
+                        <DataTemplate x:DataType="local:OutputBufferVM">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -61,15 +58,15 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding ClearAllCommand}" ToolTip="{Binding ClearAllToolTip}">
+                <Separator Classes="ToolBar" />
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding ClearAllCommand}" ToolTip.Tip="{Binding ClearAllToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.ClearWindowContent}"/>
                 </Button>
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding SaveCommand}" ToolTip="{Binding SaveToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding SaveCommand}" ToolTip.Tip="{Binding SaveToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.Save}"/>
                 </Button>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <CheckBox Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" IsChecked="{Binding WordWrap}" ToolTip="{Binding WordWrapToolTip}">
+                <Separator Classes="ToolBar" />
+                <CheckBox Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" IsChecked="{Binding WordWrap}" ToolTip.Tip="{Binding WordWrapToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.WordWrap}"/>
                 </CheckBox>
             </StackPanel>

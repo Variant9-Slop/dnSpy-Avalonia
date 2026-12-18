@@ -20,10 +20,12 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Search;
 using dnSpy.Contracts.ToolBars;
 using dnSpy.Contracts.ToolWindows.App;
@@ -31,14 +33,9 @@ using dnSpy.Contracts.Utilities;
 using dnSpy.Properties;
 
 namespace dnSpy.Search {
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class SearchCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand SearchRoutedCommand;
-
-		static SearchCommandLoader() {
-			SearchRoutedCommand = new RoutedCommand("SearchRoutedCommand", typeof(SearchCommandLoader));
-			SearchRoutedCommand.InputGestures.Add(new KeyGesture(Key.K, ModifierKeys.Control | ModifierKeys.Shift));
-		}
+		public ICommand SearchCommand { get; }
 
 		readonly IDsToolWindowService toolWindowService;
 		readonly Lazy<ISearchService> searchService;
@@ -48,18 +45,20 @@ namespace dnSpy.Search {
 			this.toolWindowService = toolWindowService;
 			this.searchService = searchService;
 
+			SearchCommand = new RelayCommand(a => Search(), a => CanSearch());
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(SearchRoutedCommand, Search, CanSearch);
+			cmds.Add(SearchCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.K);
 		}
 
-		void CanSearch(object? sender, CanExecuteRoutedEventArgs e) => e.CanExecute = true;
-		void Search(object? sender, ExecutedRoutedEventArgs e) => toolWindowService.Show(SearchToolWindowContent.THE_GUID);
+		bool CanSearch() => true;
+		void Search() => toolWindowService.Show(SearchToolWindowContent.THE_GUID);
 	}
 
 	[ExportToolBarButton(Icon = DsImagesAttribute.Search, Group = ToolBarConstants.GROUP_APP_TB_MAIN_SEARCH, Order = 0)]
 	sealed class SearchAssembliesToolBarButtonCommand : ToolBarButtonCommand {
-		public SearchAssembliesToolBarButtonCommand()
-			: base(SearchCommandLoader.SearchRoutedCommand) {
+		[ImportingConstructor]
+		SearchAssembliesToolBarButtonCommand(SearchCommandLoader searchCommandLoader)
+			: base(searchCommandLoader.SearchCommand) {
 		}
 
 		public override string? GetToolTip(IToolBarItemContext context) =>
@@ -68,8 +67,9 @@ namespace dnSpy.Search {
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_EDIT_GUID, Header = "res:SearchAssembliesCommand", InputGestureText = "res:ShortCutKeyCtrlShiftK", Icon = DsImagesAttribute.Search, Group = MenuConstants.GROUP_APP_MENU_EDIT_FIND, Order = 10)]
 	sealed class SearchAssembliesMenuItemCommand : MenuItemCommand {
-		public SearchAssembliesMenuItemCommand()
-			: base(SearchCommandLoader.SearchRoutedCommand) {
+		[ImportingConstructor]
+		SearchAssembliesMenuItemCommand(SearchCommandLoader searchCommandLoader)
+			: base(searchCommandLoader.SearchCommand) {
 		}
 	}
 

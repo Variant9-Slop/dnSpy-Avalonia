@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
+using Avalonia.Input;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Output;
 using dnSpy.Contracts.Text;

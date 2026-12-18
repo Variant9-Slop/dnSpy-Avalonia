@@ -20,7 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
@@ -49,7 +50,7 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 		public const AppToolWindowLocation DEFAULT_LOCATION = AppToolWindowLocation.DefaultHorizontal;
 
 		public override IInputElement? FocusedElement => bookmarksContent.Value.FocusedElement;
-		public override FrameworkElement? ZoomElement => bookmarksContent.Value.ZoomElement;
+		public override Control? ZoomElement => bookmarksContent.Value.ZoomElement;
 		public override Guid Guid => THE_GUID;
 		public override string Title => dnSpy_Resources.Window_Bookmarks;
 		public override object? UIObject => bookmarksContent.Value.UIObject;

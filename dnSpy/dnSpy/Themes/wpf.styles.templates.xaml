@@ -8,7 +8,6 @@
                     xmlns:p="clr-namespace:dnSpy.Properties"
                     xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
                     xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
-                    xmlns:search="clr-namespace:dnSpy.Search"
                     xmlns:bgImg="clr-namespace:dnSpy.BackgroundImage.Dialog"
                     xmlns:img2="clr-namespace:dnSpy.Images"
                     xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
@@ -696,26 +695,6 @@
         </Grid>
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type search:SearchResult}">
-        <Grid ToolTip="{Binding ToolTip}" Background="Transparent">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <img:DsImage Grid.Column="0" ImageReference="{Binding ObjectImageReference}" HorizontalAlignment="Center" />
-            <ContentPresenter Grid.Column="1" Content="{Binding NameUI}" />
-            <Grid Grid.Column="2" HorizontalAlignment="Right">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="20" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <img:DsImage Grid.Column="0" ImageReference="{Binding LocationImageReference}" HorizontalAlignment="Center" />
-                <ContentPresenter Grid.Column="1" Content="{Binding LocationUI}" Margin="0 0 2 0" />
-            </Grid>
-        </Grid>
-    </DataTemplate>
-
     <DataTemplate DataType="{x:Type bgImg:AppSettingsPageImpl}">
         <Grid Margin="5">
             <Grid.RowDefinitions>
@@ -1327,13 +1306,6 @@
             </GroupBox>
         </Grid>
     </DataTemplate>
-
-    <Style x:Key="BookmarksTableGridViewScrollViewerStyle"
-           BasedOn="{StaticResource {x:Static GridView.GridViewScrollViewerStyleKey}}"
-           TargetType="{x:Type ScrollViewer}">
-        <Setter Property="Focusable" Value="True"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-    </Style>
 
     <DataTemplate DataType="{x:Type bm:BookmarksAppSettingsPage}">
         <Grid Margin="5">

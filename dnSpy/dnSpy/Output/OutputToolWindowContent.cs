@@ -20,12 +20,14 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
 using dnSpy.Properties;
@@ -53,7 +55,7 @@ namespace dnSpy.Output {
 		public const AppToolWindowLocation DEFAULT_LOCATION = AppToolWindowLocation.DefaultHorizontal;
 
 		public override IInputElement? FocusedElement => outputContent.Value.FocusedElement;
-		public override FrameworkElement? ZoomElement => outputContent.Value.ZoomElement;
+		public override Control? ZoomElement => outputContent.Value.ZoomElement;
 		public override Guid Guid => THE_GUID;
 		public override string Title => dnSpy_Resources.Window_Output;
 		public override object? UIObject => outputContent.Value.UIObject;
@@ -81,24 +83,25 @@ namespace dnSpy.Output {
 		}
 	}
 
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class ShowOutputWindowCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand ShowOutputWindowRoutedCommand = new RoutedCommand("ShowOutputWindowRoutedCommand", typeof(ShowOutputWindowCommandLoader));
+		public ICommand ShowOutputWindowCommand { get; }
 
 		[ImportingConstructor]
 		ShowOutputWindowCommandLoader(IWpfCommandService wpfCommandService, IDsToolWindowService toolWindowService) {
+			ShowOutputWindowCommand = new RelayCommand(
+				a => toolWindowService.Show(OutputToolWindowContent.THE_GUID),
+				a => true);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(ShowOutputWindowRoutedCommand,
-				(s, e) => toolWindowService.Show(OutputToolWindowContent.THE_GUID),
-				(s, e) => e.CanExecute = true);
-			cmds.Add(ShowOutputWindowRoutedCommand, ModifierKeys.Alt, Key.D2);
+			cmds.Add(ShowOutputWindowCommand, KeyModifiers.Alt, Key.D2);
 		}
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_VIEW_GUID, Header = "res:Window_Output2", InputGestureText = "res:ShortCutKeyAlt2", Icon = DsImagesAttribute.Output, Group = MenuConstants.GROUP_APP_MENU_VIEW_WINDOWS, Order = 20)]
 	sealed class ShowCSharpInteractiveCommand : MenuItemCommand {
-		ShowCSharpInteractiveCommand()
-			: base(ShowOutputWindowCommandLoader.ShowOutputWindowRoutedCommand) {
+		[ImportingConstructor]
+		ShowCSharpInteractiveCommand(ShowOutputWindowCommandLoader showOutputWindowCommandLoader)
+			: base(showOutputWindowCommandLoader.ShowOutputWindowCommand) {
 		}
 	}
 }

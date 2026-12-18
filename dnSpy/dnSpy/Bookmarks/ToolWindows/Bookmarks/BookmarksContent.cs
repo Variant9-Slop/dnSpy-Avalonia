@@ -19,9 +19,10 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
@@ -36,7 +37,7 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 		void OnHidden();
 		void Focus();
 		void FocusSearchTextBox();
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 		BookmarksOperations Operations { get; }
 	}
 
@@ -44,14 +45,14 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 	sealed class BookmarksContent : IBookmarksContent {
 		public object? UIObject => bookmarksControl;
 		public IInputElement? FocusedElement => bookmarksControl.ListView;
-		public FrameworkElement? ZoomElement => bookmarksControl;
-		public ListView ListView => bookmarksControl.ListView;
+		public Control? ZoomElement => bookmarksControl;
+		public DsTableView ListView => bookmarksControl.ListView;
 		public BookmarksOperations Operations { get; }
 
 		readonly BookmarksControl bookmarksControl;
 		readonly IBookmarksVM bookmarksVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public IBookmarksVM VM { get; }
 			BookmarksOperations Operations { get; }
 
@@ -91,16 +92,16 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 			public ICommand SearchHelpCommand => new RelayCommand(a => SearchHelp());
 
 			readonly IMessageBoxService messageBoxService;
-			readonly DependencyObject control;
+			readonly Control control;
 
-			public ControlVM(IBookmarksVM vm, BookmarksOperations operations, IMessageBoxService messageBoxService, DependencyObject control) {
+			public ControlVM(IBookmarksVM vm, BookmarksOperations operations, IMessageBoxService messageBoxService, Control control) {
 				VM = vm;
 				Operations = operations;
 				this.messageBoxService = messageBoxService;
 				this.control = control;
 			}
 
-			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 		}
 
 		[ImportingConstructor]
@@ -114,11 +115,11 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 			wpfCommandService.Add(ControlConstants.GUID_BOOKMARKS_CONTROL, bookmarksControl);
 			wpfCommandService.Add(ControlConstants.GUID_BOOKMARKS_LISTVIEW, bookmarksControl.ListView);
 
-			bookmarksControl.ListView.PreviewKeyDown += ListView_PreviewKeyDown;
+			bookmarksControl.ListView.AddHandler(InputElement.KeyDownEvent, ListView_PreviewKeyDown, RoutingStrategies.Tunnel);
 		}
 
-		void BookmarksControl_BookmarksListViewDoubleClick(object? sender, EventArgs e) {
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Shift || Keyboard.Modifiers == ModifierKeys.Control;
+		void BookmarksControl_BookmarksListViewDoubleClick(object? sender, TappedEventArgs e) {
+			bool newTab = e.KeyModifiers == KeyModifiers.Shift || e.KeyModifiers == KeyModifiers.Control;
 			if (!Operations.IsEditingValues && Operations.CanGoToLocation)
 				Operations.GoToLocation(newTab);
 		}
@@ -127,7 +128,7 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 			if (!e.Handled) {
 				// Use a KeyDown handler. If we add this as a key command to the listview, the textview
 				// (used when editing eg. labels) won't see the space.
-				if (e.Key == Key.Space && e.KeyboardDevice.Modifiers == ModifierKeys.None) {
+				if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None) {
 					if (Operations.CanToggleEnabled) {
 						Operations.ToggleEnabled();
 						e.Handled = true;

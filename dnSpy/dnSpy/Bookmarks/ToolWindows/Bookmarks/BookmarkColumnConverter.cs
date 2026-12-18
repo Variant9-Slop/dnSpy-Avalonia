@@ -19,7 +19,7 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 using dnSpy.Bookmarks.UI;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
@@ -27,7 +27,7 @@ using dnSpy.Contracts.ToolWindows.Search;
 
 namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 	sealed class BookmarkColumnConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
 			var obj = value as FormatterObject<BookmarkVM>;
 			if (obj is null)
 				return null;
@@ -50,6 +50,6 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 			return obj.VM.Context.TextElementProvider.CreateTextElement(obj.VM.Context.ClassificationFormatMap, context, ContentTypes.BookmarksWindow, TextElementFlags.FilterOutNewLines | TextElementFlags.CharacterEllipsis);
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

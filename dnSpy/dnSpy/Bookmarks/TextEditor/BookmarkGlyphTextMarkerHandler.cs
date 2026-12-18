@@ -19,7 +19,8 @@
 
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Bookmarks;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Text.Editor;
@@ -29,13 +30,13 @@ namespace dnSpy.Bookmarks.TextEditor {
 		public abstract IGlyphTextMarkerHandlerMouseProcessor? MouseProcessor { get; }
 		public abstract IEnumerable<GuidObject> GetContextMenuObjects(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, Point marginRelativePoint);
 		public abstract GlyphTextMarkerToolTip? GetToolTipContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
-		public abstract FrameworkElement? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
+		public abstract Control? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
 	}
 
 	[Export(typeof(BookmarkGlyphTextMarkerHandler))]
 	sealed class BookmarkGlyphTextMarkerHandlerImpl : BookmarkGlyphTextMarkerHandler {
 		public override IGlyphTextMarkerHandlerMouseProcessor? MouseProcessor => null;
-		public override FrameworkElement? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) => null;
+		public override Control? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) => null;
 		public override GlyphTextMarkerToolTip? GetToolTipContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) => null;
 
 		public override IEnumerable<GuidObject> GetContextMenuObjects(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, Point marginRelativePoint) {

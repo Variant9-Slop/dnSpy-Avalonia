@@ -23,7 +23,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Images;
@@ -39,7 +39,7 @@ namespace dnSpy.Search {
 	}
 
 	sealed class DocumentSearcher : IDocumentSearcher {
-		const DispatcherPriority DISPATCHER_PRIO = DispatcherPriority.Background;
+		static readonly DispatcherPriority DISPATCHER_PRIO = DispatcherPriority.Background;
 		readonly DocumentSearcherOptions options;
 		readonly CancellationTokenSource cancellationTokenSource;
 		readonly CancellationToken cancellationToken;
@@ -68,7 +68,7 @@ namespace dnSpy.Search {
 			cancellationTokenSource = new CancellationTokenSource();
 			cancellationToken = cancellationTokenSource.Token;
 			filterSearcherOptions = new FilterSearcherOptions {
-				Dispatcher = Dispatcher.CurrentDispatcher,
+				Dispatcher = Dispatcher.UIThread,
 				DocumentTreeView = documentTreeView,
 				DotNetImageService = dotNetImageService,
 				Filter = options.Filter,
@@ -147,7 +147,7 @@ namespace dnSpy.Search {
 				Cancel();
 			}
 			finally {
-				filterSearcherOptions.Dispatcher.BeginInvoke(DISPATCHER_PRIO, new Action(SearchCompleted));
+				filterSearcherOptions.Dispatcher.Post(SearchCompleted, DISPATCHER_PRIO);
 			}
 		}
 
@@ -179,7 +179,7 @@ namespace dnSpy.Search {
 				start = newSearchResults.Count == 1;
 			}
 			if (start)
-				filterSearcherOptions.Dispatcher.BeginInvoke(DISPATCHER_PRIO, new Action(EmptySearchResultsQueue));
+				filterSearcherOptions.Dispatcher.Post(EmptySearchResultsQueue, DISPATCHER_PRIO);
 		}
 		int totalResultsFound;
 		readonly object lockObj = new object();

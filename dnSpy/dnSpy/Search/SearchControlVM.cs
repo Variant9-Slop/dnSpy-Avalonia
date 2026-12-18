@@ -24,7 +24,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows.Data;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Images;
@@ -83,8 +82,8 @@ namespace dnSpy.Search {
 		}
 		SearchTypeVM selectedSearchTypeVM;
 
-		public ICollectionView SearchResultsCollectionView => searchResultsCollectionView;
-		readonly ListCollectionView searchResultsCollectionView;
+		public SortedFilteredCollection<ISearchResult> SearchResultsCollectionView => searchResultsCollectionView;
+		readonly SortedFilteredCollection<ISearchResult> searchResultsCollectionView;
 
 		public ObservableCollection<ISearchResult> SearchResults { get; }
 
@@ -136,8 +135,7 @@ namespace dnSpy.Search {
 			delayedSearch = new DelayedAction(DEFAULT_DELAY_SEARCH_MS, DelayStartSearch);
 			SearchTypeVMs = new ObservableCollection<SearchTypeVM>();
 			SearchResults = new ObservableCollection<ISearchResult>();
-			searchResultsCollectionView = (ListCollectionView)CollectionViewSource.GetDefaultView(SearchResults);
-			searchResultsCollectionView.CustomSort = new SearchResult_Comparer();
+			searchResultsCollectionView = new SortedFilteredCollection<ISearchResult>(SearchResults, new SearchResult_Comparer());
 			SearchLocationVM = new EnumListVM(searchLocationList, (a, b) => SearchSettings.SearchLocation = (SearchLocation)SearchLocationVM!.SelectedItem!);
 			SearchLocationVM.SelectedItem = SearchSettings.SearchLocation;
 

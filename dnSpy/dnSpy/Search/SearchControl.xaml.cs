@@ -18,8 +18,8 @@
 */
 
 using System;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Search {
@@ -29,13 +29,13 @@ namespace dnSpy.Search {
 
 		public SearchControl() => InitializeComponent();
 
-		void searchListBox_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
+		void searchListBox_MouseDoubleClick(object? sender, TappedEventArgs e) {
 			if (!UIUtilities.IsLeftDoubleClick<ListBoxItem>(searchListBox, e))
 				return;
 			e.Handled = true;
-			SearchListBoxDoubleClick?.Invoke(this, EventArgs.Empty);
+			SearchListBoxDoubleClick?.Invoke(this, e);
 		}
 
-		public event EventHandler? SearchListBoxDoubleClick;
+		public event EventHandler<TappedEventArgs>? SearchListBoxDoubleClick;
 	}
 }

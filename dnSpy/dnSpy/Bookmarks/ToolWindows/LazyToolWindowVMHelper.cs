@@ -19,7 +19,7 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.UI;
 
 namespace dnSpy.Bookmarks.ToolWindows {

@@ -18,15 +18,16 @@
 -->
 <UserControl x:Class="dnSpy.Search.SearchControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:p="clr-namespace:dnSpy.Properties"
-             xmlns:local="clr-namespace:dnSpy.Search"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy">
-    <UserControl.Resources>
-        <DataTemplate DataType="{x:Type local:SearchTypeVM}">
-            <Grid ToolTip="{Binding ToolTip}" Background="Transparent">
+             xmlns:p="using:dnSpy.Properties"
+             xmlns:local="using:dnSpy.Search"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls"
+             x:DataType="local:SearchControlVM">
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="local:SearchTypeVM">
+            <Grid ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -35,6 +36,8 @@
                 <TextBlock Grid.Column="1" Text="{Binding Name}" HorizontalAlignment="Stretch" />
             </Grid>
         </DataTemplate>
+    </UserControl.DataTemplates>
+    <UserControl.Resources>
         <local:BooleanToThicknessConverter x:Key="BooleanToThicknessConverter" />
     </UserControl.Resources>
     <Grid>
@@ -54,12 +57,12 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBox Grid.Row="0" Grid.Column="0" Name="searchTextBox" VerticalAlignment="Stretch" Margin="0 0 5 0" Text="{Binding SearchText, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox Grid.Row="0" Grid.Column="0" Name="searchTextBox" VerticalAlignment="Stretch" Margin="0 0 5 0" Text="{Binding SearchText}" />
             <Expander Grid.Row="0" Grid.Column="1" Name="expander" VerticalContentAlignment="Center" IsExpanded="False" Header="{x:Static p:dnSpy_Resources.SearchWindow_Options}" />
             <Label Grid.Row="0" Grid.Column="2" VerticalContentAlignment="Center" Content="{x:Static p:dnSpy_Resources.SearchWindow_SearchFor}"/>
-            <ComboBox Grid.Row="0" Grid.Column="3" Width="130" Margin="1 1 0 1" ItemsSource="{Binding SearchTypeVMs}" SelectedItem="{Binding SelectedSearchTypeVM}" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}" />
+            <ComboBox Grid.Row="0" Grid.Column="3" Width="130" Margin="1 1 0 1" ItemsSource="{Binding SearchTypeVMs}" SelectedItem="{Binding SelectedSearchTypeVM}" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" img:DsImage.BackgroundBrush="{Binding $self.Background}" />
             <ComboBox Grid.Row="0" Grid.Column="4" Width="130" Margin="1" ItemsSource="{Binding SearchLocationVM.Items}" SelectedIndex="{Binding SearchLocationVM.SelectedIndex}" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" />
-            <WrapPanel Grid.Row="1" Grid.ColumnSpan="5" Margin="2 0 2 2" Orientation="Horizontal" Visibility="{Binding IsExpanded, ElementName=expander, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <WrapPanel Grid.Row="1" Grid.ColumnSpan="5" Margin="2 0 2 2" Orientation="Horizontal" IsVisible="{Binding #expander.IsExpanded}">
                 <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_Resources.SearchWindow_MatchWholeWords}" IsChecked="{Binding SearchSettings.MatchWholeWords}" />
                 <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_Resources.SearchWindow_CaseSensitiveSearch}" IsChecked="{Binding SearchSettings.CaseSensitive}" />
                 <CheckBox Margin="0 5 5 0" Content="{x:Static p:dnSpy_Resources.SearchWindow_MatchAny}" IsChecked="{Binding SearchSettings.MatchAnySearchTerm}" />
@@ -69,17 +72,14 @@
             </WrapPanel>
         </Grid>
         <!-- VirtualizingStackPanel.VirtualizationMode="Recycling" isn't used, see https://github.com/dnSpy/dnSpy/issues/1163 -->
-        <ListBox Grid.Row="1"
+        <ctrls:DsListBox Grid.Row="1"
                  Name="searchListBox"
                  SelectionMode="Single"
-                 VirtualizingStackPanel.IsVirtualizing="True"
-                 VirtualizingStackPanel.VirtualizationMode="Standard"
-                 mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
+                 IsTextSearchEnabled="True"
                  BorderThickness="{Binding TooManyResults, Converter={StaticResource BooleanToThicknessConverter}, ConverterParameter=1|0}"
                  BorderBrush="{DynamicResource CommonControlsTextBoxBorderError}"
-                 img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}"
-                 HorizontalContentAlignment="Stretch"
-                 MouseDoubleClick="searchListBox_MouseDoubleClick"
+                 img:DsImage.BackgroundBrush="{Binding $self.Background}"
+                 DoubleTapped="searchListBox_MouseDoubleClick"
                  ItemsSource="{Binding SearchResultsCollectionView}"
                  SelectedItem="{Binding SelectedSearchResult}"
                  />

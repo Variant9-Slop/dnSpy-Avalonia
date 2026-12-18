@@ -25,7 +25,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
 using dnSpy.Bookmarks.Impl;
 using dnSpy.Bookmarks.TextEditor;
 using dnSpy.Bookmarks.UI;
@@ -171,7 +170,7 @@ namespace dnSpy.Bookmarks.ToolWindows.Bookmarks {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}

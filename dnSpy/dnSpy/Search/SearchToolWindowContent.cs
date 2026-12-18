@@ -20,7 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
@@ -53,7 +54,7 @@ namespace dnSpy.Search {
 		public const AppToolWindowLocation DEFAULT_LOCATION = AppToolWindowLocation.DefaultHorizontal;
 
 		public override IInputElement? FocusedElement => searchService.Value.FocusedElement;
-		public override FrameworkElement? ZoomElement => searchService.Value.ZoomElement;
+		public override Control? ZoomElement => searchService.Value.ZoomElement;
 		public override Guid Guid => THE_GUID;
 		public override string Title => dnSpy_Resources.SearchWindow_Title;
 		public override object? UIObject => searchService.Value.UIObject;

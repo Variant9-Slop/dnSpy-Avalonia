@@ -22,7 +22,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnlib.DotNet.Emit;
 using dnlib.DotNet.Resources;
@@ -171,9 +171,9 @@ namespace dnSpy.Search {
 			}
 
 			if (asmNode.TreeNode.LazyLoading) {
-				options.Dispatcher.Invoke(DispatcherPriority.Normal, new Action(() => {
+				options.Dispatcher.Invoke(() => {
 					asmNode.TreeNode.EnsureChildrenLoaded();
-				}));
+				}, DispatcherPriority.Normal);
 			}
 
 			foreach (var node in asmNode.TreeNode.DataChildren) {
@@ -272,7 +272,7 @@ namespace dnSpy.Search {
 				return;
 
 			var resNodes = new List<ResourceNode>();
-			options.Dispatcher.Invoke(DispatcherPriority.Normal, new Action(() => {
+			options.Dispatcher.Invoke(() => {
 				var modNode = options.DocumentTreeView.FindNode(module.ModuleDef);
 				if (modNode is null)
 					return;
@@ -282,7 +282,7 @@ namespace dnSpy.Search {
 					resFolder.EnsureChildrenLoaded();
 					resNodes.AddRange(resFolder.DataChildren.OfType<ResourceNode>());
 				}
-			}));
+			}, DispatcherPriority.Normal);
 
 			foreach (var node in resNodes) {
 				options.CancellationToken.ThrowIfCancellationRequested();
@@ -324,10 +324,10 @@ namespace dnSpy.Search {
 				return;
 
 			var resNodes = new List<ResourceElementNode>();
-			options.Dispatcher.Invoke(DispatcherPriority.Normal, new Action(() => {
+			options.Dispatcher.Invoke(() => {
 				resTreeNode.TreeNode.EnsureChildrenLoaded();
 				resNodes.AddRange(resTreeNode.TreeNode.DataChildren.OfType<ResourceElementNode>());
-			}));
+			}, DispatcherPriority.Normal);
 
 			foreach (var resElNode in resNodes) {
 				options.CancellationToken.ThrowIfCancellationRequested();

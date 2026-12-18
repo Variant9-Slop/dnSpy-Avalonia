@@ -24,9 +24,8 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
@@ -93,7 +92,7 @@ namespace dnSpy.Search {
 
 		public IInputElement? FocusedElement => searchControl.SearchTextBox;
 
-		public FrameworkElement? ZoomElement => searchControl;
+		public Control? ZoomElement => searchControl;
 
 		public object? UIObject => searchControl;
 
@@ -129,12 +128,11 @@ namespace dnSpy.Search {
 			// documentTabService.DocumentTreeView.SelectionChanged += DocumentTreeView_SelectionChanged;
 			documentTabService.DocumentModified += DocumentTabService_FileModified;
 
-			searchControl.SearchListBoxDoubleClick += (s, e) => FollowSelectedReference();
+			searchControl.SearchListBoxDoubleClick += (s, e) => FollowSelectedReference(e.KeyModifiers);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_SEARCH_LISTBOX);
-			var command = new RelayCommand(a => FollowSelectedReference());
-			cmds.Add(command, ModifierKeys.None, Key.Enter);
-			cmds.Add(command, ModifierKeys.Control, Key.Enter);
-			cmds.Add(command, ModifierKeys.Shift, Key.Enter);
+			cmds.Add(new RelayCommand(a => FollowSelectedReference(KeyModifiers.None)), KeyModifiers.None, Key.Enter);
+			cmds.Add(new RelayCommand(a => FollowSelectedReference(KeyModifiers.Control)), KeyModifiers.Control, Key.Enter);
+			cmds.Add(new RelayCommand(a => FollowSelectedReference(KeyModifiers.Shift)), KeyModifiers.Shift, Key.Enter);
 
 			Add(SearchType.TypeDef, Key.T);
 			Add(SearchType.FieldDef, Key.F);
@@ -162,7 +160,7 @@ namespace dnSpy.Search {
 					searchControl.SearchTextBox.SelectAll();
 				searchControl.SearchTextBox.Focus();
 			});
-			searchControl.InputBindings.Add(new KeyBinding(command, new KeyGesture(key, ModifierKeys.Control)));
+			ControlCommands.AddKey(searchControl, command, KeyModifiers.Control, key);
 		}
 
 		void Add(SearchLocation loc, Key key) {
@@ -172,7 +170,7 @@ namespace dnSpy.Search {
 					searchControl.SearchTextBox.SelectAll();
 				searchControl.SearchTextBox.Focus();
 			});
-			searchControl.InputBindings.Add(new KeyBinding(command, new KeyGesture(key, ModifierKeys.Control)));
+			ControlCommands.AddKey(searchControl, command, KeyModifiers.Control, key);
 		}
 
 		void DocumentTabService_FileModified(object? sender, DocumentModifiedEventArgs e) => vmSearch.Restart();
@@ -278,8 +276,8 @@ namespace dnSpy.Search {
 			vmSearch.Clear();
 		}
 
-		void FollowSelectedReference() {
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Control || Keyboard.Modifiers == ModifierKeys.Shift;
+		void FollowSelectedReference(KeyModifiers modifiers) {
+			bool newTab = modifiers == KeyModifiers.Control || modifiers == KeyModifiers.Shift;
 			FollowResult(searchControl.ListBox.SelectedItem as ISearchResult, newTab);
 		}
 

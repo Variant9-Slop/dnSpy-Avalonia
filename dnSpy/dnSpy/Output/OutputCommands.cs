@@ -17,26 +17,27 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
+using System.ComponentModel.Composition;
 using System.Windows.Input;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.Output {
-	static class OutputCommands {
-		public static readonly RoutedCommand CopyCommand = new RoutedCommand("CopyCommand", typeof(OutputCommands));
-		public static readonly RoutedCommand ClearAllCommand = new RoutedCommand("ClearAllCommand", typeof(OutputCommands));
-		public static readonly RoutedCommand ToggleWordWrapCommand = new RoutedCommand("ToggleWordWrapCommand", typeof(OutputCommands));
-		public static readonly RoutedCommand ToggleShowLineNumbersCommand = new RoutedCommand("ToggleShowLineNumbersCommand", typeof(OutputCommands));
-		public static readonly RoutedCommand ToggleShowTimestampsCommand = new RoutedCommand("ToggleShowTimestampsCommand", typeof(OutputCommands));
-		public static readonly RoutedCommand[] SelectLogWindowCommands;
+	[Export]
+	sealed class OutputCommands {
+		public ICommand CopyCommand { get; }
+		public ICommand ClearAllCommand { get; }
+		public ICommand ToggleWordWrapCommand { get; }
+		public ICommand ToggleShowLineNumbersCommand { get; }
+		public ICommand ToggleShowTimestampsCommand { get; }
 
-		static OutputCommands() {
-			SelectLogWindowCommands = new RoutedCommand[10];
-			for (int i = 0; i < SelectLogWindowCommands.Length; i++) {
-				int num = i + 1;
-				var cmd = new RoutedCommand("SelectLogWindowCommand" + num, typeof(OutputCommands));
-				SelectLogWindowCommands[i] = cmd;
-				if (i < 10)
-					cmd.InputGestures.Add(new KeyGesture(Key.D0 + num % 10, ModifierKeys.Control));
-			}
+		[ImportingConstructor]
+		OutputCommands(Lazy<IOutputServiceInternal> outputService) {
+			CopyCommand = new RelayCommand(a => outputService.Value.Copy(), a => outputService.Value.CanCopy);
+			ClearAllCommand = new RelayCommand(a => outputService.Value.ClearAll(), a => outputService.Value.CanClearAll);
+			ToggleWordWrapCommand = new RelayCommand(a => outputService.Value.WordWrap = !outputService.Value.WordWrap, a => true);
+			ToggleShowLineNumbersCommand = new RelayCommand(a => outputService.Value.ShowLineNumbers = !outputService.Value.ShowLineNumbers, a => true);
+			ToggleShowTimestampsCommand = new RelayCommand(a => outputService.Value.ShowTimestamps = !outputService.Value.ShowTimestamps, a => true);
 		}
 	}
 }

@@ -20,10 +20,12 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using dnSpy.Contracts.Controls;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.Output {
 	interface IOutputContent : IUIObjectProvider {
@@ -38,7 +40,7 @@ namespace dnSpy.Output {
 	sealed class OutputContent : IOutputContent {
 		public object? UIObject => OutputControl;
 		public IInputElement? FocusedElement => OutputService.FocusedElement;
-		public FrameworkElement? ZoomElement => OutputControl;
+		public Control? ZoomElement => OutputControl;
 		public double ZoomLevel => OutputService.ZoomLevel;
 		IOutputServiceInternal OutputService => vmOutput.Value;
 
@@ -52,55 +54,43 @@ namespace dnSpy.Output {
 		readonly OutputControl outputControl;
 
 		readonly Lazy<IOutputServiceInternal> vmOutput;
+		readonly OutputCommands outputCommands;
 
 		[ImportingConstructor]
-		OutputContent(IWpfCommandService wpfCommandService, Lazy<IOutputServiceInternal> outputVM) {
+		OutputContent(IWpfCommandService wpfCommandService, Lazy<IOutputServiceInternal> outputVM, OutputCommands outputCommands) {
 			outputControl = new OutputControl();
 			vmOutput = outputVM;
+			this.outputCommands = outputCommands;
 
 			wpfCommandService.Add(ControlConstants.GUID_OUTPUT_CONTROL, outputControl);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_OUTPUT_CONTROL);
-			cmds.Add(ApplicationCommands.Save,
-				(s, e) => OutputService.SaveText(),
-				(s, e) => e.CanExecute = OutputService.CanSaveText);
-			cmds.Add(OutputCommands.CopyCommand,
-				(s, e) => OutputService.Copy(),
-				(s, e) => e.CanExecute = OutputService.CanCopy);
-			cmds.Add(OutputCommands.CopyCommand, ModifierKeys.Control, Key.C);
-			cmds.Add(OutputCommands.CopyCommand, ModifierKeys.Control, Key.Insert);
-			cmds.Add(OutputCommands.ClearAllCommand,
-				(s, e) => OutputService.ClearAll(),
-				(s, e) => e.CanExecute = OutputService.CanClearAll);
-			cmds.Add(OutputCommands.ClearAllCommand, ModifierKeys.Control, Key.L);
-			cmds.Add(OutputCommands.ToggleWordWrapCommand,
-				(s, e) => OutputService.WordWrap = !OutputService.WordWrap,
-				(s, e) => e.CanExecute = true);
-			cmds.Add(OutputCommands.ToggleShowLineNumbersCommand,
-				(s, e) => OutputService.ShowLineNumbers = !OutputService.ShowLineNumbers,
-				(s, e) => e.CanExecute = true);
-			cmds.Add(OutputCommands.ToggleShowTimestampsCommand,
-				(s, e) => OutputService.ShowTimestamps = !OutputService.ShowTimestamps,
-				(s, e) => e.CanExecute = true);
-			for (int i = 0; i < OutputCommands.SelectLogWindowCommands.Length; i++) {
+			cmds.Add(FocusCommandId.Save, new RelayCommand(
+				a => OutputService.SaveText(),
+				a => OutputService.CanSaveText));
+			cmds.Add(outputCommands.CopyCommand, KeyModifiers.Control, Key.C);
+			cmds.Add(outputCommands.CopyCommand, KeyModifiers.Control, Key.Insert);
+			cmds.Add(outputCommands.ClearAllCommand, KeyModifiers.Control, Key.L);
+			for (int i = 0; i < 10; i++) {
 				int tmpIndex = i;
-				cmds.Add(OutputCommands.SelectLogWindowCommands[i],
-					(s, e) => SelectLog(tmpIndex),
-					(s, e) => e.CanExecute = OutputService.CanSelectLog(tmpIndex));
+				int num = i + 1;
+				cmds.Add(new RelayCommand(
+					a => SelectLog(tmpIndex),
+					a => OutputService.CanSelectLog(tmpIndex)), KeyModifiers.Control, Key.D0 + num % 10);
 			}
 
-			outputControl.PreviewKeyDown += OutputControl_PreviewKeyDown;
+			outputControl.AddHandler(InputElement.KeyDownEvent, OutputControl_PreviewKeyDown, RoutingStrategies.Tunnel);
 		}
 
 		void OutputControl_PreviewKeyDown(object? sender, KeyEventArgs e) {
-			if (!waitingForSecondKey && e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key == Key.E) {
+			if (!waitingForSecondKey && e.KeyModifiers == KeyModifiers.Control && e.Key == Key.E) {
 				waitingForSecondKey = true;
 				e.Handled = true;
 				return;
 			}
-			if (waitingForSecondKey && (e.KeyboardDevice.Modifiers == ModifierKeys.Control || e.KeyboardDevice.Modifiers == ModifierKeys.None) && e.Key == Key.W) {
+			if (waitingForSecondKey && (e.KeyModifiers == KeyModifiers.Control || e.KeyModifiers == KeyModifiers.None) && e.Key == Key.W) {
 				waitingForSecondKey = false;
 				e.Handled = true;
-				OutputCommands.ToggleWordWrapCommand.Execute(null, outputControl);
+				outputCommands.ToggleWordWrapCommand.Execute(null);
 				return;
 			}
 
@@ -115,10 +105,10 @@ namespace dnSpy.Output {
 				return;
 			vm.FocusedElement?.Focus();
 			// Must use Loaded prio or the normal text editor could get focus
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (OutputService.SelectedOutputBufferVM == vm)
 					vm.FocusedElement?.Focus();
-			}));
+			}, DispatcherPriority.Loaded);
 		}
 
 		public void OnShow() { }

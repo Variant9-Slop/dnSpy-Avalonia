@@ -26,9 +26,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.MVVM;
@@ -136,12 +136,12 @@ namespace dnSpy.Output {
 			outputBuffers.CollectionChanged += OutputBuffers_CollectionChanged;
 
 			var listeners = outputServiceListeners.OrderBy(a => a.Metadata.Order).ToArray();
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				foreach (var lazy in outputServiceListeners) {
 					var l = lazy.Value;
 					(l as IOutputServiceListener2)?.Initialize(this);
 				}
-			}));
+			}, DispatcherPriority.Send);
 		}
 
 		void OutputWindowOptionsService_OptionChanged(object? sender, OptionChangedEventArgs e) {
@@ -188,7 +188,7 @@ namespace dnSpy.Output {
 			};
 			logEditorOptions.ExtraRoles.Add(PredefinedDsTextViewRoles.OutputTextPane);
 			var logEditor = logEditorProvider.Create(logEditorOptions);
-			logEditor.TextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, AppearanceCategoryConstants.OutputWindow);
+			logEditor.TextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, AppearanceCategoryConstants.OutputWindow);
 
 			// Prevent toolwindow's ctx menu from showing up when right-clicking in the left margin
 			menuService.InitializeContextMenu(logEditor.TextViewHost.HostControl, Guid.NewGuid());
