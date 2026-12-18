@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
@@ -74,7 +74,7 @@ namespace dnSpy.BackgroundImage {
 				adornmentLayer.RemoveAllAdornments();
 		}
 
-		protected override void AddImageToAdornmentLayerCore(Image image) =>
+		protected override void AddImageToAdornmentLayerCore(Control image) =>
 			adornmentLayer!.AddAdornment(VSTE.AdornmentPositioningBehavior.OwnerControlled, (HexBufferSpan?)null, null, image, null);
 
 		void WpfHexView_Closed(object? sender, EventArgs e) {

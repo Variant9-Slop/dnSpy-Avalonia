@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia;
 
 namespace dnSpy.Settings.Dialog {
 	/// <summary>
@@ -26,18 +26,16 @@ namespace dnSpy.Settings.Dialog {
 	/// </summary>
 	static class ContentConverterProperties {
 		// This is the interface that converts the input text to highlighted text
-		public static readonly DependencyProperty ContentConverterProperty =
-			DependencyProperty.RegisterAttached("ContentConverter", typeof(IContentConverter), typeof(ContentConverterProperties),
-			new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits));
-		public static IContentConverter GetContentConverter(DependencyObject depo) => (IContentConverter)depo.GetValue(ContentConverterProperty);
-		public static void SetContentConverter(DependencyObject depo, IContentConverter value) => depo.SetValue(ContentConverterProperty, value);
+		public static readonly AttachedProperty<IContentConverter?> ContentConverterProperty =
+			AvaloniaProperty.RegisterAttached<AvaloniaObject, IContentConverter?>("ContentConverter", typeof(ContentConverterProperties), null, inherits: true);
+		public static IContentConverter? GetContentConverter(AvaloniaObject depo) => depo.GetValue(ContentConverterProperty);
+		public static void SetContentConverter(AvaloniaObject depo, IContentConverter? value) => depo.SetValue(ContentConverterProperty, value);
 
 		// This value gets changed (eg. incremented) whenever we want Convert() to be called again
-		public static readonly DependencyProperty ContentConverterVersionProperty =
-			DependencyProperty.RegisterAttached("ContentConverterVersion", typeof(int), typeof(ContentConverterProperties),
-			new FrameworkPropertyMetadata(DefaultContentConverterVersion, FrameworkPropertyMetadataOptions.Inherits));
-		public static int GetContentConverterVersion(DependencyObject depo) => (int)depo.GetValue(ContentConverterVersionProperty);
-		public static void SetContentConverterVersion(DependencyObject depo, int value) => depo.SetValue(ContentConverterVersionProperty, value);
+		public static readonly AttachedProperty<int> ContentConverterVersionProperty =
+			AvaloniaProperty.RegisterAttached<AvaloniaObject, int>("ContentConverterVersion", typeof(ContentConverterProperties), DefaultContentConverterVersion, inherits: true);
+		public static int GetContentConverterVersion(AvaloniaObject depo) => depo.GetValue(ContentConverterVersionProperty);
+		public static void SetContentConverterVersion(AvaloniaObject depo, int value) => depo.SetValue(ContentConverterVersionProperty, value);
 
 		public const int DefaultContentConverterVersion = -1;
 	}

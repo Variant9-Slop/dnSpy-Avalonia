@@ -24,17 +24,17 @@ using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.BackgroundImage {
-	[Export(typeof(IWpfTextViewCreationListener))]
+	[Export(typeof(IAvaloniaTextViewCreationListener))]
 	[TextViewRole(PredefinedDsTextViewRoles.DocumentViewer)]
 	[TextViewRole(PredefinedDsTextViewRoles.CanHaveBackgroundImage)]
 	[ContentType(ContentTypes.Any)]
-	sealed class WpfTextViewCreationListener : IWpfTextViewCreationListener {
+	sealed class WpfTextViewCreationListener : IAvaloniaTextViewCreationListener {
 		readonly IImageSourceServiceProvider imageSourceServiceProvider;
 
 		[ImportingConstructor]
 		WpfTextViewCreationListener(IImageSourceServiceProvider imageSourceServiceProvider) => this.imageSourceServiceProvider = imageSourceServiceProvider;
 
-		public void TextViewCreated(IWpfTextView textView) =>
+		public void TextViewCreated(IAvaloniaTextView textView) =>
 			TextViewBackgroundImageService.InstallService(textView, imageSourceServiceProvider.Create(textView));
 	}
 }

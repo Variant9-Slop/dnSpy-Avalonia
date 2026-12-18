@@ -32,7 +32,18 @@
         xmlns:mvvm="using:dnSpy.Contracts.MVVM"
         xmlns:p="using:dnSpy.Properties"
         xmlns:search="using:dnSpy.Search"
-        xmlns:hexedsettings="using:dnSpy.Hex.HexEditor">
+        xmlns:hexedsettings="using:dnSpy.Hex.HexEditor"
+        xmlns:tabssettings="using:dnSpy.Documents.Tabs.Settings"
+        xmlns:mainappsettings="using:dnSpy.MainApp.Settings"
+        xmlns:mvvmvc="using:dnSpy.Contracts.MVVM.Converters"
+        xmlns:bgImg="using:dnSpy.BackgroundImage.Dialog"
+        xmlns:codesettings="using:dnSpy.Text.CodeEditor"
+        xmlns:replsettings="using:dnSpy.Text.Repl"
+        xmlns:docvwrsettings="using:dnSpy.Documents.Tabs.DocViewer.Settings"
+        xmlns:outputsettings="using:dnSpy.Output.Settings"
+        xmlns:disasmsettingsx86="using:dnSpy.Disassembly.X86"
+        xmlns:disasmviewersettings="using:dnSpy.Disassembly.Viewer"
+        xmlns:bm="using:dnSpy.Bookmarks.Settings">
     <Styles.Resources>
         <ResourceDictionary>
             <!-- Other units' theme files (merged when compiled, so their type-keyed templates are found) -->
@@ -267,6 +278,1069 @@
                             <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding ZoomControl}" Content="{x:Static p:dnSpy_Resources.TextEditorZoomControl}" />
                         </Grid>
                     </GroupBox>
+                </Grid>
+            </DataTemplate>
+
+            <!-- Options dialog pages -->
+            <DataTemplate x:Key="{x:Type tabssettings:AssemblyExplorerAppSettingsPage}" x:DataType="tabssettings:AssemblyExplorerAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Grid.Column="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Label Grid.Row="0" Grid.Column="0" Margin="-5 0 5 0" Content="{x:Static p:dnSpy_Resources.AssemblyExplorerSettings_Filter}"/>
+                        <ComboBox Grid.Row="0" Grid.Column="1" Margin="0 0 0 0" HorizontalAlignment="Stretch" ItemsSource="{Binding DocumentFilterTypes}" SelectedItem="{Binding FilterDraggedItems}" DisplayMemberBinding="{Binding Text, x:DataType=tabssettings:DocumentFilterTypeVM}" VerticalContentAlignment="Stretch"/>
+                    </Grid>
+                    <CheckBox Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" IsChecked="{Binding ShowToken}" Content="{x:Static p:dnSpy_Resources.DisplaySettings_ShowTokens}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" IsChecked="{Binding ShowAssemblyVersion}" Content="{x:Static p:dnSpy_Resources.DisplaySettings_ShowAssemblyVersion}" />
+                    <CheckBox Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" IsChecked="{Binding ShowAssemblyPublicKeyToken}" Content="{x:Static p:dnSpy_Resources.DisplaySettings_ShowAssemblyPublicKeyToken}" />
+                    <CheckBox Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" IsChecked="{Binding SingleClickExpandsTreeViewChildren}" Content="{x:Static p:dnSpy_Resources.AssemblyExplorerSettings_SingleClickExpandNodes}" />
+                    <CheckBox Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" IsChecked="{Binding SyntaxHighlight}" Content="{x:Static p:dnSpy_Resources.AssemblyExplorerSettings_SyntaxHighlight}" />
+                    <GroupBox Grid.Row="6" Grid.Column="0" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.AssemblyExplorerSettings_Order}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <ComboBox Grid.Row="0" Margin="0 5 0 0" HorizontalAlignment="Stretch" ItemsSource="{Binding MemberKindsArray}" SelectedItem="{Binding MemberKind0}" DisplayMemberBinding="{Binding Text, x:DataType=tabssettings:MemberKindVM}" />
+                            <ComboBox Grid.Row="1" Margin="0 5 0 0" HorizontalAlignment="Stretch" ItemsSource="{Binding MemberKindsArray}" SelectedItem="{Binding MemberKind1}" DisplayMemberBinding="{Binding Text, x:DataType=tabssettings:MemberKindVM}" />
+                            <ComboBox Grid.Row="2" Margin="0 5 0 0" HorizontalAlignment="Stretch" ItemsSource="{Binding MemberKindsArray}" SelectedItem="{Binding MemberKind2}" DisplayMemberBinding="{Binding Text, x:DataType=tabssettings:MemberKindVM}" />
+                            <ComboBox Grid.Row="3" Margin="0 5 0 0" HorizontalAlignment="Stretch" ItemsSource="{Binding MemberKindsArray}" SelectedItem="{Binding MemberKind3}" DisplayMemberBinding="{Binding Text, x:DataType=tabssettings:MemberKindVM}" />
+                            <ComboBox Grid.Row="4" Margin="0 5 0 0" HorizontalAlignment="Stretch" ItemsSource="{Binding MemberKindsArray}" SelectedItem="{Binding MemberKind4}" DisplayMemberBinding="{Binding Text, x:DataType=tabssettings:MemberKindVM}" />
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type bgImg:AppSettingsPageImpl}" x:DataType="bgImg:AppSettingsPageImpl">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="4" Margin="0 0 0 0" HorizontalAlignment="Stretch" Name="settingsComboBox" DisplayMemberBinding="{Binding Name, x:DataType=bgImg:Settings}" ItemsSource="{Binding Settings}" SelectedItem="{Binding CurrentItem}" VerticalContentAlignment="Center" />
+
+                    <ctrls2:TextControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Margin="0 5 5 5" TextWrapping="Wrap" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Images}" />
+                    <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Margin="0 0 5 0"
+                                 IsEnabled="{Binding IsEnabled}"
+                                 Text="{Binding Images}"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Stretch"
+                                 VerticalContentAlignment="Top"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 MinLines="3"
+                                 MaxLines="3"
+                                 DragDrop.AllowDrop="True"
+                                 AcceptsReturn="True" />
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Button Grid.Row="0" Margin="0 0 0 0" Classes="EllipsisButton" Command="{Binding PickFilenamesCommand}" />
+                            <Button Grid.Row="1" Margin="0 5 0 0" Classes="EllipsisButton" Command="{Binding PickDirectoryCommand}" />
+                        </Grid>
+                    </Grid>
+
+                    <Label Grid.Row="3" Grid.Column="0" Margin="-5 0 5 0" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Placement}" Target="{Binding #imagePlacementComboBox}" IsEnabled="{Binding IsEnabled}" />
+                    <ComboBox Grid.Row="3" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" Name="imagePlacementComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding ImagePlacementVM.Items}" SelectedIndex="{Binding ImagePlacementVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="3" Grid.Column="2" Margin="0 0 5 0" Target="{Binding #opacityTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Opacity}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="3" Grid.Column="3" Margin="0 0 0 0" Name="opacityTextBox" Text="{Binding OpacityVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+
+                    <Label Grid.Row="4" Grid.Column="0" Margin="-5 0 5 0" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Stretch}" Target="{Binding #stretchComboBox}" IsEnabled="{Binding IsEnabled}" />
+                    <ComboBox Grid.Row="4" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" Name="stretchComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding StretchVM.Items}" SelectedIndex="{Binding StretchVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="4" Grid.Column="2" Margin="0 0 5 0" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Direction}" Target="{Binding #stretchDirectionComboBox}" IsEnabled="{Binding IsEnabled}" />
+                    <ComboBox Grid.Row="4" Grid.Column="3" Margin="0 0 0 0" HorizontalAlignment="Stretch" Name="stretchDirectionComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding StretchDirectionVM.Items}" SelectedIndex="{Binding StretchDirectionVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding IsEnabled}" />
+
+                    <Label Grid.Row="5" Grid.Column="0" Margin="-5 0 5 0" Target="{Binding #intervalTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Interval}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="5" Grid.Column="1" Margin="0 0 5 0" Name="intervalTextBox" Text="{Binding IntervalVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="5" Grid.Column="2" Margin="0 0 5 0" Target="{Binding #zoomTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Zoom}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="5" Grid.Column="3" Margin="0 0 0 0" Name="zoomTextBox" Text="{Binding ZoomVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+
+                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 0 5 0" IsChecked="{Binding IsRandom}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_RandomImage}" IsEnabled="{Binding IsEnabled}" />
+                    <CheckBox Grid.Row="6" Grid.Column="2" Grid.ColumnSpan="2" Margin="5 0 0 0" IsChecked="{Binding IsEnabled}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_ShowImages}" />
+
+                    <Label Grid.Row="7" Grid.Column="0" Margin="-5 0 5 0" Target="{Binding #horizontalOffsetTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_HorizontalOffset}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="7" Grid.Column="1" Margin="0 0 5 0" Name="horizontalOffsetTextBox" Text="{Binding HorizontalOffsetVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="7" Grid.Column="2" Margin="0 0 5 0" Target="{Binding #verticalOffsetTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_VerticalOffset}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="7" Grid.Column="3" Margin="0 0 0 0" Name="verticalOffsetTextBox" Text="{Binding VerticalOffsetVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+
+                    <Label Grid.Row="8" Grid.Column="0" Margin="-5 0 5 0" Target="{Binding #leftMarginPercentTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_LeftMarginPercent}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="8" Grid.Column="1" Margin="0 0 5 0" Name="leftMarginPercentTextBox" Text="{Binding LeftMarginWidthPercentVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="8" Grid.Column="2" Margin="0 0 5 0" Target="{Binding #rightMarginPercentTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_RightMarginPercent}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="8" Grid.Column="3" Margin="0 0 0 0" Name="rightMarginPercentTextBox" Text="{Binding RightMarginWidthPercentVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+
+                    <Label Grid.Row="9" Grid.Column="0" Margin="-5 0 5 0" Target="{Binding #topMarginPercentTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_TopMarginPercent}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="9" Grid.Column="1" Margin="0 0 5 0" Name="topMarginPercentTextBox" Text="{Binding TopMarginHeightPercentVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="9" Grid.Column="2" Margin="0 0 5 0" Target="{Binding #bottomMarginPercentTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_BottomMarginPercent}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="9" Grid.Column="3" Margin="0 0 0 0" Name="bottomMarginPercentTextBox" Text="{Binding BottomMarginHeightPercentVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+
+                    <Label Grid.Row="10" Grid.Column="0" Margin="-5 0 5 0" Target="{Binding #maxWidthTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_MaxWidth}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="10" Grid.Column="1" Margin="0 0 5 0" Name="maxWidthTextBox" Text="{Binding MaxWidthVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+                    <Label Grid.Row="10" Grid.Column="2" Margin="0 0 5 0" Target="{Binding #maxHeightTextBox}" Content="{x:Static p:dnSpy_Resources.BgImgSettings_MaxHeight}" IsEnabled="{Binding IsEnabled}" />
+                    <TextBox Grid.Row="10" Grid.Column="3" Margin="0 0 0 0" Name="maxHeightTextBox" Text="{Binding MaxHeightVM.StringValue}" IsEnabled="{Binding IsEnabled}" />
+
+                    <Button Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="4" Margin="0 0 0 0" Content="{x:Static p:dnSpy_Resources.BgImgSettings_Reset}" Command="{Binding ResetCommand}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type mainappsettings:GeneralAppSettingsPage}" x:DataType="mainappsettings:GeneralAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Row="0" Grid.Column="0" Margin="-5 0 5 0" Content="{x:Static p:dnSpy_Resources.GeneralSettings_Theme}" Target="{Binding #themeComboBox}" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" Name="themeComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mainappsettings:ThemeVM}" ItemsSource="{Binding ThemesVM}" SelectedItem="{Binding SelectedThemeVM}" VerticalContentAlignment="Center" />
+                    <CheckBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding WindowsExplorerIntegration}" IsVisible="{Binding IsWindowsExplorerIntegrationSupported}" Content="{x:Static p:dnSpy_Resources.IntegrateWithWindowsExplorer}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AllowMoreThanOneInstance}" Content="{x:Static p:dnSpy_Resources.AllowMoreThanOneInstance}" />
+                    <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding DecompileFullType}" Content="{x:Static p:dnSpy_Resources.DisplaySettings_DecompileType}" />
+                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding RestoreTabs}" Content="{x:Static p:dnSpy_Resources.DisplaySettings_RestoreTabs}" />
+                    <CheckBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UseMemoryMappedIO}" Content="{x:Static p:dnSpy_Resources.Options_Misc_UseMmapdIO}" />
+                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding CheckForUpdateOnStartup}" Content="{x:Static p:dnSpy_Resources.Options_Misc_CheckForUpdatesOnStartup}" />
+                    <Button Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Resources.Options_Misc_Button_EnableAllWarnings}" Command="{Binding ClearAllWarningsCommand}" />
+                    <Button Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Resources.Options_Misc_Button_ResetIgnoredUpdates}" Command="{Binding ResetIgnoredUpdatesCommand}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type mainappsettings:FontAppSettingsPage}" x:DataType="mainappsettings:FontAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.Resources>
+                        <mvvmvc:FontSizeConverter x:Key="fontSizeConverter" />
+                        <mainappsettings:FontFamilyVMConverter x:Key="fontFamilyVMConverter" />
+                    </Grid.Resources>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="100" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Row="0" Grid.Column="0" Margin="0 0 0 0" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" SelectedItem="{Binding SelectedFontAndColorOptions}" ItemsSource="{Binding FontAndColorOptions}" DisplayMemberBinding="{Binding DisplayName, x:DataType=mainappsettings:FontAndColorOptionsVM}" />
+                    <ComboBox Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" SelectedItem="{Binding SelectedFontAndColorOptions.FontFamilyVM}" ItemsSource="{Binding SelectedFontAndColorOptions.FontCollection.FontFamilies}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="mainappsettings:FontFamilyVM">
+                                <ContentPresenter Content="{Binding Converter={StaticResource fontFamilyVMConverter}, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedFontAndColorOptions.FontSize, Converter={StaticResource fontSizeConverter}}" IsEditable="True" Margin="5 5 0 0" HorizontalAlignment="Stretch">
+                        <ComboBoxItem>6</ComboBoxItem>
+                        <ComboBoxItem>7</ComboBoxItem>
+                        <ComboBoxItem>8</ComboBoxItem>
+                        <ComboBoxItem>9</ComboBoxItem>
+                        <ComboBoxItem>10</ComboBoxItem>
+                        <ComboBoxItem>11</ComboBoxItem>
+                        <ComboBoxItem>12</ComboBoxItem>
+                        <ComboBoxItem>13</ComboBoxItem>
+                        <ComboBoxItem>14</ComboBoxItem>
+                        <ComboBoxItem>15</ComboBoxItem>
+                        <ComboBoxItem>16</ComboBoxItem>
+                        <ComboBoxItem>17</ComboBoxItem>
+                        <ComboBoxItem>18</ComboBoxItem>
+                        <ComboBoxItem>19</ComboBoxItem>
+                        <ComboBoxItem>20</ComboBoxItem>
+                        <ComboBoxItem>21</ComboBoxItem>
+                        <ComboBoxItem>22</ComboBoxItem>
+                        <ComboBoxItem>23</ComboBoxItem>
+                        <ComboBoxItem>24</ComboBoxItem>
+                    </ComboBox>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type codesettings:GeneralAppSettingsPage}" x:DataType="codesettings:GeneralAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding UseVirtualSpace}" IsEnabled="{Binding UseVirtualSpaceEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorVirtualSpace}" />
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding WordWrap}" IsEnabled="{Binding WordWrapEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorWordWrap}" />
+                    <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding ShowLineNumbers}" Content="{x:Static p:dnSpy_Resources.TextEditorLineNumbers}" />
+                    <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding HighlightCurrentLine}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightCurrentLine}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type codesettings:ScrollBarsAppSettingsPage}" x:DataType="codesettings:ScrollBarsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding HorizontalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorHorizontalScrollBar}" />
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding VerticalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorVerticalScrollBar}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type codesettings:TabsAppSettingsPage}" x:DataType="codesettings:TabsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Row="0" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #tabSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorTabSize}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="tabSizeTextBox" Text="{Binding TabSizeVM.StringValue}" />
+                    <Label Grid.Row="1" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #indentSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorIndentSize}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="indentSizeTextBox" Text="{Binding IndentSizeVM.StringValue}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ConvertTabsToSpaces}" Content="{x:Static p:dnSpy_Resources.TextEditorConvertTabsToSpaces}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type codesettings:AdvancedAppSettingsPage}" x:DataType="codesettings:AdvancedAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!--
+                    <GroupBox Grid.Row="0" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.GeneralSettings}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding ReferenceHighlighting}" Content="{x:Static p:dnSpy_Resources.TextEditorReferenceHighlighting}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding HighlightRelatedKeywords}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightRelatedKeywords}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding HighlightMatchingBrace}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightMatchingBrace}" />
+                            <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding LineSeparators}" Content="{x:Static p:dnSpy_Resources.TextEditorLineSeparators}" />
+                            <CheckBox Grid.Row="4" Margin="0 5 0 0" IsChecked="{Binding ShowBlockStructure}" Content="{x:Static p:dnSpy_Resources.TextEditorShowStructureLines}" />
+                            <ComboBox Grid.Row="5" Margin="0 5 0 0" HorizontalAlignment="Stretch" Name="blockStructureLineKindComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding BlockStructureLineKindVM.Items}" SelectedIndex="{Binding BlockStructureLineKindVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding ShowBlockStructure}" />
+                        </Grid>
+                    </GroupBox>
+                    -->
+                    <GroupBox Grid.Row="1" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorLineHeight}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding CompressEmptyOrWhitespaceLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressEmptyOrWhitespaceLines}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding CompressNonLetterLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressNonLetterLines}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding MinimumLineSpacing}" Content="{x:Static p:dnSpy_Resources.TextEditorMinimumLineSpacing}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="2" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorMargins}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding SelectionMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorSelectionMargin}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding GlyphMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorGlyphMargin}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="3" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorZoom}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding MouseWheelZoom}" Content="{x:Static p:dnSpy_Resources.TextEditorMouseWheelZoom}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding ZoomControl}" Content="{x:Static p:dnSpy_Resources.TextEditorZoomControl}" />
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type replsettings:GeneralAppSettingsPage}" x:DataType="replsettings:GeneralAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!--TODO: ReplEditorOperations doesn't support virtual space
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding UseVirtualSpace}" IsEnabled="{Binding UseVirtualSpaceEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorVirtualSpace}" />
+                    -->
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding WordWrap}" IsEnabled="{Binding WordWrapEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorWordWrap}" />
+                    <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding ShowLineNumbers}" Content="{x:Static p:dnSpy_Resources.TextEditorLineNumbers}" />
+                    <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding HighlightCurrentLine}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightCurrentLine}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type replsettings:ScrollBarsAppSettingsPage}" x:DataType="replsettings:ScrollBarsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding HorizontalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorHorizontalScrollBar}" />
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding VerticalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorVerticalScrollBar}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type replsettings:TabsAppSettingsPage}" x:DataType="replsettings:TabsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Row="0" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #tabSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorTabSize}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="tabSizeTextBox" Text="{Binding TabSizeVM.StringValue}" />
+                    <Label Grid.Row="1" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #indentSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorIndentSize}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="indentSizeTextBox" Text="{Binding IndentSizeVM.StringValue}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ConvertTabsToSpaces}" Content="{x:Static p:dnSpy_Resources.TextEditorConvertTabsToSpaces}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type replsettings:AdvancedAppSettingsPage}" x:DataType="replsettings:AdvancedAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!--
+                    <GroupBox Grid.Row="0" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.GeneralSettings}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding ReferenceHighlighting}" Content="{x:Static p:dnSpy_Resources.TextEditorReferenceHighlighting}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding HighlightRelatedKeywords}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightRelatedKeywords}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding HighlightMatchingBrace}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightMatchingBrace}" />
+                            <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding LineSeparators}" Content="{x:Static p:dnSpy_Resources.TextEditorLineSeparators}" />
+                            <CheckBox Grid.Row="4" Margin="0 5 0 0" IsChecked="{Binding ShowBlockStructure}" Content="{x:Static p:dnSpy_Resources.TextEditorShowStructureLines}" />
+                            <ComboBox Grid.Row="5" Margin="0 5 0 0" HorizontalAlignment="Stretch" Name="blockStructureLineKindComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding BlockStructureLineKindVM.Items}" SelectedIndex="{Binding BlockStructureLineKindVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding ShowBlockStructure}" />
+                        </Grid>
+                    </GroupBox>
+                    -->
+                    <GroupBox Grid.Row="1" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorLineHeight}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding CompressEmptyOrWhitespaceLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressEmptyOrWhitespaceLines}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding CompressNonLetterLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressNonLetterLines}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding MinimumLineSpacing}" Content="{x:Static p:dnSpy_Resources.TextEditorMinimumLineSpacing}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="2" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorMargins}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding SelectionMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorSelectionMargin}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding GlyphMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorGlyphMargin}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="3" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorZoom}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding MouseWheelZoom}" Content="{x:Static p:dnSpy_Resources.TextEditorMouseWheelZoom}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding ZoomControl}" Content="{x:Static p:dnSpy_Resources.TextEditorZoomControl}" />
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type docvwrsettings:GeneralAppSettingsPage}" x:DataType="docvwrsettings:GeneralAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding UseVirtualSpace}" IsEnabled="{Binding UseVirtualSpaceEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorVirtualSpace}" />
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding WordWrap}" IsEnabled="{Binding WordWrapEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorWordWrap}" />
+                    <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding ShowLineNumbers}" Content="{x:Static p:dnSpy_Resources.TextEditorLineNumbers}" />
+                    <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding HighlightCurrentLine}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightCurrentLine}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type docvwrsettings:ScrollBarsAppSettingsPage}" x:DataType="docvwrsettings:ScrollBarsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding HorizontalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorHorizontalScrollBar}" />
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding VerticalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorVerticalScrollBar}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type docvwrsettings:TabsAppSettingsPage}" x:DataType="docvwrsettings:TabsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Row="0" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #tabSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorTabSize}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="tabSizeTextBox" Text="{Binding TabSizeVM.StringValue}" />
+                    <Label Grid.Row="1" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #indentSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorIndentSize}" IsEnabled="False" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="indentSizeTextBox" Text="{Binding IndentSizeVM.StringValue}" IsEnabled="False" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ConvertTabsToSpaces}" Content="{x:Static p:dnSpy_Resources.TextEditorConvertTabsToSpaces}" IsEnabled="False" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type docvwrsettings:AdvancedAppSettingsPage}" x:DataType="docvwrsettings:AdvancedAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <GroupBox Grid.Row="0" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.GeneralSettings}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding ReferenceHighlighting}" Content="{x:Static p:dnSpy_Resources.TextEditorReferenceHighlighting}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding HighlightRelatedKeywords}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightRelatedKeywords}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding HighlightMatchingBrace}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightMatchingBrace}" />
+                            <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding LineSeparators}" Content="{x:Static p:dnSpy_Resources.TextEditorLineSeparators}" />
+                            <CheckBox Grid.Row="4" Margin="0 5 0 0" IsChecked="{Binding ShowBlockStructure}" Content="{x:Static p:dnSpy_Resources.TextEditorShowStructureLines}" />
+                            <ComboBox Grid.Row="5" Margin="0 5 0 0" HorizontalAlignment="Stretch" Name="blockStructureLineKindComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding BlockStructureLineKindVM.Items}" SelectedIndex="{Binding BlockStructureLineKindVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding ShowBlockStructure}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="1" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorLineHeight}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding CompressEmptyOrWhitespaceLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressEmptyOrWhitespaceLines}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding CompressNonLetterLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressNonLetterLines}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding MinimumLineSpacing}" Content="{x:Static p:dnSpy_Resources.TextEditorMinimumLineSpacing}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="2" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorMargins}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding SelectionMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorSelectionMargin}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding GlyphMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorGlyphMargin}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="3" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorZoom}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding MouseWheelZoom}" Content="{x:Static p:dnSpy_Resources.TextEditorMouseWheelZoom}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding ZoomControl}" Content="{x:Static p:dnSpy_Resources.TextEditorZoomControl}" />
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type outputsettings:GeneralAppSettingsPage}" x:DataType="outputsettings:GeneralAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UseVirtualSpace}" IsEnabled="{Binding UseVirtualSpaceEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorVirtualSpace}" />
+                    <CheckBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding WordWrap}" IsEnabled="{Binding WordWrapEnabled}" Content="{x:Static p:dnSpy_Resources.TextEditorWordWrap}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowLineNumbers}" Content="{x:Static p:dnSpy_Resources.TextEditorLineNumbers}" />
+                    <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding HighlightCurrentLine}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightCurrentLine}" />
+                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowTimestamps}" Content="{x:Static p:dnSpy_Resources.TextEditorShowTimestamps}" />
+                    <Label Grid.Row="5" Grid.Column="0" Margin="-5 5 0 0" Content="{x:Static p:dnSpy_Resources.TimestampDateTimeFormat}" />
+                    <TextBox Grid.Row="5" Grid.Column="1" Margin="5 5 0 0" Text="{Binding TimestampDateTimeFormat}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type outputsettings:ScrollBarsAppSettingsPage}" x:DataType="outputsettings:ScrollBarsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding HorizontalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorHorizontalScrollBar}" />
+                    <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding VerticalScrollBar}" Content="{x:Static p:dnSpy_Resources.TextEditorVerticalScrollBar}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type outputsettings:TabsAppSettingsPage}" x:DataType="outputsettings:TabsAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Row="0" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #tabSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorTabSize}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="tabSizeTextBox" Text="{Binding TabSizeVM.StringValue}" />
+                    <Label Grid.Row="1" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #indentSizeTextBox}" Content="{x:Static p:dnSpy_Resources.TextEditorIndentSize}" IsEnabled="False" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="indentSizeTextBox" Text="{Binding IndentSizeVM.StringValue}" IsEnabled="False" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ConvertTabsToSpaces}" Content="{x:Static p:dnSpy_Resources.TextEditorConvertTabsToSpaces}" IsEnabled="False" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type outputsettings:AdvancedAppSettingsPage}" x:DataType="outputsettings:AdvancedAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!--
+                    <GroupBox Grid.Row="0" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.GeneralSettings}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding ReferenceHighlighting}" Content="{x:Static p:dnSpy_Resources.TextEditorReferenceHighlighting}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding HighlightRelatedKeywords}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightRelatedKeywords}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding HighlightMatchingBrace}" Content="{x:Static p:dnSpy_Resources.TextEditorHighlightMatchingBrace}" />
+                            <CheckBox Grid.Row="3" Margin="0 5 0 0" IsChecked="{Binding LineSeparators}" Content="{x:Static p:dnSpy_Resources.TextEditorLineSeparators}" />
+                            <CheckBox Grid.Row="4" Margin="0 5 0 0" IsChecked="{Binding ShowBlockStructure}" Content="{x:Static p:dnSpy_Resources.TextEditorShowStructureLines}" />
+                            <ComboBox Grid.Row="5" Margin="0 5 0 0" HorizontalAlignment="Stretch" Name="blockStructureLineKindComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding BlockStructureLineKindVM.Items}" SelectedIndex="{Binding BlockStructureLineKindVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding ShowBlockStructure}" />
+                        </Grid>
+                    </GroupBox>
+                    -->
+                    <GroupBox Grid.Row="1" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorLineHeight}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding CompressEmptyOrWhitespaceLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressEmptyOrWhitespaceLines}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding CompressNonLetterLines}" Content="{x:Static p:dnSpy_Resources.TextEditorCompressNonLetterLines}" />
+                            <CheckBox Grid.Row="2" Margin="0 5 0 0" IsChecked="{Binding MinimumLineSpacing}" Content="{x:Static p:dnSpy_Resources.TextEditorMinimumLineSpacing}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="2" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorMargins}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding SelectionMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorSelectionMargin}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding GlyphMargin}" Content="{x:Static p:dnSpy_Resources.TextEditorGlyphMargin}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox Grid.Row="3" Margin="0 5 0 0" Header="{x:Static p:dnSpy_Resources.TextEditorZoom}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Grid.Row="0" Margin="0 5 0 0" IsChecked="{Binding MouseWheelZoom}" Content="{x:Static p:dnSpy_Resources.TextEditorMouseWheelZoom}" />
+                            <CheckBox Grid.Row="1" Margin="0 5 0 0" IsChecked="{Binding ZoomControl}" Content="{x:Static p:dnSpy_Resources.TextEditorZoomControl}" />
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type bm:BookmarksAppSettingsPage}" x:DataType="bm:BookmarksAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Margin="0 0 0 0" IsChecked="{Binding Settings.SyntaxHighlight}" Content="{x:Static p:dnSpy_Resources.BookmarksSettings_SyntaxHighlight}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type disasmviewersettings:DisassemblyAppSettingsPage}" x:DataType="disasmviewersettings:DisassemblyAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Label Grid.Row="0" Grid.Column="0" Margin="-5 0 5 0" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_X86AssemblerSyntax}" Target="{Binding #x86DisassemblerComboBox}" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Margin="0 0 5 0" HorizontalAlignment="Stretch" Name="x86DisassemblerComboBox" DisplayMemberBinding="{Binding Name, x:DataType=disasmviewersettings:X86DisassemblerVM}" ItemsSource="{Binding X86DisassemblerVM}" SelectedItem="{Binding SelectedX86DisassemblerVM}" VerticalContentAlignment="Center" />
+                    <CheckBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding NewTab}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_NewTab}"/>
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding Settings.ShowInstructionAddress}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowInstructionAddress}"/>
+                    <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding Settings.ShowInstructionBytes}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowInstructionBytes}"/>
+                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding Settings.ShowILCode}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowILCode}"/>
+                    <CheckBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding Settings.ShowCode}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowCode}"/>
+                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding Settings.EmptyLineBetweenBasicBlocks}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_EmptyLineBetweenBasicBlocks}"/>
+                    <CheckBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding Settings.AddLabels}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AddLabels}"/>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type disasmsettingsx86:MasmAppSettingsPage}" x:DataType="disasmsettingsx86:MasmAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercasePrefixes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCasePrefixes}"/>
+                    <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercasePrefixes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseMnemonics.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseMnemonics}"/>
+                    <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseMnemonics.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseRegisters.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseRegisters}"/>
+                    <TextBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseRegisters.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseKeywords.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseKeywords}"/>
+                    <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseKeywords.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseHex.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseHex}"/>
+                    <TextBox Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseHex.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseAll.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseAll}"/>
+                    <TextBox Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseAll.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceAfterOperandSeparator.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterOperandSeparator}"/>
+                    <TextBox Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceAfterOperandSeparator.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceAfterMemoryBracket.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterMemoryBracket}"/>
+                    <TextBox Grid.Row="15" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceAfterMemoryBracket.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="16" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceBetweenMemoryAddOperators.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpacesBetweenMemoryAddOperators}"/>
+                    <TextBox Grid.Row="17" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceBetweenMemoryAddOperators.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="18" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceBetweenMemoryMulOperators.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpacesBetweenMemoryMulOperators}"/>
+                    <TextBox Grid.Row="19" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceBetweenMemoryMulOperators.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="20" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ScaleBeforeIndex.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ScaleBeforeIndex}"/>
+                    <TextBox Grid.Row="21" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ScaleBeforeIndex.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="22" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowScale.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowScale}"/>
+                    <TextBox Grid.Row="23" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowScale.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="24" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowSegmentRegister.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowSegmentRegister}"/>
+                    <TextBox Grid.Row="25" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowSegmentRegister.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="26" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowZeroDisplacements.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowZeroDisplacements}"/>
+                    <TextBox Grid.Row="27" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowZeroDisplacements.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="28" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding LeadingZeroes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_LeadingZeroes}"/>
+                    <TextBox Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding LeadingZeroes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="30" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding BranchLeadingZeroes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_BranchLeadingZeroes}"/>
+                    <TextBox Grid.Row="31" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding BranchLeadingZeroes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="32" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SmallHexNumbersInDecimal.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SmallHexNumbersInDecimal}"/>
+                    <TextBox Grid.Row="33" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SmallHexNumbersInDecimal.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="34" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AddLeadingZeroToHexNumbers.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AddLeadingZeroToHexNumbers}"/>
+                    <TextBox Grid.Row="35" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AddLeadingZeroToHexNumbers.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="36" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SignedImmediateOperands.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SignedImmediateOperands}"/>
+                    <TextBox Grid.Row="37" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SignedImmediateOperands.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="38" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SignedMemoryDisplacements.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SignedMemoryDisplacements}"/>
+                    <TextBox Grid.Row="39" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SignedMemoryDisplacements.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="40" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowMemorySize.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowMemorySize}"/>
+                    <TextBox Grid.Row="41" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowMemorySize.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="42" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding RipRelativeAddresses.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_RipRelativeAddresses}"/>
+                    <TextBox Grid.Row="43" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding RipRelativeAddresses.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="44" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowBranchSize.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowBranchSize}"/>
+                    <TextBox Grid.Row="45" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowBranchSize.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="46" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UsePseudoOps.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UsePseudoOps}"/>
+                    <TextBox Grid.Row="47" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UsePseudoOps.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="48" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowSymbolAddress.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowSymbolAddress}"/>
+                    <TextBox Grid.Row="49" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowSymbolAddress.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="50" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UseHexNumbers.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UseHexNumbers}"/>
+                    <TextBox Grid.Row="51" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UseHexNumbers.Disassembly, Mode=OneWay}" />
+                    <Label Grid.Row="52" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #opColumnTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_OperandColumn}" />
+                    <TextBox Grid.Row="52" Grid.Column="1" Margin="5 5 0 0" Name="opColumnTextBox" Text="{Binding OperandColumnVM.StringValue}" />
+                    <Label Grid.Row="53" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #hexPrefixTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_HexPrefix}" />
+                    <TextBox Grid.Row="53" Grid.Column="1" Margin="5 5 0 0" Name="hexPrefixTextBox" Text="{Binding HexPrefix}" />
+                    <Label Grid.Row="54" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #hexSuffixTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_HexSuffix}" />
+                    <TextBox Grid.Row="54" Grid.Column="1" Margin="5 5 0 0" Name="hexSuffixTextBox" Text="{Binding HexSuffix}" />
+                    <Label Grid.Row="55" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #digitSeparatorTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_DigitSeparator}" />
+                    <TextBox Grid.Row="55" Grid.Column="1" Margin="5 5 0 0" Name="digitSeparatorTextBox" Text="{Binding DigitSeparator}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type disasmsettingsx86:NasmAppSettingsPage}" x:DataType="disasmsettingsx86:NasmAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercasePrefixes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCasePrefixes}"/>
+                    <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercasePrefixes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseMnemonics.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseMnemonics}"/>
+                    <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseMnemonics.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseRegisters.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseRegisters}"/>
+                    <TextBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseRegisters.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseKeywords.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseKeywords}"/>
+                    <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseKeywords.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseHex.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseHex}"/>
+                    <TextBox Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseHex.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseAll.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseAll}"/>
+                    <TextBox Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseAll.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceAfterOperandSeparator.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterOperandSeparator}"/>
+                    <TextBox Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceAfterOperandSeparator.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceAfterMemoryBracket.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterMemoryBracket}"/>
+                    <TextBox Grid.Row="15" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceAfterMemoryBracket.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="16" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceBetweenMemoryAddOperators.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpacesBetweenMemoryAddOperators}"/>
+                    <TextBox Grid.Row="17" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceBetweenMemoryAddOperators.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="18" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceBetweenMemoryMulOperators.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpacesBetweenMemoryMulOperators}"/>
+                    <TextBox Grid.Row="19" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceBetweenMemoryMulOperators.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="20" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ScaleBeforeIndex.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ScaleBeforeIndex}"/>
+                    <TextBox Grid.Row="21" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ScaleBeforeIndex.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="22" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowScale.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowScale}"/>
+                    <TextBox Grid.Row="23" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowScale.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="24" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowSegmentRegister.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowSegmentRegister}"/>
+                    <TextBox Grid.Row="25" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowSegmentRegister.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="26" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowZeroDisplacements.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowZeroDisplacements}"/>
+                    <TextBox Grid.Row="27" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowZeroDisplacements.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="28" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding LeadingZeroes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_LeadingZeroes}"/>
+                    <TextBox Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding LeadingZeroes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="30" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding BranchLeadingZeroes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_BranchLeadingZeroes}"/>
+                    <TextBox Grid.Row="31" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding BranchLeadingZeroes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="32" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SmallHexNumbersInDecimal.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SmallHexNumbersInDecimal}"/>
+                    <TextBox Grid.Row="33" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SmallHexNumbersInDecimal.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="34" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AddLeadingZeroToHexNumbers.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AddLeadingZeroToHexNumbers}"/>
+                    <TextBox Grid.Row="35" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AddLeadingZeroToHexNumbers.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="36" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SignedImmediateOperands.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SignedImmediateOperands}"/>
+                    <TextBox Grid.Row="37" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SignedImmediateOperands.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="38" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SignedMemoryDisplacements.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SignedMemoryDisplacements}"/>
+                    <TextBox Grid.Row="39" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SignedMemoryDisplacements.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="40" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowMemorySize.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowMemorySize}"/>
+                    <TextBox Grid.Row="41" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowMemorySize.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="42" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding RipRelativeAddresses.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_RipRelativeAddresses}"/>
+                    <TextBox Grid.Row="43" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding RipRelativeAddresses.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="44" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowBranchSize.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowBranchSize}"/>
+                    <TextBox Grid.Row="45" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowBranchSize.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="46" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UsePseudoOps.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UsePseudoOps}"/>
+                    <TextBox Grid.Row="47" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UsePseudoOps.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="48" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowSymbolAddress.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowSymbolAddress}"/>
+                    <TextBox Grid.Row="49" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowSymbolAddress.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="50" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UseHexNumbers.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UseHexNumbers}"/>
+                    <TextBox Grid.Row="51" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UseHexNumbers.Disassembly, Mode=OneWay}" />
+                    <Label Grid.Row="52" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #opColumnTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_OperandColumn}" />
+                    <TextBox Grid.Row="52" Grid.Column="1" Margin="5 5 0 0" Name="opColumnTextBox" Text="{Binding OperandColumnVM.StringValue}" />
+                    <Label Grid.Row="53" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #hexPrefixTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_HexPrefix}" />
+                    <TextBox Grid.Row="53" Grid.Column="1" Margin="5 5 0 0" Name="hexPrefixTextBox" Text="{Binding HexPrefix}" />
+                    <Label Grid.Row="54" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #hexSuffixTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_HexSuffix}" />
+                    <TextBox Grid.Row="54" Grid.Column="1" Margin="5 5 0 0" Name="hexSuffixTextBox" Text="{Binding HexSuffix}" />
+                    <Label Grid.Row="55" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #digitSeparatorTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_DigitSeparator}" />
+                    <TextBox Grid.Row="55" Grid.Column="1" Margin="5 5 0 0" Name="digitSeparatorTextBox" Text="{Binding DigitSeparator}" />
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="{x:Type disasmsettingsx86:GasAppSettingsPage}" x:DataType="disasmsettingsx86:GasAppSettingsPage">
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercasePrefixes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCasePrefixes}"/>
+                    <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercasePrefixes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseMnemonics.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseMnemonics}"/>
+                    <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseMnemonics.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseRegisters.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseRegisters}"/>
+                    <TextBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseRegisters.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseHex.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseHex}"/>
+                    <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseHex.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UppercaseAll.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UpperCaseAll}"/>
+                    <TextBox Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UppercaseAll.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceAfterOperandSeparator.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterOperandSeparator}"/>
+                    <TextBox Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceAfterOperandSeparator.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SpaceAfterMemoryBracket.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterMemoryBracket}"/>
+                    <TextBox Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SpaceAfterMemoryBracket.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding GasSpaceAfterMemoryOperandComma.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SpaceAfterMemoryOperandComma}"/>
+                    <TextBox Grid.Row="15" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding GasSpaceAfterMemoryOperandComma.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="16" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowScale.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowScale}"/>
+                    <TextBox Grid.Row="17" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowScale.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="18" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AlwaysShowSegmentRegister.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AlwaysShowSegmentRegister}"/>
+                    <TextBox Grid.Row="19" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AlwaysShowSegmentRegister.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="20" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowZeroDisplacements.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowZeroDisplacements}"/>
+                    <TextBox Grid.Row="21" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowZeroDisplacements.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="22" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding LeadingZeroes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_LeadingZeroes}"/>
+                    <TextBox Grid.Row="23" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding LeadingZeroes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="24" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding BranchLeadingZeroes.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_BranchLeadingZeroes}"/>
+                    <TextBox Grid.Row="25" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding BranchLeadingZeroes.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="26" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SmallHexNumbersInDecimal.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SmallHexNumbersInDecimal}"/>
+                    <TextBox Grid.Row="27" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SmallHexNumbersInDecimal.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="28" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding AddLeadingZeroToHexNumbers.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_AddLeadingZeroToHexNumbers}"/>
+                    <TextBox Grid.Row="29" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding AddLeadingZeroToHexNumbers.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="30" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SignedImmediateOperands.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SignedImmediateOperands}"/>
+                    <TextBox Grid.Row="31" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SignedImmediateOperands.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="32" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding SignedMemoryDisplacements.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_SignedMemoryDisplacements}"/>
+                    <TextBox Grid.Row="33" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding SignedMemoryDisplacements.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="34" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding RipRelativeAddresses.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_RipRelativeAddresses}"/>
+                    <TextBox Grid.Row="35" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding RipRelativeAddresses.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="36" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UsePseudoOps.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UsePseudoOps}"/>
+                    <TextBox Grid.Row="37" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UsePseudoOps.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="38" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding ShowSymbolAddress.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowSymbolAddress}"/>
+                    <TextBox Grid.Row="39" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding ShowSymbolAddress.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="40" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding GasNakedRegisters.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_NakedRegisters}"/>
+                    <TextBox Grid.Row="41" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding GasNakedRegisters.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="42" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding GasShowMnemonicSizeSuffix.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_ShowMnemonicSizeSuffix}"/>
+                    <TextBox Grid.Row="43" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding GasShowMnemonicSizeSuffix.Disassembly, Mode=OneWay}" />
+                    <CheckBox Grid.Row="44" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" IsChecked="{Binding UseHexNumbers.Value}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_UseHexNumbers}"/>
+                    <TextBox Grid.Row="45" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 5 0 0" Background="Transparent" IsReadOnly="True" TextWrapping="NoWrap" Text="{Binding UseHexNumbers.Disassembly, Mode=OneWay}" />
+                    <Label Grid.Row="46" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #opColumnTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_OperandColumn}" />
+                    <TextBox Grid.Row="46" Grid.Column="1" Margin="5 5 0 0" Name="opColumnTextBox" Text="{Binding OperandColumnVM.StringValue}" />
+                    <Label Grid.Row="47" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #hexPrefixTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_HexPrefix}" />
+                    <TextBox Grid.Row="47" Grid.Column="1" Margin="5 5 0 0" Name="hexPrefixTextBox" Text="{Binding HexPrefix}" />
+                    <Label Grid.Row="48" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #hexSuffixTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_HexSuffix}" />
+                    <TextBox Grid.Row="48" Grid.Column="1" Margin="5 5 0 0" Name="hexSuffixTextBox" Text="{Binding HexSuffix}" />
+                    <Label Grid.Row="49" Grid.Column="0" Margin="-5 5 0 0" Target="{Binding #digitSeparatorTextBox}" Content="{x:Static p:dnSpy_Resources.DisassemblySettings_DigitSeparator}" />
+                    <TextBox Grid.Row="49" Grid.Column="1" Margin="5 5 0 0" Name="digitSeparatorTextBox" Text="{Binding DigitSeparator}" />
                 </Grid>
             </DataTemplate>
         </ResourceDictionary>

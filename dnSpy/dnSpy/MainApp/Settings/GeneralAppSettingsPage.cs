@@ -94,6 +94,8 @@ namespace dnSpy.MainApp.Settings {
 		}
 		ThemeVM? selectedThemeVM;
 
+		public bool IsWindowsExplorerIntegrationSupported => windowsExplorerIntegrationService.IsSupported;
+
 		public bool? WindowsExplorerIntegration {
 			get => windowsExplorerIntegration;
 			set {

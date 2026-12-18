@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Settings.Dialog;
 
@@ -37,14 +37,14 @@ namespace dnSpy.Settings.Dialog {
 		public void OnNewArgs(IAppCommandLineArgs args) {
 			if (!args.HasArgument(ARG_NAME))
 				return;
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				var guidString = args.GetArgumentValue(ARG_NAME);
 				var guid = TryParse(guidString);
 				if (guid is not null)
 					appSettingsService.Value.Show(guid.Value);
 				else
 					appSettingsService.Value.Show();
-			}));
+			}, DispatcherPriority.Background);
 		}
 
 		static Guid? TryParse(string? guidString) {

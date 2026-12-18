@@ -22,10 +22,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Threading;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.MVVM;
@@ -88,11 +90,13 @@ namespace dnSpy.Settings.Dialog {
 			converterVersion = ContentConverterProperties.DefaultContentConverterVersion + 1;
 		}
 
+		static readonly Cursor waitCursor = new Cursor(StandardCursorType.Wait);
+
 		object? IPageUIObjectLoader.GetUIObject(AppSettingsPage page) {
 			Debug2.Assert(appSettingsDlg is not null);
 			var oldCursor = appSettingsDlg.Cursor;
 			try {
-				appSettingsDlg.Cursor = Cursors.Wait;
+				appSettingsDlg.Cursor = waitCursor;
 				return page.UIObject;
 			}
 			finally {
@@ -125,7 +129,7 @@ namespace dnSpy.Settings.Dialog {
 
 			ContentConverterProperties.SetContentConverter(appSettingsDlg, this);
 			ContentConverterProperties.SetContentConverterVersion(appSettingsDlg, converterVersion);
-			appSettingsDlg.Owner = ownerWindow ?? throw new ArgumentNullException(nameof(ownerWindow));
+			appSettingsDlg.DialogOwner = ownerWindow ?? throw new ArgumentNullException(nameof(ownerWindow));
 
 			AppSettingsPageVM? selectedItem = null;
 			if (guid is not null)
@@ -169,8 +173,8 @@ namespace dnSpy.Settings.Dialog {
 				appSettingsDlg.searchTextBox.Focus();
 				appSettingsDlg.searchTextBox.SelectAll();
 			});
-			appSettingsDlg.InputBindings.Add(new KeyBinding(cmd, Key.E, ModifierKeys.Control));
-			appSettingsDlg.InputBindings.Add(new KeyBinding(cmd, Key.F, ModifierKeys.Control));
+			ControlCommands.AddKey(appSettingsDlg, cmd, KeyModifiers.Control, Key.E);
+			ControlCommands.AddKey(appSettingsDlg, cmd, KeyModifiers.Control, Key.F);
 		}
 
 		void FilterTreeView(string searchText) {
@@ -205,9 +209,9 @@ namespace dnSpy.Settings.Dialog {
 					pageContext.TreeView.SelectItems(new[] { first });
 					// The treeview steals the focus. It uses prio Loaded.
 					appSettingsDlg.searchTextBox.Focus();
-					pageContext.TreeView.UIObject.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => {
+					Dispatcher.UIThread.Post(() => {
 						appSettingsDlg.searchTextBox.Focus();
-					}));
+					}, DispatcherPriority.Loaded);
 				}
 			}
 		}
@@ -255,7 +259,7 @@ namespace dnSpy.Settings.Dialog {
 		readonly List<string> pageTitlesList = new List<string>();
 		readonly List<string> pageStringsList = new List<string>();
 
-		object IContentConverter.Convert(object content, object ownerControl) {
+		object? IContentConverter.Convert(object? content, object ownerControl) {
 			var result = TryConvert(content, ownerControl);
 			if (result is not null)
 				return result;
@@ -271,7 +275,7 @@ namespace dnSpy.Settings.Dialog {
 			return content;
 		}
 
-		object? TryConvert(object content, object ownerControl) {
+		object? TryConvert(object? content, object ownerControl) {
 			if (!isFiltering)
 				return null;
 			var textContent = content as string;
@@ -299,12 +303,10 @@ namespace dnSpy.Settings.Dialog {
 			}
 
 			TextElementFlags flags = 0;
-			switch (textTrimming) {
-			case TextTrimming.None: flags |= TextElementFlags.NoTrimming; break;
-			case TextTrimming.CharacterEllipsis: flags |= TextElementFlags.CharacterEllipsis; break;
-			case TextTrimming.WordEllipsis: flags |= TextElementFlags.WordEllipsis; break;
-			default: Debug.Fail($"Unknown trimming: {textTrimming}"); break;
-			}
+			if (textTrimming == TextTrimming.None) flags |= TextElementFlags.NoTrimming;
+			else if (textTrimming == TextTrimming.CharacterEllipsis) flags |= TextElementFlags.CharacterEllipsis;
+			else if (textTrimming == TextTrimming.WordEllipsis) flags |= TextElementFlags.WordEllipsis;
+			else Debug.Fail($"Unknown trimming: {textTrimming}");
 			switch (textWrapping) {
 			case TextWrapping.WrapWithOverflow: flags |= TextElementFlags.WrapWithOverflow; break;
 			case TextWrapping.NoWrap: flags |= TextElementFlags.NoWrap; break;
@@ -325,9 +327,9 @@ namespace dnSpy.Settings.Dialog {
 
 			treeView.UIObject.Padding = new Thickness(0, 2, 0, 2);
 			treeView.UIObject.BorderThickness = new Thickness(1);
-			treeView.UIObject.SetResourceReference(Control.BorderBrushProperty, "AppSettingsTreeViewBorder");
-			treeView.UIObject.SetResourceReference(Control.ForegroundProperty, "AppSettingsTreeViewForeground");
-			treeView.UIObject.SetResourceReference(Control.BackgroundProperty, "AppSettingsTreeViewBackground");
+			treeView.UIObject.Bind(TemplatedControl.BorderBrushProperty, treeView.UIObject.GetResourceObservable("AppSettingsTreeViewBorder"));
+			treeView.UIObject.Bind(TemplatedControl.ForegroundProperty, treeView.UIObject.GetResourceObservable("AppSettingsTreeViewForeground"));
+			treeView.UIObject.Bind(TemplatedControl.BackgroundProperty, treeView.UIObject.GetResourceObservable("AppSettingsTreeViewBackground"));
 
 			return treeView;
 		}

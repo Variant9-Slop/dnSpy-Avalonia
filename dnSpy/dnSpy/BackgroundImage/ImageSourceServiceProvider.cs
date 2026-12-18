@@ -27,7 +27,7 @@ using Microsoft.VisualStudio.Text.Editor;
 
 namespace dnSpy.BackgroundImage {
 	interface IImageSourceServiceProvider {
-		IImageSourceService Create(IWpfTextView wpfTextView);
+		IImageSourceService Create(IAvaloniaTextView wpfTextView);
 		IImageSourceService Create(WpfHexView wpfHexView);
 	}
 
@@ -46,7 +46,7 @@ namespace dnSpy.BackgroundImage {
 			imageSourceServices = new Dictionary<IBackgroundImageOptionDefinition, IImageSourceService>();
 		}
 
-		public IImageSourceService Create(IWpfTextView wpfTextView) {
+		public IImageSourceService Create(IAvaloniaTextView wpfTextView) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			return Create(backgroundImageOptionDefinitionService.GetOptionDefinition(wpfTextView));

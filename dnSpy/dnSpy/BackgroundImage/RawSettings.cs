@@ -20,8 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.BackgroundImage;
 using dnSpy.Contracts.Settings;
 

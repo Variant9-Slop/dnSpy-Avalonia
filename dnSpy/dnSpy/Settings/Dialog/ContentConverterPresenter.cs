@@ -17,64 +17,56 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls.Presenters;
 
 namespace dnSpy.Settings.Dialog {
 	sealed class ContentConverterPresenter : ContentPresenter {
-		public static readonly DependencyProperty OwnerControlProperty =
-			DependencyProperty.Register(nameof(OwnerControl), typeof(object), typeof(ContentConverterPresenter),
-			new UIPropertyMetadata(null, OwnerControlPropertyChangedCallback));
+		public static readonly StyledProperty<object?> OwnerControlProperty =
+			AvaloniaProperty.Register<ContentConverterPresenter, object?>(nameof(OwnerControl));
 
-		public object OwnerControl {
+		public object? OwnerControl {
 			get => GetValue(OwnerControlProperty);
 			set => SetValue(OwnerControlProperty, value);
 		}
 
-		static void OwnerControlPropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-			((ContentConverterPresenter)d).UpdateContent();
+		public static readonly StyledProperty<IContentConverter?> ContentConverterProperty =
+			AvaloniaProperty.Register<ContentConverterPresenter, IContentConverter?>(nameof(ContentConverter));
 
-		public static readonly DependencyProperty ContentConverterProperty =
-			DependencyProperty.Register(nameof(ContentConverter), typeof(IContentConverter), typeof(ContentConverterPresenter),
-			new UIPropertyMetadata(null, ContentConverterPropertyChangedCallback));
-
-		public IContentConverter ContentConverter {
-			get => (IContentConverter)GetValue(ContentConverterProperty);
+		public IContentConverter? ContentConverter {
+			get => GetValue(ContentConverterProperty);
 			set => SetValue(ContentConverterProperty, value);
 		}
 
-		static void ContentConverterPropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-			((ContentConverterPresenter)d).UpdateContent();
-
-		public static readonly DependencyProperty ContentConverterVersionProperty =
-			DependencyProperty.Register(nameof(ContentConverterVersion), typeof(int), typeof(ContentConverterPresenter),
-			new UIPropertyMetadata(ContentConverterProperties.DefaultContentConverterVersion, ContentConverterVersionPropertyChangedCallback));
+		public static readonly StyledProperty<int> ContentConverterVersionProperty =
+			AvaloniaProperty.Register<ContentConverterPresenter, int>(nameof(ContentConverterVersion), ContentConverterProperties.DefaultContentConverterVersion);
 
 		public int ContentConverterVersion {
-			get => (int)GetValue(ContentConverterVersionProperty);
+			get => GetValue(ContentConverterVersionProperty);
 			set => SetValue(ContentConverterVersionProperty, value);
 		}
 
-		static void ContentConverterVersionPropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-			((ContentConverterPresenter)d).UpdateContent();
+		public static readonly StyledProperty<object?> TextProperty =
+			AvaloniaProperty.Register<ContentConverterPresenter, object?>(nameof(Text));
 
-		public static readonly DependencyProperty TextProperty =
-			DependencyProperty.Register(nameof(Text), typeof(object), typeof(ContentConverterPresenter),
-			new UIPropertyMetadata(null, TextPropertyChangedCallback));
-
-		public object Text {
+		public object? Text {
 			get => GetValue(TextProperty);
 			set => SetValue(TextProperty, value);
 		}
 
-		static void TextPropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-			((ContentConverterPresenter)d).UpdateContent(e.NewValue);
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == OwnerControlProperty || change.Property == ContentConverterProperty || change.Property == ContentConverterVersionProperty)
+				UpdateContent();
+			else if (change.Property == TextProperty)
+				UpdateContent(change.NewValue);
+		}
 
 		void UpdateContent() => UpdateContent(Text);
-		void UpdateContent(object value) =>
+		void UpdateContent(object? value) =>
 			Content = CreateContent(value);
 
-		object CreateContent(object value) {
+		object? CreateContent(object? value) {
 			var ownerControl = OwnerControl;
 			if (ownerControl is null)
 				return value;

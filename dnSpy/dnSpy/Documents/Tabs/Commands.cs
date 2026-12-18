@@ -24,8 +24,10 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
@@ -310,6 +312,11 @@ namespace dnSpy.Documents.Tabs {
 
 	[ExportMenuItem(Header = "res:OpenContainingFolderCommand", Group = MenuConstants.GROUP_CTX_DOCUMENTS_OTHER, Order = 30)]
 	sealed class OpenContainingFolderCtxMenuCommand : MenuItemBase {
+		readonly IAppWindow appWindow;
+
+		[ImportingConstructor]
+		OpenContainingFolderCtxMenuCommand(IAppWindow appWindow) => this.appWindow = appWindow;
+
 		public override bool IsVisible(IMenuItemContext context) => GetFilename(context) is not null;
 
 		static string? GetFilename(IMenuItemContext context) {
@@ -330,9 +337,25 @@ namespace dnSpy.Documents.Tabs {
 			var filename = GetFilename(context);
 			if (filename is null)
 				return;
+			// Selecting the file needs explorer.exe
+			if (!OperatingSystem.IsWindows()) {
+				if (Path.GetDirectoryName(filename) is string folder)
+					_ = OpenFolderAsync(folder);
+				return;
+			}
 			var args = $"/select,{filename}";
 			try {
 				Process.Start(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = false });
+			}
+			catch (IOException) {
+			}
+			catch (Win32Exception) {
+			}
+		}
+
+		async Task OpenFolderAsync(string folder) {
+			try {
+				await appWindow.MainWindow.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
 			}
 			catch (IOException) {
 			}

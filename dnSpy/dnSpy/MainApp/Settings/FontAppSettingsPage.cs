@@ -26,10 +26,9 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Data.Converters;
+using Avalonia.Media;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Settings.AppearanceCategory;
@@ -107,7 +106,7 @@ namespace dnSpy.MainApp.Settings {
 			SelectedFontAndColorOptions = (uint)fontAppSettingsPageOptions.SelectedIndex < (uint)FontAndColorOptions.Count ? FontAndColorOptions[fontAppSettingsPageOptions.SelectedIndex] : GetBestFontAndColorOptions();
 
 			Task.Factory.StartNew(() =>
-				Fonts.SystemFontFamilies.Where(a => !FontUtilities.IsSymbol(a)).OrderBy(a => a.Source, StringComparer.CurrentCultureIgnoreCase).Select(a => new FontFamilyVM(a)).ToArray()
+				FontManager.Current.SystemFonts.Where(a => !FontUtilities.IsSymbol(a)).OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).Select(a => new FontFamilyVM(a)).ToArray()
 			)
 			.ContinueWith(t => {
 				var ex = t.Exception;
@@ -169,7 +168,7 @@ namespace dnSpy.MainApp.Settings {
 		public FontFamily FontFamily {
 			get => options.FontOption.FontFamily;
 			set {
-				if (options.FontOption.FontFamily is null || options.FontOption.FontFamily.Source != value.Source) {
+				if (options.FontOption.FontFamily is null || options.FontOption.FontFamily != value) {
 					options.FontOption.FontFamily = value;
 					OnPropertyChanged(nameof(FontFamily));
 				}
@@ -219,16 +218,16 @@ namespace dnSpy.MainApp.Settings {
 	}
 
 	sealed class FontFamilyVMConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
-			var vm = (FontFamilyVM)value;
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
+			var vm = (FontFamilyVM)value!;
 			if (!vm.IsMonospaced)
-				return new TextBlock { Text = vm.FontFamily.Source };
+				return new TextBlock { Text = vm.FontFamily.Name };
 			return new TextBlock() {
-				Text = vm.FontFamily.Source,
-				FontWeight = FontWeights.Bold,
+				Text = vm.FontFamily.Name,
+				FontWeight = FontWeight.Bold,
 			};
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

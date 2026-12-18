@@ -29,6 +29,6 @@ namespace dnSpy.Settings.Dialog {
 		/// <param name="content">Current content, usually a string</param>
 		/// <param name="ownerControl">Owner control</param>
 		/// <returns></returns>
-		object Convert(object content, object ownerControl);
+		object? Convert(object? content, object ownerControl);
 	}
 }

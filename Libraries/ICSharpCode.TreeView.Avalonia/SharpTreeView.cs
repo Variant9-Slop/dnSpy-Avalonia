@@ -226,8 +226,10 @@ namespace ICSharpCode.TreeView
 		protected override void ClearContainerForItemOverride(Control container)
 		{
 			var item2 = container as SharpTreeViewItem;
+			// Null, not cleared: a cleared container would inherit the tree's data context, which its node view's
+			// bindings (typed to a node) can't use
 			if (item2 != null)
-				item2.ClearValue(DataContextProperty);
+				item2.DataContext = null;
 			base.ClearContainerForItemOverride(container);
 		}
 

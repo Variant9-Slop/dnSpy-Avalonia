@@ -21,8 +21,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.LogicalTree;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Settings.Dialog;
@@ -111,7 +113,7 @@ namespace dnSpy.Settings.Dialog {
 			TreeNode.RefreshUI();
 		}
 
-		public IEnumerable<string> GetSearchableStrings(FrameworkElement fwElem) {
+		public IEnumerable<string> GetSearchableStrings(Control fwElem) {
 			if (searchableStrings is null) {
 				var list = new List<string>();
 				foreach (var s in GetDataTemplateStrings(fwElem))
@@ -124,38 +126,40 @@ namespace dnSpy.Settings.Dialog {
 		}
 		string[]? searchableStrings;
 
-		IEnumerable<string> GetDataTemplateStrings(FrameworkElement fwElem) {
+		IEnumerable<string> GetDataTemplateStrings(Control fwElem) {
 			var obj = Page.GetStringsObject();
 			if (obj is null)
 				return Array.Empty<string>();
 
-			if (obj is UIElement uiElem)
+			if (obj is Control uiElem)
 				return GetStrings(uiElem);
 
-			var key = new DataTemplateKey(obj as Type ?? obj.GetType());
-			var dt = fwElem.TryFindResource(key) as DataTemplate;
+			// Type-keyed data templates are resources keyed by their data type
+			var key = obj as Type ?? obj.GetType();
+			fwElem.TryFindResource(key, out var resource);
+			var dt = resource as IDataTemplate;
 			if (dt is null)
 				return Array.Empty<string>();
 
-			return GetStrings(dt.LoadContent());
+			var content = dt.Build(null);
+			if (content is null)
+				return Array.Empty<string>();
+			return GetStrings(content);
 		}
 
-		static IEnumerable<string> GetStrings(DependencyObject obj) {
+		static IEnumerable<string> GetStrings(ILogical obj) {
 			if (obj is null)
 				yield break;
 			var objString = TryGetString(obj);
 			if (objString is not null)
 				yield return objString;
-			foreach (var childObj in LogicalTreeHelper.GetChildren(obj)) {
-				var child = childObj as DependencyObject;
-				if (child is null)
-					continue;
+			foreach (var child in obj.GetLogicalChildren()) {
 				foreach (var s in GetStrings(child))
 					yield return s;
 			}
 		}
 
-		static string? TryGetString(DependencyObject obj) {
+		static string? TryGetString(ILogical obj) {
 			string? s;
 
 			s = (obj as GroupBox)?.Header as string;

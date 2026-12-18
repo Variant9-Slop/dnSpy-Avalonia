@@ -26,7 +26,7 @@ namespace dnSpy.Contracts.BackgroundImage {
 	/// </summary>
 	public sealed class DefaultImageSettings {
 		/// <summary>
-		/// All images or null to use the default value. This can be filenames, folders, or pack:// URIs
+		/// All images or null to use the default value. This can be filenames, folders, or file:// and avares:// URIs
 		/// </summary>
 		public string[]? Images { get; set; }
 

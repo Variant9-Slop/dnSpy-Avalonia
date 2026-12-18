@@ -19,14 +19,14 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Utilities;
 
 namespace dnSpy.BackgroundImage {
 	sealed class TextViewBackgroundImageService : BackgroundImageService {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 		IAdornmentLayer? adornmentLayer;
 
 #pragma warning disable CS0169
@@ -36,7 +36,7 @@ namespace dnSpy.BackgroundImage {
 		static AdornmentLayerDefinition? backgroundImageAdornmentLayerDefinition;
 #pragma warning restore CS0169
 
-		TextViewBackgroundImageService(IWpfTextView wpfTextView, IImageSourceService imageSourceService)
+		TextViewBackgroundImageService(IAvaloniaTextView wpfTextView, IImageSourceService imageSourceService)
 			: base(imageSourceService) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			Initialize();
@@ -50,7 +50,7 @@ namespace dnSpy.BackgroundImage {
 				UpdateImagePosition();
 		}
 
-		public static void InstallService(IWpfTextView wpfTextView, IImageSourceService imageSourceService) {
+		public static void InstallService(IAvaloniaTextView wpfTextView, IImageSourceService imageSourceService) {
 			if (wpfTextView is null)
 				throw new ArgumentNullException(nameof(wpfTextView));
 			if (imageSourceService is null)
@@ -73,7 +73,7 @@ namespace dnSpy.BackgroundImage {
 				adornmentLayer.RemoveAllAdornments();
 		}
 
-		protected override void AddImageToAdornmentLayerCore(Image image) =>
+		protected override void AddImageToAdornmentLayerCore(Control image) =>
 			adornmentLayer!.AddAdornment(AdornmentPositioningBehavior.OwnerControlled, null, null, image, null);
 
 		void WpfTextView_Closed(object? sender, EventArgs e) {

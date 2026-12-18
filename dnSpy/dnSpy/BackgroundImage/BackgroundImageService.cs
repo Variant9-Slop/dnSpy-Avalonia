@@ -19,9 +19,10 @@
 
 using System;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using dnSpy.Contracts.BackgroundImage;
 
 namespace dnSpy.BackgroundImage {
@@ -94,6 +95,24 @@ namespace dnSpy.BackgroundImage {
 			return value;
 		}
 
+		// The image's parent applies its zoom to the layout (an image has no layout transform)
+		static Image CreateImage() {
+			var image = new Image();
+			_ = new LayoutTransformControl { Child = image };
+			return image;
+		}
+
+		static LayoutTransformControl GetHost(Image image) => (LayoutTransformControl)image.Parent!;
+
+		// Measures the image with its zoom. The host keeps its last measure until it's invalidated, and changes to the
+		// image don't invalidate it.
+		static Size Measure(Image image, Size availableSize) {
+			var host = GetHost(image);
+			host.InvalidateMeasure();
+			host.Measure(availableSize);
+			return host.DesiredSize;
+		}
+
 		Image InitializeImage(Image image) {
 			image.Stretch = Filter(imageSourceService.Stretch);
 			image.StretchDirection = Filter(imageSourceService.StretchDirection);
@@ -101,23 +120,20 @@ namespace dnSpy.BackgroundImage {
 			image.Source = imageSourceService.ImageSource;
 			image.MaxHeight = FilterLength(imageSourceService.MaxHeight);
 			image.MaxWidth = FilterLength(imageSourceService.MaxWidth);
-			image.ClearValue(FrameworkElement.HeightProperty);
-			image.ClearValue(FrameworkElement.WidthProperty);
+			image.ClearValue(Layoutable.HeightProperty);
+			image.ClearValue(Layoutable.WidthProperty);
 			double scale = FilterZoom(imageSourceService.Zoom) / 100;
 			if (scale == 1)
-				image.LayoutTransform = Transform.Identity;
-			else {
-				var scaleTransform = new ScaleTransform(scale, scale);
-				scaleTransform.Freeze();
-				image.LayoutTransform = scaleTransform;
-			}
+				GetHost(image).LayoutTransform = null;
+			else
+				GetHost(image).LayoutTransform = new ScaleTransform(scale, scale);
 			UpdateImagePosition(image);
 			return image;
 		}
 
 		public void OnImageChanged() {
 			if (currentImage is null) {
-				currentImage = InitializeImage(new Image());
+				currentImage = InitializeImage(CreateImage());
 				AddImageToAdornmentLayer();
 			}
 			else
@@ -151,27 +167,24 @@ namespace dnSpy.BackgroundImage {
 			double yOffs = topMargin * ViewportHeight;
 
 			Size size;
-			image.ClearValue(FrameworkElement.HeightProperty);
-			image.ClearValue(FrameworkElement.WidthProperty);
+			image.ClearValue(Layoutable.HeightProperty);
+			image.ClearValue(Layoutable.WidthProperty);
 			if (imageSourceService.Stretch == Stretch.None) {
 				image.Stretch = Filter(imageSourceService.Stretch);
 				image.StretchDirection = Filter(imageSourceService.StretchDirection);
 
-				image.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-				size = image.DesiredSize;
+				size = Measure(image, new Size(double.PositiveInfinity, double.PositiveInfinity));
 
 				if (resizeTooBigImages && viewportWidth != 0 && viewportHeight != 0 && (size.Width > viewportWidth || size.Height > viewportHeight)) {
 					image.Stretch = Stretch.Uniform;
 					image.StretchDirection = StretchDirection.Both;
-					image.Measure(new Size(viewportWidth, viewportHeight));
-					size = image.DesiredSize;
+					size = Measure(image, new Size(viewportWidth, viewportHeight));
 					image.Width = size.Width;
 					image.Height = size.Height;
 				}
 			}
 			else {
-				image.Measure(new Size(viewportWidth, viewportHeight));
-				size = image.DesiredSize;
+				size = Measure(image, new Size(viewportWidth, viewportHeight));
 				image.Width = size.Width;
 				image.Height = size.Height;
 			}
@@ -221,13 +234,13 @@ namespace dnSpy.BackgroundImage {
 				break;
 			}
 
-			Canvas.SetLeft(image, FilterOffset(imageSourceService.HorizontalOffset) + xOffs);
-			Canvas.SetTop(image, FilterOffset(imageSourceService.VerticalOffset) + yOffs);
+			Canvas.SetLeft(GetHost(image), FilterOffset(imageSourceService.HorizontalOffset) + xOffs);
+			Canvas.SetTop(GetHost(image), FilterOffset(imageSourceService.VerticalOffset) + yOffs);
 		}
 
 		public void OnSettingsChanged() {
 			if (currentImage is null) {
-				currentImage = new Image();
+				currentImage = CreateImage();
 				AddImageToAdornmentLayer();
 			}
 			InitializeImage(currentImage);
@@ -235,10 +248,10 @@ namespace dnSpy.BackgroundImage {
 
 		void AddImageToAdornmentLayer() {
 			Debug2.Assert(currentImage is not null);
-			AddImageToAdornmentLayerCore(currentImage);
+			AddImageToAdornmentLayerCore(GetHost(currentImage));
 		}
 
-		protected abstract void AddImageToAdornmentLayerCore(Image image);
+		protected abstract void AddImageToAdornmentLayerCore(Control image);
 
 		protected void ViewClosed() {
 			OnDisabled();

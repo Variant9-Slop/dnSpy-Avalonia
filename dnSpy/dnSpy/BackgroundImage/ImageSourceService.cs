@@ -22,10 +22,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using dnSpy.Contracts.BackgroundImage;
 using dnSpy.Contracts.Themes;
 
@@ -40,7 +40,7 @@ namespace dnSpy.BackgroundImage {
 	interface IImageSourceService {
 		void Register(IImageSourceServiceListener listener);
 		void Unregister(IImageSourceServiceListener listener);
-		ImageSource ImageSource { get; }
+		IImage ImageSource { get; }
 		Stretch Stretch { get; }
 		StretchDirection StretchDirection { get; }
 		double Opacity { get; }
@@ -63,7 +63,7 @@ namespace dnSpy.BackgroundImage {
 		ImageIterator? imageIterator;
 		bool enabled;
 
-		public ImageSource ImageSource => imageIterator!.ImageSource;
+		public IImage ImageSource => imageIterator!.ImageSource;
 		public Stretch Stretch => backgroundImageSettings.Stretch;
 		public StretchDirection StretchDirection => backgroundImageSettings.StretchDirection;
 		public double Opacity => backgroundImageSettings.Opacity;
@@ -97,15 +97,15 @@ namespace dnSpy.BackgroundImage {
 			}
 
 			sealed class ImageInfo {
-				public ImageSource ImageSource { get; }
+				public IImage ImageSource { get; }
 				public string Filename { get; }
-				public ImageInfo(ImageSource imageSource, string filename) {
+				public ImageInfo(IImage imageSource, string filename) {
 					ImageSource = imageSource ?? throw new ArgumentNullException(nameof(imageSource));
 					Filename = filename ?? throw new ArgumentNullException(nameof(filename));
 				}
 			}
 
-			public ImageSource ImageSource {
+			public IImage ImageSource {
 				get {
 					if (currentImageInfo is null)
 						throw new InvalidOperationException();
@@ -388,7 +388,7 @@ namespace dnSpy.BackgroundImage {
 				return false;
 			}
 			static readonly string[] allowedUriSchemes = new string[] {
-				"pack://",
+				"avares://",
 				"file://",
 			};
 
@@ -398,14 +398,21 @@ namespace dnSpy.BackgroundImage {
 				if (currentImageInfo is not null && StringComparer.InvariantCultureIgnoreCase.Equals(filename, currentImageInfo.Filename))
 					return currentImageInfo;
 				try {
-					// Make sure \\?\C:\some\path\image.png won't throw an exception
-					var img = new BitmapImage(new Uri(filename, filename.StartsWith(@"\\") ? UriKind.Relative : UriKind.RelativeOrAbsolute));
-					img.Freeze();
-					return new ImageInfo(img, filename);
+					return new ImageInfo(LoadBitmap(filename), filename);
 				}
 				catch {
 				}
 				return null;
+			}
+
+			static Bitmap LoadBitmap(string filename) {
+				if (filename.StartsWith("avares://", StringComparison.OrdinalIgnoreCase)) {
+					using (var stream = AssetLoader.Open(new Uri(filename)))
+						return new Bitmap(stream);
+				}
+				if (filename.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+					return new Bitmap(new Uri(filename).LocalPath);
+				return new Bitmap(filename);
 			}
 
 			public void Dispose() => currentEnumeratorInfo?.Dispose();
@@ -514,7 +521,7 @@ namespace dnSpy.BackgroundImage {
 				dispatcherTimer.Interval = backgroundImageSettings.Interval;
 			}
 			else
-				dispatcherTimer = new DispatcherTimer(backgroundImageSettings.Interval, DispatcherPriority.Background, TimerHandlerShowNextImage, Dispatcher.CurrentDispatcher);
+				dispatcherTimer = new DispatcherTimer(backgroundImageSettings.Interval, DispatcherPriority.Background, TimerHandlerShowNextImage);
 		}
 
 		void DisposeTimer() {

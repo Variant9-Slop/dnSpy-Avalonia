@@ -17,27 +17,33 @@
 	along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Reflection;
-using System.Windows.Input;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Menus;
 
 namespace dnSpy.MainApp {
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:RestartAsAdministratorCommand", Group = MenuConstants.GROUP_APP_MENU_FILE_EXIT, Order = 900000)]
 	sealed class RestartAsAdministratorCommand : MenuItemBase {
 		readonly IAppWindow appWindow;
+		readonly IWpfCommandService wpfCommandService;
 
 		[ImportingConstructor]
-		public RestartAsAdministratorCommand(IAppWindow appWindow) => this.appWindow = appWindow;
+		public RestartAsAdministratorCommand(IAppWindow appWindow, IWpfCommandService wpfCommandService) {
+			this.appWindow = appWindow;
+			this.wpfCommandService = wpfCommandService;
+		}
 
-		public override bool IsVisible(IMenuItemContext context) => !Constants.IsRunningAsAdministrator;
+		// Running as administrator ("runas") only exists on Windows
+		public override bool IsVisible(IMenuItemContext context) => OperatingSystem.IsWindows() && !Constants.IsRunningAsAdministrator;
 
 		public override void Execute(IMenuItemContext context) {
 			appWindow.MainWindowClosing += OnMainWindowClosing;
-			((ICommand)ApplicationCommands.Close).Execute(context);
+			wpfCommandService.Execute(FocusCommandId.Close);
 		}
 
 		void OnMainWindowClosing(object? sender, CancelEventArgs args) {

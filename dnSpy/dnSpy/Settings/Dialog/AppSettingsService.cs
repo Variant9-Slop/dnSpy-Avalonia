@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Settings.Dialog;

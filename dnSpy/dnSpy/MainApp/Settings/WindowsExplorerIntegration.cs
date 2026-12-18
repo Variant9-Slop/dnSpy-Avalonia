@@ -31,6 +31,8 @@ using Microsoft.Win32;
 
 namespace dnSpy.MainApp.Settings {
 	interface IWindowsExplorerIntegrationService {
+		// The integration is stored in the Windows registry
+		bool IsSupported { get; }
 		bool? WindowsExplorerIntegration { get; set; }
 	}
 
@@ -46,8 +48,12 @@ namespace dnSpy.MainApp.Settings {
 		[ImportingConstructor]
 		WindowsExplorerIntegrationService(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
 
+		public bool IsSupported => OperatingSystem.IsWindows();
+
 		public bool? WindowsExplorerIntegration {
 			get {
+				if (!OperatingSystem.IsWindows())
+					return false;
 				int count = 0;
 				try {
 					foreach (var ext in openExtensions) {
@@ -70,7 +76,7 @@ namespace dnSpy.MainApp.Settings {
 					null;
 			}
 			set {
-				if (value is null)
+				if (value is null || !OperatingSystem.IsWindows())
 					return;
 				bool enabled = value.Value;
 
