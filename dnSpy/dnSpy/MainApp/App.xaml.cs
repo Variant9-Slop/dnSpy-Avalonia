@@ -40,6 +40,7 @@ using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.ETW;
 using dnSpy.Contracts.Images;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Resources;
 using dnSpy.Contracts.Settings;
 using dnSpy.Controls;
@@ -91,6 +92,7 @@ namespace dnSpy.MainApp {
 			vm.HasYesButton = (buttons & MsgBoxButton.Yes) != 0;
 			vm.HasNoButton = (buttons & MsgBoxButton.No) != 0;
 			win.DataContext = vm;
+			ControlCommands.AddFocusHandler(win, FocusCommandId.Copy, new RelayCommand(a => MessageBoxService.CopyText(vm)));
 			// Without a main window the box has no owner: keep it in the taskbar so it can't get lost behind other windows
 			if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: null })
 				win.ShowInTaskbar = true;

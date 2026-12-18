@@ -131,7 +131,7 @@ namespace dnSpy.MainApp {
 			ControlCommands.AddFocusHandler(win, FocusCommandId.Copy, new RelayCommand(a => CopyText(vmTmp)));
 		}
 
-		static void CopyText(MsgBoxVM vm) {
+		internal static void CopyText(MsgBoxVM vm) {
 			try {
 				DsClipboard.SetText(vm.Message);
 			}
