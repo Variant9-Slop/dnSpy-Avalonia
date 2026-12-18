@@ -186,7 +186,7 @@ namespace dnSpy.Tabs {
 				int index = tabControl.SelectedIndex == -1 ? 0 : tabControl.SelectedIndex;
 				if (index >= tabControl.Items.Count)
 					return null;
-				return (TabItemImpl)tabControl.Items[index];
+				return (TabItemImpl)tabControl.Items[index]!;
 			}
 		}
 
@@ -448,7 +448,7 @@ namespace dnSpy.Tabs {
 			if (content is null)
 				throw new ArgumentNullException(nameof(content));
 			for (int i = 0; i < tabControl.Items.Count; i++) {
-				var ti = (TabItemImpl)tabControl.Items[i];
+				var ti = (TabItemImpl)tabControl.Items[i]!;
 				if (ti.TabContent == content)
 					return i;
 			}
@@ -459,7 +459,7 @@ namespace dnSpy.Tabs {
 		void Remove(ITabContent content) {
 			int index = IndexOf(content);
 			if (index >= 0)
-				RemoveTabItem((TabItemImpl)tabControl.Items[index]);
+				RemoveTabItem((TabItemImpl)tabControl.Items[index]!);
 		}
 
 		void NotifyIfEmtpy() {

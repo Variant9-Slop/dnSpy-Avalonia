@@ -50,6 +50,8 @@ namespace dnSpy.MainApp {
 		public ulong JitDebugInfo { get; }
 		public string DebugAttachProcess { get; }
 		public string ExtraExtensionDirectory { get; }
+		// Asks whether to read the saved settings
+		public bool NoSettings { get; }
 
 		readonly Dictionary<string, string> userArgs = new Dictionary<string, string>();
 		readonly List<string> filenames = new List<string>();
@@ -78,6 +80,7 @@ namespace dnSpy.MainApp {
 			DebugAttachPid = 0;
 			DebugAttachProcess = string.Empty;
 			ExtraExtensionDirectory = string.Empty;
+			NoSettings = false;
 
 			bool canParseCommands = true;
 			for (int i = 0; i < args.Length; i++) {
@@ -199,6 +202,10 @@ namespace dnSpy.MainApp {
 					case "--extension-directory":
 						ExtraExtensionDirectory = GetFullPath(next);
 						i++;
+						break;
+
+					case "--no-settings":
+						NoSettings = true;
 						break;
 
 					default:

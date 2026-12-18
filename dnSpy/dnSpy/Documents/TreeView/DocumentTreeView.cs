@@ -801,7 +801,7 @@ namespace dnSpy.Documents.TreeView {
 
 			IWshRuntimeLibrary.WshShell? ws;
 			try {
-				var typeFromClsid = Marshal.GetTypeFromCLSID(new Guid(WshShellClassGUID));
+				var typeFromClsid = OperatingSystem.IsWindows() ? Marshal.GetTypeFromCLSID(new Guid(WshShellClassGUID)) : null;
 				if (typeFromClsid is null)
 					ws = null;
 				else

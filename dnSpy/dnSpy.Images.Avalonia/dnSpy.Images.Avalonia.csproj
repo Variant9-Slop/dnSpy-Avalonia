@@ -21,6 +21,7 @@
 
   <!-- The submodule's icons are the input; it isn't built or modified -->
   <ItemGroup>
+    <Compile Include="..\dnSpy.Images\Dummy.cs" Link="Dummy.cs" />
     <WpfIcon Include="..\dnSpy.Images\Images\*.xaml" Link="Images\%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\dnSpy.Images\Images\*.16.16.png" Link="Images\%(Filename)%(Extension)" />
   </ItemGroup>

@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.IO;
 using System.Reflection;
 using System.Security.Principal;
@@ -32,8 +33,10 @@ namespace dnSpy.MainApp {
 		public static string ExecutablePath { get; }
 
 		static Constants() {
-			using var id = WindowsIdentity.GetCurrent();
-			IsRunningAsAdministrator = new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
+			if (OperatingSystem.IsWindows()) {
+				using var id = WindowsIdentity.GetCurrent();
+				IsRunningAsAdministrator = new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
+			}
 
 			ExecutablePath = Assembly.GetEntryAssembly()!.Location;
 #if NET

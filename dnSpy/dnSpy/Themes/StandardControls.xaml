@@ -38,6 +38,12 @@
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!-- Windows; dnSpy's windows set their own colors (MainWindowStyle, DialogWindowStyle) -->
+    <Style Selector="Window">
+        <Setter Property="Foreground" Value="{DynamicResource SystemColorsWindowText}" />
+        <Setter Property="Background" Value="{DynamicResource SystemColorsWindow}" />
+    </Style>
+
     <!-- Separators in the main menu's submenus; a control theme can't select a control by its ancestors -->
     <Style Selector="Menu Separator">
         <Setter Property="Theme" Value="{StaticResource ToolBarMenuSeparator}" />

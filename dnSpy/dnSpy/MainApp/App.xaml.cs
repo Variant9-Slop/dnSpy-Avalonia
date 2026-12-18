@@ -29,11 +29,11 @@ using System.Security;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
@@ -48,6 +48,7 @@ using dnSpy.Documents.Tabs.Dialogs;
 using dnSpy.Documents.TreeView;
 using dnSpy.Extension;
 using dnSpy.Images;
+using dnSpy.Properties;
 using dnSpy.Roslyn.Text.Classification;
 using dnSpy.Scripting;
 using dnSpy.Settings;
@@ -66,9 +67,12 @@ namespace dnSpy.MainApp {
 		static void InstallExceptionHandlers() {
 			TaskScheduler.UnobservedTaskException += (s, e) => e.SetObserved();
 			if (!System.Diagnostics.Debugger.IsAttached) {
-				AppDomain.CurrentDomain.UnhandledException += (s, e) => ShowException(e.ExceptionObject as Exception);
-				Dispatcher.CurrentDispatcher.UnhandledException += (s, e) => {
-					ShowException(e.Exception);
+				// Any thread: wait until the message box has been closed
+				AppDomain.CurrentDomain.UnhandledException += (s, e) => Dispatcher.UIThread.Invoke(() => ShowException(e.ExceptionObject as Exception));
+				// The exception could've been thrown during layout or rendering, where a dialog can't be shown
+				Dispatcher.UIThread.UnhandledException += (s, e) => {
+					var ex = e.Exception;
+					Dispatcher.UIThread.Post(() => ShowException(ex));
 					e.Handled = true;
 				};
 			}
@@ -76,7 +80,34 @@ namespace dnSpy.MainApp {
 
 		static void ShowException(Exception? ex) {
 			string msg = ex?.ToString() ?? "Unknown exception";
-			MessageBox.Show(msg, Constants.DnSpy, MessageBoxButton.OK, MessageBoxImage.Error);
+			ShowMessageBox(msg, MsgBoxButton.OK);
+		}
+
+		// The message box service needs MEF, so messages shown before it exists (and unhandled exceptions) use the dialog directly
+		static MsgBoxButton ShowMessageBox(string message, MsgBoxButton buttons) {
+			var win = new MsgBoxDlg();
+			var vm = new MsgBoxVM(message, button => win.Close(button));
+			vm.HasOKButton = (buttons & MsgBoxButton.OK) != 0;
+			vm.HasYesButton = (buttons & MsgBoxButton.Yes) != 0;
+			vm.HasNoButton = (buttons & MsgBoxButton.No) != 0;
+			win.DataContext = vm;
+			// Without a main window the box has no owner: keep it in the taskbar so it can't get lost behind other windows
+			if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: null })
+				win.ShowInTaskbar = true;
+			win.ShowDialog();
+			return win.ClickedButton;
+		}
+
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		static void ErrorNotThreadSafe() {
+			ShowMessageBox("dnlib wasn't compiled with THREAD_SAFE defined.", MsgBoxButton.OK);
+			Environment.Exit(1);
+		}
+
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		static bool AskReadSettings() {
+			var res = ShowMessageBox(dnSpy_Resources.AskReadSettings, MsgBoxButton.Yes | MsgBoxButton.No);
+			return res != MsgBoxButton.No;
 		}
 
 		readonly ResourceManagerTokenCacheImpl resourceManagerTokenCacheImpl;
@@ -86,40 +117,34 @@ namespace dnSpy.MainApp {
 		ExtensionService? extensionService;
 		IDsLoaderService? dsLoaderService;
 		readonly List<LoadedExtension> loadedExtensions = new List<LoadedExtension>();
-		readonly IAppCommandLineArgs args;
+		readonly AppCommandLineArgs args;
 		ExportProvider? exportProvider;
 #if NET
 		readonly DotNetAssemblyLoader dotNetAssemblyLoader = new DotNetAssemblyLoader(System.Runtime.Loader.AssemblyLoadContext.Default);
 #endif
 
-		Task<ExportProvider> initializeMEFTask;
+		Task<ExportProvider>? initializeMEFTask;
 		Stopwatch? startupStopwatch;
-		public App(bool readSettings, Stopwatch startupStopwatch) {
-			WineFixes.Initialize();
-
+		public App(Stopwatch startupStopwatch) {
 			resourceManagerTokenCacheImpl = new ResourceManagerTokenCacheImpl();
 			args = new AppCommandLineArgs();
 
-			// PERF: Init MEF on a BG thread. Results in slightly faster startup, eg. InitializeComponent() becomes a 'free' call on this UI thread
-			initializeMEFTask = Task.Run(() => InitializeMEF(readSettings, useCache: readSettings));
+			// PERF: Init MEF on a BG thread. Results in slightly faster startup, eg. loading the XAML becomes a 'free' call on this UI thread.
+			// --no-settings asks whether to read the settings first, which needs this UI thread.
+			if (dnlib.Settings.IsThreadSafe && !args.NoSettings)
+				initializeMEFTask = Task.Run(() => InitializeMEF(readSettings: true, useCache: true));
 			this.startupStopwatch = startupStopwatch;
 
 			resourceManagerTokenCacheImpl.TokensUpdated += ResourceManagerTokenCacheImpl_TokensUpdated;
 			ResourceHelper.SetResourceManagerTokenCache(resourceManagerTokenCacheImpl);
 			AppDirectories.SetSettingsFilename(args.SettingsFilename);
 
-			AddAppContextFixes();
 			InstallExceptionHandlers();
-			InitializeComponent();
-			UIFixes();
-
-			Exit += App_Exit;
 		}
 
-		void AddAppContextFixes() {
-			// This prevents a thin line between the tab item and its content when dpi is eg. 144.
-			// It's hard to miss if you check the Options dialog box.
-			AppContext.SetSwitch("Switch.MS.Internal.DoNotApplyLayoutRoundingToMarginsAndBorderThickness", true);
+		public override void Initialize() {
+			AvaloniaXamlLoader.Load(this);
+			ResourceDictionaryLoader.AddResourceFile(Styles, Resources.MergedDictionaries, DataTemplates, new Uri("avares://dnSpy/Themes/styles.templates.xaml"));
 		}
 
 		ExportProvider InitializeMEF(bool readSettings, bool useCache) {
@@ -129,7 +154,7 @@ namespace dnSpy.MainApp {
 			var factory = TryCreateExportProviderFactoryCached(resolver, useCache, out resourceManagerTokensOffset) ?? CreateExportProviderFactorySlow(resolver);
 			var exportProvider = factory.CreateExportProvider();
 
-			exportProvider.GetExportedValue<ServiceLocator>().SetExportProvider(Dispatcher, exportProvider);
+			exportProvider.GetExportedValue<ServiceLocator>().SetExportProvider(Dispatcher.UIThread, exportProvider);
 			if (readSettings) {
 				var settingsService = exportProvider.GetExportedValue<ISettingsService>();
 				try {
@@ -250,7 +275,7 @@ namespace dnSpy.MainApp {
 
 		void OnTokensUpdated() {
 			if (writingCachedMefFile)
-				Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(OnTokensUpdated));
+				Dispatcher.UIThread.Post(OnTokensUpdated, DispatcherPriority.Background);
 			else
 				UpdateResourceManagerTokens();
 		}
@@ -298,7 +323,7 @@ namespace dnSpy.MainApp {
 			list.Add(typeof(Microsoft.VisualStudio.Text.Editor.ConvertTabsToSpaces).Assembly);
 			// Microsoft.VisualStudio.Text.UI (needed for the editor option definitions)
 			list.Add(typeof(Microsoft.VisualStudio.Text.Editor.AutoScrollEnabled).Assembly);
-			// Microsoft.VisualStudio.Text.UI.Wpf (needed for the editor option definitions)
+			// dnSpy.Microsoft.VisualStudio.Text.UI.Avalonia (needed for the editor option definitions)
 			list.Add(typeof(Microsoft.VisualStudio.Text.Editor.HighlightCurrentLineOption).Assembly);
 			// dnSpy.Roslyn.EditorFeatures
 			list.Add(typeof(Roslyn.EditorFeatures.Dummy).Assembly);
@@ -459,7 +484,7 @@ namespace dnSpy.MainApp {
 			return true;
 		}
 
-		unsafe IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) {
+		unsafe IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled) {
 			if (msg != 0x4A)
 				return IntPtr.Zero;
 
@@ -477,17 +502,7 @@ namespace dnSpy.MainApp {
 			return COPYDATASTRUCT_result;
 		}
 
-		void MainWindow_SourceInitialized(object? sender, EventArgs e) {
-			Debug2.Assert(appWindow is not null);
-			appWindow.MainWindow.SourceInitialized -= MainWindow_SourceInitialized;
-
-			var hwndSource = PresentationSource.FromVisual(appWindow.MainWindow) as HwndSource;
-			Debug2.Assert(hwndSource is not null);
-			if (hwndSource is not null)
-				hwndSource.AddHook(WndProc);
-		}
-
-		void App_Exit(object? sender, ExitEventArgs e) {
+		void App_Exit(object? sender, ControlledApplicationLifetimeExitEventArgs e) {
 			extensionService?.OnAppExit();
 			dsLoaderService?.Save();
 			try {
@@ -499,36 +514,26 @@ namespace dnSpy.MainApp {
 			}
 		}
 
-		void UIFixes() {
-			// Add Ctrl+Shift+Z as a redo command. Don't know why it isn't enabled by default.
-			ApplicationCommands.Redo.InputGestures.Add(new KeyGesture(Key.Z, ModifierKeys.Control | ModifierKeys.Shift));
-			FixEditorContextMenuStyle();
+		public override void OnFrameworkInitializationCompleted() {
+			if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
+				desktop.Exit += App_Exit;
+				OnStartup(desktop);
+			}
+			base.OnFrameworkInitializationCompleted();
 		}
 
-		// The text editor creates an EditorContextMenu which derives from ContextMenu. This
-		// class is private in the assembly and can't be referenced from XAML. In order to style
-		// this class we must get the type at runtime and add its style to the Resources.
-		void FixEditorContextMenuStyle() {
-			var module = typeof(ContextMenu).Module;
-			var type = module.GetType("System.Windows.Documents.TextEditorContextMenu+EditorContextMenu", false, false);
-			Debug2.Assert(type is not null);
-			if (type is null)
-				return;
-			const string styleKey = "EditorContextMenuStyle";
-			var style = Resources[styleKey];
-			Debug2.Assert(style is not null);
-			if (style is null)
-				return;
-			Resources.Remove(styleKey);
-			Resources.Add(type, style);
-		}
+		void OnStartup(IClassicDesktopStyleApplicationLifetime desktop) {
+			if (!dnlib.Settings.IsThreadSafe)
+				ErrorNotThreadSafe();
 
-		protected override void OnStartup(StartupEventArgs e) {
-			base.OnStartup(e);
-
+			if (initializeMEFTask is null) {
+				bool readSettings = AskReadSettings();
+				initializeMEFTask = Task.Run(() => InitializeMEF(readSettings, useCache: readSettings));
+			}
 			exportProvider = initializeMEFTask.GetAwaiter().GetResult();
 
-			if (args.SingleInstance && !exportProvider.GetExportedValue<AppSettingsImpl>().AllowMoreThanOneInstance)
+			// The hand-off to a running instance uses Win32 window messages
+			if (OperatingSystem.IsWindows() && args.SingleInstance && !exportProvider.GetExportedValue<AppSettingsImpl>().AllowMoreThanOneInstance)
 				SwitchToOtherInstance();
 
 			var cultureService = exportProvider.GetExportedValue<CultureService>();
@@ -548,10 +553,12 @@ namespace dnSpy.MainApp {
 			appWindow.CommandLineArgs = args;
 
 			var win = appWindow.InitializeMainWindow();
-			appWindow.MainWindow.SourceInitialized += MainWindow_SourceInitialized;
+			desktop.MainWindow = win;
+			if (OperatingSystem.IsWindows())
+				Win32Properties.AddWndProcHookCallback(win, WndProc);
 			dsLoaderService.OnAppLoaded += DsLoaderService_OnAppLoaded;
 			dsLoaderService.Initialize(appWindow, win, args);
-			extensionService.LoadExtensions(Resources.MergedDictionaries);
+			extensionService.LoadExtensions(Styles, Resources.MergedDictionaries, DataTemplates);
 			win.Show();
 		}
 
@@ -577,7 +584,7 @@ namespace dnSpy.MainApp {
 			Debug2.Assert(exportProvider is not null);
 			Debug2.Assert(appWindow is not null);
 			if (appArgs.Activate && appWindow.MainWindow.WindowState == WindowState.Minimized)
-				WindowUtils.SetState(appWindow.MainWindow, WindowState.Normal);
+				appWindow.MainWindow.WindowState = WindowState.Normal;
 
 			var decompiler = GetDecompiler(appArgs.Language);
 			if (decompiler is not null)
@@ -598,7 +605,7 @@ namespace dnSpy.MainApp {
 			// The files were lazily added to the treeview. Make sure they've been added to the TV
 			// before we process the remaining command line args.
 			if (files.Length > 0)
-				Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => HandleAppArgs2(appArgs)));
+				Dispatcher.UIThread.Post(() => HandleAppArgs2(appArgs), DispatcherPriority.Background);
 			else
 				HandleAppArgs2(appArgs);
 		}

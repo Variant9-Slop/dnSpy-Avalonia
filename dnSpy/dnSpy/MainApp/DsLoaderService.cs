@@ -22,8 +22,8 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Settings;
 
@@ -37,6 +37,7 @@ namespace dnSpy.MainApp {
 	interface IDsLoaderContentProvider {
 		void SetLoadingContent(object content);
 		void RemoveLoadingContent();
+		void FocusContent();
 	}
 
 	[Export(typeof(IDsLoaderService))]
@@ -97,12 +98,13 @@ namespace dnSpy.MainApp {
 			this.content = content;
 			this.content.SetLoadingContent(dsLoaderControl);
 
-			this.window.ContentRendered += Window_ContentRendered;
+			this.window.Opened += Window_Opened;
 			this.window.IsEnabled = false;
 		}
 
-		void Window_ContentRendered(object? sender, EventArgs e) {
-			window!.ContentRendered -= Window_ContentRendered;
+		// Loading starts at background priority, after the shown window's first layout and render
+		void Window_Opened(object? sender, EventArgs e) {
+			window!.Opened -= Window_Opened;
 			loaderEnumerator = LoadCode().GetEnumerator();
 			StartLoadAllCodeDelay();
 		}
@@ -117,7 +119,7 @@ namespace dnSpy.MainApp {
 			}
 		}
 
-		void StartLoadAllCodeDelay() => window!.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(LoadAllCode));
+		void StartLoadAllCodeDelay() => Dispatcher.UIThread.Post(LoadAllCode, DispatcherPriority.Background);
 
 		void LoadAllCode() {
 			var sw = Stopwatch.StartNew();
@@ -137,9 +139,9 @@ namespace dnSpy.MainApp {
 		void LoadAllCodeFinished() {
 			content!.RemoveLoadingContent();
 			window!.IsEnabled = true;
-			// This is needed if there's nothing shown at startup (no tabs, no TV, etc), otherwise
-			// eg. Ctrl+Shift+K won't work.
-			window.Focus();
+			// The active tab gets the keyboard focus. If there's nothing shown at startup (no tabs, no TV, etc),
+			// nothing has it and key input (eg. Ctrl+Shift+K) goes to the window.
+			content.FocusContent();
 			foreach (var loader in loaders)
 				loader.Value.OnAppLoaded();
 			dsLoaderService.LoadAllCodeFinished();

@@ -20,12 +20,11 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime;
-using System.Runtime.CompilerServices;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.ETW;
-using dnSpy.Properties;
 
 namespace dnSpy.MainApp {
 	public static class StartUpClass {
@@ -45,29 +44,12 @@ namespace dnSpy.MainApp {
 			catch {
 			}
 
-			if (!dnlib.Settings.IsThreadSafe)
-				ErrorNotThreadSafe();
-
-			bool readSettings = (Keyboard.Modifiers & ModifierKeys.Shift) == 0;
-			if (!readSettings)
-				readSettings = AskReadSettings();
-
-			new App(readSettings, sw).Run();
+			BuildAvaloniaApp(sw).StartWithClassicDesktopLifetime(Environment.GetCommandLineArgs().Skip(1).ToArray(), ShutdownMode.OnMainWindowClose);
 		}
 
-		[MethodImpl(MethodImplOptions.NoInlining)]
-		static void ErrorNotThreadSafe() {
-			MessageBox.Show("dnlib wasn't compiled with THREAD_SAFE defined.");
-			Environment.Exit(1);
-		}
-
-		[MethodImpl(MethodImplOptions.NoInlining)]
-		static bool AskReadSettings() {
-			bool readSettings;
-			// Need to use DefaultDesktopOnly or the dlg box is shown in the background...
-			var res = MessageBox.Show(dnSpy_Resources.AskReadSettings, Constants.DnSpy, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes, MessageBoxOptions.DefaultDesktopOnly);
-			readSettings = res != MessageBoxResult.No;
-			return readSettings;
-		}
+		static AppBuilder BuildAvaloniaApp(Stopwatch sw) =>
+			AppBuilder.Configure(() => new App(sw))
+				.UsePlatformDetect()
+				.LogToTrace();
 	}
 }

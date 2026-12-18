@@ -25,8 +25,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
@@ -212,7 +212,7 @@ namespace dnSpy.MainApp {
 
 			output.AddUIElement(delegate {
 				var button = new Button { Content = dnSpy_Resources.AboutScreen_CheckForUpdates };
-				button.SetResourceReference(FrameworkElement.StyleProperty, "TextEditorButton");
+				button.Classes.Add("TextEditorButton");
 				button.Click += OnUpdateButtonClick;
 				return button;
 			});
@@ -230,9 +230,9 @@ namespace dnSpy.MainApp {
 			WriteResourceFile(output, "dnSpy.LicenseInfo.CREDITS.txt");
 		}
 
-		async void OnUpdateButtonClick(object sender, RoutedEventArgs e) {
+		async void OnUpdateButtonClick(object? sender, RoutedEventArgs e) {
 			e.Handled = true;
-			var button = (Button)sender;
+			var button = (Button)sender!;
 
 			button.IsEnabled = false;
 			button.Content = dnSpy_Resources.AboutScreen_CheckingForUpdates;
@@ -245,7 +245,7 @@ namespace dnSpy.MainApp {
 			else {
 				var result = MsgBox.Instance.Show(string.Format(dnSpy_Resources.AboutScreen_NewUpdateAvailable, updateResult.VersionInfo.Version), MsgBoxButton.Yes | MsgBoxButton.No);
 				if (result == MsgBoxButton.Yes)
-					AboutHelpers.OpenWebPage(updateResult.VersionInfo.DownloadUrl, MsgBox.Instance);
+					AboutHelpers.OpenWebPage(updateResult.VersionInfo.DownloadUrl, appWindow, MsgBox.Instance);
 			}
 
 			button.Content = dnSpy_Resources.AboutScreen_CheckForUpdates;

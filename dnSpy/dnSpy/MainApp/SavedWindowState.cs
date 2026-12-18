@@ -18,13 +18,15 @@
 */
 
 using System;
-using System.Diagnostics;
-using System.Windows;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Settings;
 
 namespace dnSpy.MainApp {
 	sealed class SavedWindowState {
+		// Position in physical pixels, size in device independent units
 		public Rect Bounds;
 		public bool IsFullScreen;
 		public WindowState WindowState;
@@ -32,31 +34,37 @@ namespace dnSpy.MainApp {
 		public SavedWindowState() {
 		}
 
-		public SavedWindowState(MetroWindow window) {
-			Bounds = window.RestoreBounds;
-			var source = PresentationSource.FromVisual(window);
-			Debug2.Assert(source is not null);
-			if (source is not null) {
-				var t = Bounds;
-				t = Rect.Transform(Bounds, source.CompositionTarget.TransformToDevice);
-				Bounds = new Rect(t.TopLeft, Bounds.Size);
-			}
+		public SavedWindowState(MetroWindow window, Rect normalBounds) {
+			Bounds = normalBounds;
 			IsFullScreen = window.IsFullScreen;
-			WindowState = window.WindowState;
+			// Full screen is saved in IsFullScreen; WindowState only holds Normal or Maximized
+			WindowState = window.WindowState == WindowState.FullScreen ? WindowState.Normal : window.WindowState;
 		}
 
 		public SavedWindowState Write(ISettingsSection section) {
-			section.Attribute(nameof(Bounds), Bounds);
+			section.Attribute(nameof(Bounds), string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}", Bounds.X, Bounds.Y, Bounds.Width, Bounds.Height));
 			section.Attribute(nameof(IsFullScreen), IsFullScreen);
 			section.Attribute(nameof(WindowState), WindowState);
 			return this;
 		}
 
 		public SavedWindowState Read(ISettingsSection section) {
-			Bounds = section.Attribute<Rect?>(nameof(Bounds)) ?? Rect.Empty;
+			Bounds = TryParseRect(section.Attribute<string>(nameof(Bounds))) ?? default;
 			IsFullScreen = section.Attribute<bool?>(nameof(IsFullScreen)) ?? false;
 			WindowState = section.Attribute<WindowState?>(nameof(WindowState)) ?? WindowState.Normal;
 			return this;
+		}
+
+		// Rect has no type converter, so the bounds are saved as a string: "x,y,width,height"
+		static Rect? TryParseRect(string? s) {
+			if (s is null)
+				return null;
+			try {
+				return Rect.Parse(s);
+			}
+			catch (FormatException) {
+				return null;
+			}
 		}
 	}
 
@@ -65,32 +73,42 @@ namespace dnSpy.MainApp {
 		readonly SavedWindowState settings;
 		readonly Rect defaultWindowLocation;
 
+		// The window's bounds in the normal state (position in physical pixels, size in device independent units),
+		// updated while it's in that state
+		public Rect NormalBounds => normalBounds;
+		Rect normalBounds;
+
 		public SavedWindowStateRestorer(MetroWindow window, SavedWindowState settings, Rect defaultWindowLocation) {
 			this.window = window;
 			this.settings = settings;
 			this.defaultWindowLocation = defaultWindowLocation;
-			window.SourceInitialized += Window_SourceInitialized;
-			window.ContentRendered += Window_ContentRendered;
+			InitializeBounds();
+			window.Opened += Window_Opened;
+			window.PositionChanged += (s, e) => UpdateNormalBounds();
+			window.Resized += (s, e) => UpdateNormalBounds();
 		}
 
-		void Window_ContentRendered(object? sender, EventArgs e) {
-			window.ContentRendered -= Window_ContentRendered;
+		void Window_Opened(object? sender, EventArgs e) {
+			window.Opened -= Window_Opened;
+			UpdateNormalBounds();
 			if (!settings.IsFullScreen)
-				WindowUtils.SetState(window, settings.WindowState);
+				window.WindowState = settings.WindowState;
 			window.IsFullScreen = settings.IsFullScreen;
 		}
 
-		void Window_SourceInitialized(object? sender, EventArgs e) {
-			window.SourceInitialized -= Window_SourceInitialized;
-			if (settings.Bounds == Rect.Empty) {
+		void UpdateNormalBounds() {
+			if (window.WindowState == WindowState.Normal)
+				normalBounds = new Rect(window.Position.X, window.Position.Y, window.ClientSize.Width, window.ClientSize.Height);
+		}
+
+		void InitializeBounds() {
+			if (settings.Bounds == default) {
 				window.Height = defaultWindowLocation.Height;
 				window.Width = defaultWindowLocation.Width;
 			}
 			else {
-				var savedSettings = GetSavedWindowSettings();
-				var rect = savedSettings ?? defaultWindowLocation;
-				window.Top = rect.Top;
-				window.Left = rect.Left;
+				var rect = GetSavedWindowSettings() ?? defaultWindowLocation;
+				window.Position = new PixelPoint((int)rect.X, (int)rect.Y);
 				window.Height = rect.Height;
 				window.Width = rect.Width;
 			}
@@ -98,18 +116,15 @@ namespace dnSpy.MainApp {
 
 		Rect? GetSavedWindowSettings() {
 			var savedBounds = settings.Bounds;
-			if (savedBounds == Rect.Empty)
+			if (savedBounds == default)
 				return null;
 
 			const int MIN_WIDTH = 50, MIN_HEIGHT = 50;
-			foreach (var screen in System.Windows.Forms.Screen.AllScreens) {
-				var rect = new System.Drawing.Rectangle((int)savedBounds.X, (int)savedBounds.Y, (int)savedBounds.Width, (int)savedBounds.Height);
-				rect.Intersect(screen.Bounds);
-				if (rect.Height >= MIN_HEIGHT && rect.Width >= MIN_WIDTH) {
-					var t = savedBounds;
-					t = Rect.Transform(savedBounds, PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice);
-					return new Rect(t.TopLeft, savedBounds.Size);
-				}
+			foreach (var screen in window.Screens.All) {
+				var rect = new PixelRect((int)savedBounds.X, (int)savedBounds.Y, (int)savedBounds.Width, (int)savedBounds.Height);
+				rect = rect.Intersect(screen.Bounds);
+				if (rect.Height >= MIN_HEIGHT && rect.Width >= MIN_WIDTH)
+					return savedBounds;
 			}
 
 			return null;

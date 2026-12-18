@@ -17,15 +17,15 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Input;
 using dnSpy.Contracts.Controls;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.MainApp {
 	sealed partial class MainWindow : MetroWindow {
 		public MainWindow(object? content) {
 			InitializeComponent();
 			contentPresenter.Content = content;
-			CommandBindings.Add(new CommandBinding(ApplicationCommands.Close, (s, e) => Close(), (s, e) => e.CanExecute = true));
+			ControlCommands.AddFocusHandler(this, FocusCommandId.Close, new RelayCommand(a => Close()));
 		}
 	}
 }

@@ -18,7 +18,7 @@
 */
 
 
-using System.Windows.Controls;
+using Avalonia.Controls;
 
 namespace dnSpy.MainApp {
 	public partial class InfoBar : UserControl {

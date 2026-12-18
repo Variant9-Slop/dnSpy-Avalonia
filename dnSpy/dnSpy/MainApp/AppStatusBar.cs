@@ -20,9 +20,7 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using Avalonia.Controls;
 using dnSpy.Contracts.App;
 using dnSpy.Controls;
 
@@ -32,27 +30,27 @@ namespace dnSpy.MainApp {
 		int openCounter;
 
 		public object? UIObject => statusBar;
-		readonly StatusBar statusBar;
+		readonly ContentControl statusBar;
 		readonly TextBlock textBlock;
 
 		public AppStatusBar() {
-			statusBar = new StatusBar { Visibility = Visibility.Collapsed };
 			textBlock = new TextBlock();
-			statusBar.Items.Add(new StatusBarItem { Content = textBlock });
+			statusBar = new ContentControl { IsVisible = false, Content = textBlock };
+			statusBar.Classes.Add("StatusBar");
 		}
 
 		public void Close() {
 			Debug.Assert(openCounter > 0);
 			openCounter--;
 			if (openCounter == 0)
-				statusBar.Visibility = Visibility.Collapsed;
+				statusBar.IsVisible = false;
 		}
 
 		public void Open() {
 			openCounter++;
 			if (openCounter == 1) {
 				textBlock.Text = string.Empty;
-				statusBar.Visibility = Visibility.Visible;
+				statusBar.IsVisible = true;
 			}
 		}
 

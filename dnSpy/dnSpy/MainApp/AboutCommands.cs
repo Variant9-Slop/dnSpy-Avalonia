@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.ComponentModel.Composition;
-using System.Diagnostics;
+using System.Threading.Tasks;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Menus;
 using dnSpy.Properties;
@@ -27,9 +28,13 @@ namespace dnSpy.MainApp {
 	static class AboutHelpers {
 		public const string BASE_URL = @"https://github.com/dnSpyEx/dnSpy/";
 
-		public static void OpenWebPage(string url, IMessageBoxService messageBoxService) {
+		public static void OpenWebPage(string url, IAppWindow appWindow, IMessageBoxService messageBoxService) =>
+			_ = OpenWebPageAsync(url, appWindow, messageBoxService);
+
+		static async Task OpenWebPageAsync(string url, IAppWindow appWindow, IMessageBoxService messageBoxService) {
 			try {
-				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+				if (!await appWindow.MainWindow.Launcher.LaunchUriAsync(new Uri(url)))
+					messageBoxService.Show(dnSpy_Resources.CouldNotStartBrowser);
 			}
 			catch {
 				messageBoxService.Show(dnSpy_Resources.CouldNotStartBrowser);
@@ -39,56 +44,76 @@ namespace dnSpy.MainApp {
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_HELP_GUID, Header = "res:About_LatestRelease", Group = MenuConstants.GROUP_APP_MENU_HELP_LINKS, Order = 0)]
 	sealed class OpenReleasesUrlCommand : MenuItemBase {
+		readonly IAppWindow appWindow;
 		readonly IMessageBoxService messageBoxService;
 
 		[ImportingConstructor]
-		OpenReleasesUrlCommand(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
+		OpenReleasesUrlCommand(IAppWindow appWindow, IMessageBoxService messageBoxService) {
+			this.appWindow = appWindow;
+			this.messageBoxService = messageBoxService;
+		}
 
 		public override void Execute(IMenuItemContext context) =>
-			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"releases", messageBoxService);
+			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"releases", appWindow, messageBoxService);
 	}
 
 	//[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_HELP_GUID, Header = "res:About_LatestBuild", Group = MenuConstants.GROUP_APP_MENU_HELP_LINKS, Order = 10)]
 	sealed class OpenLatestBuildUrlCommand : MenuItemBase {
+		readonly IAppWindow appWindow;
 		readonly IMessageBoxService messageBoxService;
 
 		[ImportingConstructor]
-		OpenLatestBuildUrlCommand(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
+		OpenLatestBuildUrlCommand(IAppWindow appWindow, IMessageBoxService messageBoxService) {
+			this.appWindow = appWindow;
+			this.messageBoxService = messageBoxService;
+		}
 
 		public override void Execute(IMenuItemContext context) =>
-			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"actions", messageBoxService);
+			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"actions", appWindow, messageBoxService);
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_HELP_GUID, Header = "res:About_Issues", Group = MenuConstants.GROUP_APP_MENU_HELP_LINKS, Order = 20)]
 	sealed class OpenIssuesUrlCommand : MenuItemBase {
+		readonly IAppWindow appWindow;
 		readonly IMessageBoxService messageBoxService;
 
 		[ImportingConstructor]
-		OpenIssuesUrlCommand(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
+		OpenIssuesUrlCommand(IAppWindow appWindow, IMessageBoxService messageBoxService) {
+			this.appWindow = appWindow;
+			this.messageBoxService = messageBoxService;
+		}
 
 		public override void Execute(IMenuItemContext context) =>
-			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"issues", messageBoxService);
+			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"issues", appWindow, messageBoxService);
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_HELP_GUID, Header = "res:About_Wiki", Group = MenuConstants.GROUP_APP_MENU_HELP_LINKS, Order = 30)]
 	sealed class OpenWikiUrlCommand : MenuItemBase {
+		readonly IAppWindow appWindow;
 		readonly IMessageBoxService messageBoxService;
 
 		[ImportingConstructor]
-		OpenWikiUrlCommand(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
+		OpenWikiUrlCommand(IAppWindow appWindow, IMessageBoxService messageBoxService) {
+			this.appWindow = appWindow;
+			this.messageBoxService = messageBoxService;
+		}
 
 		public override void Execute(IMenuItemContext context) =>
-			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"wiki", messageBoxService);
+			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL + @"wiki", appWindow, messageBoxService);
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_HELP_GUID, Header = "res:About_SourceCode", Group = MenuConstants.GROUP_APP_MENU_HELP_LINKS, Order = 40)]
 	sealed class OpenSourceCodeUrlCommand : MenuItemBase {
+		readonly IAppWindow appWindow;
 		readonly IMessageBoxService messageBoxService;
 
 		[ImportingConstructor]
-		OpenSourceCodeUrlCommand(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
+		OpenSourceCodeUrlCommand(IAppWindow appWindow, IMessageBoxService messageBoxService) {
+			this.appWindow = appWindow;
+			this.messageBoxService = messageBoxService;
+		}
 
 		public override void Execute(IMenuItemContext context) =>
-			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL, messageBoxService);
+			AboutHelpers.OpenWebPage(AboutHelpers.BASE_URL, appWindow, messageBoxService);
 	}
 }

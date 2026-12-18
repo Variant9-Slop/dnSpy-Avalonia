@@ -1366,6 +1366,31 @@
         <Setter Property="ctrls2:DsTableView.ColumnReorderHeaderOverlayBrush" Value="{DynamicResource HeaderMouseDown}" />
     </Style>
 
+    <!-- dnSpy's windows (MetroWindow's style key is Window) -->
+    <Style Selector="Window">
+        <Setter Property="Icon" Value="avares://dnSpy/Images/dnSpy.ico" />
+    </Style>
+    <Style Selector="Window.MainWindowStyle">
+        <Setter Property="Foreground" Value="{DynamicResource EnvironmentForeground}" />
+        <Setter Property="Background" Value="{DynamicResource EnvironmentBackground}" />
+    </Style>
+    <Style Selector="Window.DialogWindowStyle">
+        <Setter Property="Foreground" Value="{DynamicResource DialogWindowForeground}" />
+        <Setter Property="Background" Value="{DynamicResource DialogWindowBackground}" />
+        <Setter Property="CanMinimize" Value="False" />
+        <Setter Property="CanMaximize" Value="False" />
+        <Setter Property="ShowInTaskbar" Value="False" />
+    </Style>
+
+    <!-- The main window's status bar (a ContentControl with this class) -->
+    <Style Selector="ContentControl.StatusBar">
+        <Setter Property="Background" Value="{DynamicResource StatusBarDebuggingBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource StatusBarDebuggingForeground}" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="Border.DialogBorder">
         <Setter Property="BorderBrush" Value="{DynamicResource TabItemSelectedBackground}" />
         <Setter Property="BorderThickness" Value="1" />

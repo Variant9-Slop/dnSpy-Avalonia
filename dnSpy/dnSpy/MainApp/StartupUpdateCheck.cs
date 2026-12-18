@@ -54,7 +54,7 @@ namespace dnSpy.MainApp {
 			string message = string.Format(dnSpy_Resources.InfoBar_NewUpdateAvailable, updateInfo.VersionInfo.Version);
 			DisplayNotification(message, InfoBarIcon.Information, new[] {
 				new InfoBarInteraction(dnSpy_Resources.InfoBar_OpenDownloadPage, ctx => {
-					AboutHelpers.OpenWebPage(updateInfo.VersionInfo.DownloadUrl, messageBoxService);
+					AboutHelpers.OpenWebPage(updateInfo.VersionInfo.DownloadUrl, appWindow, messageBoxService);
 					ctx.CloseElement();
 				}),
 				new InfoBarInteraction(dnSpy_Resources.InfoBar_IgnoreThisUpdate, ctx => {

@@ -23,9 +23,9 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Reflection;
-using System.Security.Principal;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs;
@@ -97,6 +97,7 @@ namespace dnSpy.MainApp {
 		readonly StackedContent<IStackedContentChild> stackedContent;
 		readonly AppToolBar appToolBar;
 		readonly MainWindowControl mainWindowControl;
+		SavedWindowStateRestorer? savedWindowStateRestorer;
 
 		[ImportingConstructor]
 		AppWindow(ISettingsService settingsService, IDocumentTabService documentTabService, AppToolBar appToolBar, AppInfoBar infoBar, MainWindowControl mainWindowControl, IWpfCommandService wpfCommandService) {
@@ -146,10 +147,10 @@ namespace dnSpy.MainApp {
 			if (Constants.IsRunningAsAdministrator)
 				AddTitleInfo(dnSpy_Resources.User_Administrator);
 			wpfCommandService.Add(ControlConstants.GUID_MAINWINDOW, mainWindow);
-			new SavedWindowStateRestorer(mainWindow, uiSettings.SavedWindowState, DefaultWindowLocation);
+			savedWindowStateRestorer = new SavedWindowStateRestorer(mainWindow, uiSettings.SavedWindowState, DefaultWindowLocation);
 			mainWindow.Closing += MainWindow_Closing;
 			mainWindow.Closed += MainWindow_Closed;
-			mainWindow.GotKeyboardFocus += MainWindow_GotKeyboardFocus;
+			mainWindow.Activated += MainWindow_Activated;
 			RefreshToolBar();
 			return mainWindow;
 		}
@@ -165,27 +166,31 @@ namespace dnSpy.MainApp {
 			mainWindowControl.Initialize(StackedContentChildImpl.GetOrCreate(documentTabService.TabGroupService, documentTabService.TabGroupService.UIObject), uiSettings.MainWindowControlState);
 		}
 
+		void IDsLoaderContentProvider.FocusContent() => FocusActiveTabContent();
+
 		void MainWindow_Closing(object? sender, CancelEventArgs e) {
 			mainWindowClosing.Raise(this, e);
 			if (e.Cancel)
 				return;
 
-			uiSettings.SavedWindowState = new SavedWindowState(mainWindow!);
+			uiSettings.SavedWindowState = new SavedWindowState(mainWindow!, savedWindowStateRestorer!.NormalBounds);
 			uiSettings.MainWindowControlState = mainWindowControl.CreateState();
 			uiSettings.Write();
 		}
 
 		void MainWindow_Closed(object? sender, EventArgs e) => mainWindowClosed.Raise(this, e);
 
-		void MainWindow_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) {
-			if (e.NewFocus == MainWindow) {
-				var g = documentTabService.TabGroupService.ActiveTabGroup;
-				if (g is not null && g.ActiveTabContent is not null) {
-					g.SetFocus(g.ActiveTabContent);
-					e.Handled = true;
-					return;
-				}
-			}
+		// The window itself can't have the keyboard focus: if it has no focused element once it's been activated (which
+		// restores its last focused element after this event), the active tab gets it
+		void MainWindow_Activated(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() => {
+			if (mainWindow!.IsActive && mainWindow.FocusManager?.GetFocusedElement() is null)
+				FocusActiveTabContent();
+		});
+
+		void FocusActiveTabContent() {
+			var g = documentTabService.TabGroupService.ActiveTabGroup;
+			if (g is not null && g.ActiveTabContent is not null)
+				g.SetFocus(g.ActiveTabContent);
 		}
 
 		public event EventHandler<CancelEventArgs> MainWindowClosing {
