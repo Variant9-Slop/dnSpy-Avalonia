@@ -260,7 +260,7 @@ namespace dnSpy.Contracts.Utilities {
 					continue;
 				int bitness;
 				try {
-					bitness = GetPeFileBitness(file);
+					bitness = GetExecutableFileBitness(file);
 				}
 				catch {
 					continue;
@@ -417,10 +417,24 @@ namespace dnSpy.Contracts.Utilities {
 			return Array.Empty<string>();
 		}
 
-		static int GetPeFileBitness(string file) {
+		// The dotnet host is a PE file on Windows, ELF on Linux and a (thin) Mach-O file on macOS
+		static int GetExecutableFileBitness(string file) {
 			using (var f = File.OpenRead(file)) {
 				var r = new BinaryReader(f);
-				if (r.ReadUInt16() != 0x5A4D)
+				uint fileMagic = r.ReadUInt32();
+				// ELF: the EI_CLASS byte follows the magic
+				if (fileMagic == 0x464C457F)
+					return r.ReadByte() switch {
+						1 => 32,
+						2 => 64,
+						_ => -1
+					};
+				// Mach-O, little endian
+				if (fileMagic == 0xFEEDFACE)
+					return 32;
+				if (fileMagic == 0xFEEDFACF)
+					return 64;
+				if ((ushort)fileMagic != 0x5A4D)
 					return -1;
 				f.Position = 0x3C;
 				f.Position = r.ReadUInt32();
