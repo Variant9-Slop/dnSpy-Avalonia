@@ -36,6 +36,7 @@
                         Background="Transparent">
                     <Path Name="ExpandPath"
                           Data="M0.5,0.5 L0.5,6.5 L6.5,0.5 z"
+                          StrokeThickness="1"
                           VerticalAlignment="Center"
                           HorizontalAlignment="Center"
                           RenderTransformOrigin="3,3" />
