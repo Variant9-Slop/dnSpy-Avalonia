@@ -28,7 +28,11 @@
         <Setter Property="ClickMode" Value="Press" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid Background="Transparent" ColumnDefinitions="*,Auto">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ComboBoxButton" />
+                    </Grid.ColumnDefinitions>
                     <Border Name="Chrome"
                             Grid.Column="1"
                             Width="13"
@@ -73,7 +77,11 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid>
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid Grid.IsSharedSizeScope="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="ComboBoxButton" />
+                        </Grid.ColumnDefinitions>
                         <Border Name="Background" Background="{TemplateBinding Background}" />
                         <Border Name="SelectedContentBorder" Margin="2,2,1,2">
                             <ContentPresenter Name="ContentSite"
