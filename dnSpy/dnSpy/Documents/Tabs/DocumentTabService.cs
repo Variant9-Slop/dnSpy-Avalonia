@@ -23,9 +23,10 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
@@ -36,6 +37,7 @@ using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Tabs;
 using dnSpy.Contracts.TreeView;
 using dnSpy.Documents.TreeView;
+using dnSpy.Tabs;
 
 namespace dnSpy.Documents.Tabs {
 	[Export, Export(typeof(IDocumentTabService))]
@@ -168,8 +170,13 @@ namespace dnSpy.Documents.Tabs {
 			this.defaultDocumentTabContentProviders = defaultDocumentTabContentProviders.OrderBy(a => a.Metadata.Order).ToArray();
 			this.referenceHandlers = referenceHandlers.OrderBy(a => a.Metadata.Order).ToArray();
 			var tvElem = documentTreeView.TreeView.UIObject;
-			tvElem.IsVisibleChanged += TreeView_IsVisibleChanged;
-			isTreeViewVisible = tvElem.IsVisible;
+			tvElem.AttachedToVisualTree += (s, e) => UpdateIsTreeViewVisible(TabUtils.IsVisible(tvElem));
+			tvElem.DetachedFromVisualTree += (s, e) => UpdateIsTreeViewVisible(false);
+			tvElem.PropertyChanged += (s, e) => {
+				if (e.Property == Visual.IsVisibleProperty)
+					UpdateIsTreeViewVisible(TabUtils.IsVisible(tvElem));
+			};
+			isTreeViewVisible = TabUtils.IsVisible(tvElem);
 			DocumentTreeView = documentTreeView;
 			DocumentTreeView.DocumentService.CollectionChanged += DocumentService_CollectionChanged;
 			DocumentTreeView.SelectionChanged += DocumentTreeView_SelectionChanged;
@@ -253,11 +260,11 @@ namespace dnSpy.Documents.Tabs {
 
 			if (e.Node is AssemblyReferenceNode asmRefNode) {
 				var asm = DocumentTreeView.DocumentService.Resolve(asmRefNode.AssemblyRef, asmRefNode.GetModule());
-				Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					var asmNode = DocumentTreeView.FindNode(asm);
 					if (asmNode is not null)
 						DocumentTreeView.TreeView.SelectItems(new[] { asmNode });
-				}));
+				}, DispatcherPriority.Background);
 				return;
 			}
 
@@ -304,27 +311,27 @@ namespace dnSpy.Documents.Tabs {
 		}
 
 		void SelectType(TypeDef? td) {
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				var typeNode = DocumentTreeView.FindNode(td);
 				if (typeNode is not null)
 					DocumentTreeView.TreeView.SelectItems(new[] { typeNode });
-			}));
+			}, DispatcherPriority.Background);
 		}
 
 		void SelectMethod(MethodDef? md) {
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				var methodNode = DocumentTreeView.FindNode(md);
 				if (methodNode is not null)
 					DocumentTreeView.TreeView.SelectItems(new[] { methodNode });
-			}));
+			}, DispatcherPriority.Background);
 		}
 
 		void SelectField(FieldDef? fd) {
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				var fieldNode = DocumentTreeView.FindNode(fd);
 				if (fieldNode is not null)
 					DocumentTreeView.TreeView.SelectItems(new[] { fieldNode });
-			}));
+			}, DispatcherPriority.Background);
 		}
 
 		void DocumentTreeView_NodesTextChanged(object? sender, EventArgs e) {
@@ -355,13 +362,13 @@ namespace dnSpy.Documents.Tabs {
 			else {
 				inEmptySelectionHack = true;
 				ignoreEmptySelection = false;
-				Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					var old = ignoreEmptySelection;
 					inEmptySelectionHack = false;
 					ignoreEmptySelection = false;
 					if (!old)
 						ShowNodes(nodes);
-				}));
+				}, DispatcherPriority.Send);
 			}
 		}
 		int disableSelectionChangedEventCounter = 0;
@@ -413,10 +420,10 @@ namespace dnSpy.Documents.Tabs {
 				return;
 			if (documentTab != ActiveTabContentImpl)
 				return;
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				if (documentTab == ActiveTabContentImpl)
 					OnNewTabContentShownDelay(documentTab);
-			}));
+			}, DispatcherPriority.Background);
 		}
 
 		void OnNewTabContentShownDelay(IDocumentTab documentTab) {
@@ -426,7 +433,8 @@ namespace dnSpy.Documents.Tabs {
 
 			// The treeview steals the focus so remember the current focused element. Don't restore
 			// the focus if it's a node in the treeview.
-			IInputElement? focusedElem = Keyboard.FocusedElement;
+			var focusManager = TopLevel.GetTopLevel(DocumentTreeView.TreeView.UIObject)?.FocusManager;
+			IInputElement? focusedElem = focusManager?.GetFocusedElement();
 			if (DocumentTreeView.TreeView.UIObject.IsKeyboardFocusWithin)
 				focusedElem = null;
 			bool tabGroupHasFocus = TabGroupService.TabGroups.Any(a => a.IsKeyboardFocusWithin);
@@ -439,7 +447,7 @@ namespace dnSpy.Documents.Tabs {
 				disableSelectionChangedEventCounter--;
 			}
 
-			if (focusedElem is not null && Keyboard.FocusedElement != focusedElem) {
+			if (focusedElem is not null && focusManager?.GetFocusedElement() != focusedElem) {
 				if (tabGroupHasFocus) {
 					var tab = ActiveTabContentImpl;
 					Debug2.Assert(tab is not null);
@@ -452,8 +460,14 @@ namespace dnSpy.Documents.Tabs {
 		}
 
 		bool isTreeViewVisible = true;
-		void TreeView_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			if ((bool)e.NewValue) {
+		// The tree view is visible when it's shown in a window: it's removed from the window when its tool window is closed
+		void UpdateIsTreeViewVisible(bool isVisible) {
+			if (isVisible != isTreeViewVisible)
+				TreeView_IsVisibleChanged(isVisible);
+		}
+
+		void TreeView_IsVisibleChanged(bool isVisible) {
+			if (isVisible) {
 				isTreeViewVisible = true;
 				OnNewTabContentShown(ActiveTabContentImpl);
 			}

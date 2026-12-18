@@ -21,7 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
@@ -38,8 +39,8 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 
 	readonly struct DocumentViewerUIElement {
 		public int Position { get; }
-		public Func<UIElement> CreateElement { get; }
-		public DocumentViewerUIElement(int position, Func<UIElement> createElement) {
+		public Func<Control> CreateElement { get; }
+		public DocumentViewerUIElement(int position, Func<Control> createElement) {
 			if (position < 0)
 				throw new ArgumentOutOfRangeException(nameof(position));
 			Position = position;
@@ -157,14 +158,14 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 
 	sealed class DocumentViewerUIElementService : IDocumentViewerUIElementService {
 		readonly ITextView textView;
-		readonly Dictionary<int, UIElement> cachedUIElements;
+		readonly Dictionary<int, Control> cachedUIElements;
 		DocumentViewerUIElementCollection collection;
 		IDocumentViewerUIElementTagger? tagger;
 		int textVersionNumber;
 
 		public DocumentViewerUIElementService(ITextView textView) {
 			this.textView = textView ?? throw new ArgumentNullException(nameof(textView));
-			cachedUIElements = new Dictionary<int, UIElement>();
+			cachedUIElements = new Dictionary<int, Control>();
 			collection = DocumentViewerUIElementCollection.Empty;
 			textVersionNumber = -1;
 		}

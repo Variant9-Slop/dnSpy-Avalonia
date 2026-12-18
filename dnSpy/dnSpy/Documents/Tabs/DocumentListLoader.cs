@@ -21,7 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.Documents.Tabs;
@@ -180,11 +180,11 @@ namespace dnSpy.Documents.Tabs {
 			// The documents in the TV is loaded with a delay so make sure we delay before restoring
 			// or the code that tries to find the nodes might fail to find them.
 			disableLoadAndReload = true;
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				foreach (var o in documentTabSerializer.Restore(tgws)) {
 				}
 				disableLoadAndReload = false;
-			}));
+			}, DispatcherPriority.Background);
 			return true;
 		}
 		bool disableLoadAndReload;

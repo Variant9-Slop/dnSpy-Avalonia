@@ -78,10 +78,9 @@ namespace dnSpy.Documents.Tabs {
 			AddDocument(typeof(Uri).Assembly);
 			AddDocument(typeof(Enumerable).Assembly);
 			AddDocument(typeof(System.Xml.XmlDocument).Assembly);
-			AddDocument(typeof(System.Windows.Markup.MarkupExtension).Assembly);
-			AddDocument(typeof(System.Windows.Rect).Assembly);
-			AddDocument(typeof(System.Windows.UIElement).Assembly);
-			AddDocument(typeof(System.Windows.FrameworkElement).Assembly);
+			AddDocument(typeof(Avalonia.Markup.Xaml.MarkupExtension).Assembly);
+			AddDocument(typeof(Avalonia.Visual).Assembly);
+			AddDocument(typeof(Avalonia.Controls.Control).Assembly);
 			AddDocument(typeof(dnlib.DotNet.ModuleDefMD).Assembly);
 			AddDocument(GetType().Assembly);
 		}

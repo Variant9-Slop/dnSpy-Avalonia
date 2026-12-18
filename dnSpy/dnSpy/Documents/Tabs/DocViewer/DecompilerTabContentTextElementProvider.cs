@@ -18,7 +18,7 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Text.Classification;
 using Microsoft.VisualStudio.Text.Classification;
@@ -35,7 +35,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			classificationFormatMap = classificationFormatMapService.GetClassificationFormatMap(AppearanceCategoryConstants.UIMisc);
 		}
 
-		public FrameworkElement CreateTextElement(DecompilerTabContentClassifierContext context, string contentType, TextElementFlags flags) =>
+		public Control CreateTextElement(DecompilerTabContentClassifierContext context, string contentType, TextElementFlags flags) =>
 			textElementProvider.CreateTextElement(classificationFormatMap, context, contentType, flags);
 	}
 }

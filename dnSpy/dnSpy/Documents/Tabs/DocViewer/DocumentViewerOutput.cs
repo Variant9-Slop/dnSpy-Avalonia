@@ -21,8 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Text;
@@ -207,7 +206,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			AddText(text, index, length, color);
 		}
 
-		public void AddUIElement(Func<UIElement> createElement) {
+		public void AddUIElement(Func<Control> createElement) {
 			VerifyState(State.GeneratingContent);
 			if (createElement is null)
 				throw new ArgumentNullException(nameof(createElement));
@@ -225,7 +224,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 				throw new ArgumentNullException(nameof(clickHandler));
 			AddUIElement(() => {
 				var button = new Button { Content = buttonText };
-				button.SetResourceReference(FrameworkElement.StyleProperty, "TextEditorButton");
+				button.Classes.Add("TextEditorButton");
 				button.Click += (s, e) => {
 					e.Handled = true;
 					clickHandler();

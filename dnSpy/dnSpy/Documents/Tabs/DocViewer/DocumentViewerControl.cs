@@ -21,15 +21,16 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media.Animation;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Styling;
 using dnlib.DotNet;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
+using dnSpy.Tabs;
 using dnSpy.Text;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -79,7 +80,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			var textView = dsTextEditorFactoryService.CreateTextView(textBuffer, roles, options);
 			var wpfTextViewHost = dsTextEditorFactoryService.CreateTextViewHost(textView, false);
 			this.wpfTextViewHost = wpfTextViewHost;
-			wpfTextViewHost.TextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, AppearanceCategoryConstants.TextEditor);
+			wpfTextViewHost.TextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, AppearanceCategoryConstants.TextEditor);
 			wpfTextViewHost.TextView.Options.SetOptionValue(DefaultTextViewOptions.ViewProhibitUserInputId, true);
 			wpfTextViewHost.TextView.Options.SetOptionValue(DefaultTextViewHostOptions.GlyphMarginId, true);
 			Children.Add(wpfTextViewHost.HostControl);
@@ -99,6 +100,14 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 		}
 		WaitAdorner? __currentWaitAdorner;
 
+		static readonly Animation waitAdornerFadeIn = new Animation {
+			Duration = TimeSpan.FromSeconds(0.5),
+			Children = {
+				new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0.0) } },
+				new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1.0) } },
+			},
+		};
+
 		public Button? CancelButton => CurrentWaitAdorner?.button;
 
 		public void ShowCancelButton(Action onCancel, string? message) {
@@ -106,15 +115,21 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			CurrentWaitAdorner = newWaitAdorner;
 
 			// Prevents flickering when decompiling small classes
-			newWaitAdorner.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.5)), FillBehavior.Stop));
+			_ = waitAdornerFadeIn.RunAsync(newWaitAdorner);
 
-			newWaitAdorner.MouseDown += (s, e) => e.Handled = true;
-			newWaitAdorner.MouseUp += (s, e) => e.Handled = true;
-			newWaitAdorner.button.IsVisibleChanged += (s, e) => {
+			newWaitAdorner.PointerPressed += (s, e) => e.Handled = true;
+			newWaitAdorner.PointerReleased += (s, e) => e.Handled = true;
+			// The button becomes visible when it's added to a window (eg. the tab is shown) or when its IsVisible changes
+			void OnButtonIsVisibleChanged() {
 				if (newWaitAdorner != CurrentWaitAdorner)
 					return;
-				if (newWaitAdorner.button.IsVisible && IsKeyboardFocusWithin)
+				if (TabUtils.IsVisible(newWaitAdorner.button) && IsKeyboardFocusWithin)
 					newWaitAdorner.button.Focus();
+			}
+			newWaitAdorner.button.AttachedToVisualTree += (s, e) => OnButtonIsVisibleChanged();
+			newWaitAdorner.button.PropertyChanged += (s, e) => {
+				if (e.Property == IsVisibleProperty)
+					OnButtonIsVisibleChanged();
 			};
 
 			if (IsKeyboardFocusWithin)
@@ -258,7 +273,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 
 			// When opening a new tab, the textview isn't visible and has a 0 height, so wait until it's visible
 			// before moving the caret.
-			if (wpfTextViewHost.TextView.ViewportHeight == 0 && !wpfTextViewHost.TextView.VisualElement.IsVisible) {
+			if (wpfTextViewHost.TextView.ViewportHeight == 0 && !TabUtils.IsVisible(wpfTextViewHost.TextView.VisualElement)) {
 				new GoToHelper(this, spanData.Value, newTab, followLocalRefs, canRecordHistory, canFollowReference, options);
 				return true;
 			}

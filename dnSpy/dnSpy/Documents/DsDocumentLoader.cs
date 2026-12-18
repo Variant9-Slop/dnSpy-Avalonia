@@ -20,7 +20,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.MVVM.Dialogs;
 using dnSpy.Documents.TreeView;

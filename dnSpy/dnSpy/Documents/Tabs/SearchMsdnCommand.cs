@@ -18,9 +18,12 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using System.ComponentModel.Composition;
 using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
 using dnlib.DotNet;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Images;
@@ -33,9 +36,14 @@ namespace dnSpy.Documents.Tabs {
 
 		[ExportMenuItem(Header = "res:SearchMsdnCommand", Icon = DsImagesAttribute.Search, Group = MenuConstants.GROUP_CTX_DOCVIEWER_OTHER, Order = 10)]
 		sealed class CodeCommand : MenuItemBase {
+			readonly IAppWindow appWindow;
+
+			[ImportingConstructor]
+			CodeCommand(IAppWindow appWindow) => this.appWindow = appWindow;
+
 			public override bool IsVisible(IMenuItemContext context) => GetMemberRef(context) is not null;
 			static IMemberRef? GetMemberRef(IMenuItemContext context) => GetMemberRef(context, MenuConstants.GUIDOBJ_DOCUMENTVIEWERCONTROL_GUID);
-			public override void Execute(IMenuItemContext context) => SearchMsdn(GetMemberRef(context));
+			public override void Execute(IMenuItemContext context) => SearchMsdn(appWindow.MainWindow.Launcher, GetMemberRef(context));
 
 			internal static IMemberRef? GetMemberRef(IMenuItemContext context, string guid) {
 				if (context.CreatorObject.Guid != new Guid(guid))
@@ -46,16 +54,26 @@ namespace dnSpy.Documents.Tabs {
 
 		[ExportMenuItem(Header = "res:SearchMsdnCommand", Icon = DsImagesAttribute.Search, Group = MenuConstants.GROUP_CTX_SEARCH_OTHER, Order = 10)]
 		sealed class SearchCommand : MenuItemBase {
+			readonly IAppWindow appWindow;
+
+			[ImportingConstructor]
+			SearchCommand(IAppWindow appWindow) => this.appWindow = appWindow;
+
 			public override bool IsVisible(IMenuItemContext context) => GetMemberRef(context) is not null;
 			static IMemberRef? GetMemberRef(IMenuItemContext context) => CodeCommand.GetMemberRef(context, MenuConstants.GUIDOBJ_SEARCH_GUID);
-			public override void Execute(IMenuItemContext context) => SearchMsdn(GetMemberRef(context));
+			public override void Execute(IMenuItemContext context) => SearchMsdn(appWindow.MainWindow.Launcher, GetMemberRef(context));
 		}
 
 		[ExportMenuItem(Header = "res:SearchMsdnCommand", Icon = DsImagesAttribute.Search, Group = MenuConstants.GROUP_CTX_DOCUMENTS_OTHER, Order = 10)]
 		sealed class DocumentsCommand : MenuItemBase {
+			readonly IAppWindow appWindow;
+
+			[ImportingConstructor]
+			DocumentsCommand(IAppWindow appWindow) => this.appWindow = appWindow;
+
 			static IEnumerable<TreeNodeData> GetNodes(IMenuItemContext context) => GetNodes(context, MenuConstants.GUIDOBJ_DOCUMENTS_TREEVIEW_GUID);
 			public override bool IsVisible(IMenuItemContext context) => GetNodes(context).Any();
-			public override void Execute(IMenuItemContext context) => ExecuteInternal(GetNodes(context));
+			public override void Execute(IMenuItemContext context) => ExecuteInternal(appWindow.MainWindow.Launcher, GetNodes(context));
 
 			internal static IEnumerable<TreeNodeData> GetNodes(IMenuItemContext context, string guid) {
 				if (context.CreatorObject.Guid != new Guid(guid))
@@ -81,9 +99,14 @@ namespace dnSpy.Documents.Tabs {
 
 		[ExportMenuItem(Header = "res:SearchMsdnCommand", Icon = DsImagesAttribute.Search, Group = MenuConstants.GROUP_CTX_ANALYZER_OTHER, Order = 10)]
 		sealed class AnalyzerCommand : MenuItemBase {
+			readonly IAppWindow appWindow;
+
+			[ImportingConstructor]
+			AnalyzerCommand(IAppWindow appWindow) => this.appWindow = appWindow;
+
 			static IEnumerable<TreeNodeData> GetNodes(IMenuItemContext context) => DocumentsCommand.GetNodes(context, MenuConstants.GUIDOBJ_ANALYZER_TREEVIEW_GUID);
 			public override bool IsVisible(IMenuItemContext context) => GetNodes(context).Any();
-			public override void Execute(IMenuItemContext context) => ExecuteInternal(GetNodes(context));
+			public override void Execute(IMenuItemContext context) => ExecuteInternal(appWindow.MainWindow.Launcher, GetNodes(context));
 		}
 
 		static IMemberDef? ResolveDef(IMemberRef? mr) {
@@ -226,29 +249,31 @@ namespace dnSpy.Documents.Tabs {
 			return string.Format(searchUrl, memberName.Replace('/', '.').Replace('`', '-'));
 		}
 
-		static void ExecuteInternal(IEnumerable<TreeNodeData> nodes) {
+		static void ExecuteInternal(ILauncher launcher, IEnumerable<TreeNodeData> nodes) {
 			foreach (var node in nodes) {
 				if (node is NamespaceNode nsNode) {
-					SearchMsdn(string.Format(searchUrl, nsNode.Name));
+					SearchMsdn(launcher, string.Format(searchUrl, nsNode.Name));
 					continue;
 				}
 
 				if (node is IMDTokenNode mrNode) {
-					SearchMsdn(mrNode.Reference as IMemberRef);
+					SearchMsdn(launcher, mrNode.Reference as IMemberRef);
 					continue;
 				}
 			}
 		}
 
-		public static void SearchMsdn(IMemberRef? memberRef) {
+		public static void SearchMsdn(ILauncher launcher, IMemberRef? memberRef) {
 			if (memberRef is not null)
-				SearchMsdn(GetAddress(memberRef));
+				SearchMsdn(launcher, GetAddress(memberRef));
 		}
 
-		static void SearchMsdn(string address) {
+		static void SearchMsdn(ILauncher launcher, string address) => _ = SearchMsdnAsync(launcher, address);
+
+		static async Task SearchMsdnAsync(ILauncher launcher, string address) {
 			if (!string.IsNullOrEmpty(address)) {
 				try {
-					Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+					await launcher.LaunchUriAsync(new Uri(address));
 				}
 				catch { }
 			}

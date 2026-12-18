@@ -20,7 +20,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
@@ -29,6 +31,7 @@ using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.Settings;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
+using dnSpy.Tabs;
 using dnSpy.Text.Editor;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -49,7 +52,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 		public event EventHandler<DocumentViewerGotNewContentEventArgs>? GotNewContent;
 		public event EventHandler<DocumentViewerRemovedEventArgs>? Removed;
 
-		FrameworkElement IDocumentViewer.UIObject => documentViewerControl;
+		Control IDocumentViewer.UIObject => documentViewerControl;
 		double IZoomable.ZoomValue => documentViewerControl.TextView.ZoomLevel / 100.0;
 		IDsWpfTextViewHost IDocumentViewer.TextViewHost => documentViewerControl.TextViewHost;
 		public IDsWpfTextView TextView => documentViewerControl.TextView;
@@ -102,7 +105,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 				if (isDisposed)
 					throw new ObjectDisposedException(nameof(IDocumentViewer));
 				var button = documentViewerControl.CancelButton;
-				if (button?.IsVisible == true)
+				if (button is not null && TabUtils.IsVisible(button))
 					return button;
 				return documentViewerControl.TextView.VisualElement;
 			}
@@ -116,7 +119,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			}
 		}
 
-		public override FrameworkElement? ZoomElement {
+		public override Control? ZoomElement {
 			get {
 				if (isDisposed)
 					throw new ObjectDisposedException(nameof(IDocumentViewer));

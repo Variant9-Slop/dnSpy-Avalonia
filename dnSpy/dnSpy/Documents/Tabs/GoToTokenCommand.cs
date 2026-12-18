@@ -22,6 +22,7 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows.Input;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
@@ -29,6 +30,7 @@ using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.TreeView;
 using dnSpy.Contracts.Utilities;
 using dnSpy.Properties;
@@ -36,22 +38,18 @@ using dnSpy.Properties;
 namespace dnSpy.Documents.Tabs {
 	[ExportAutoLoaded]
 	sealed class GoToTokenLoader : IAutoLoaded {
-		static readonly RoutedCommand GoToToken = new RoutedCommand("GoToToken", typeof(GoToTokenLoader));
 		readonly IDocumentTabService documentTabService;
 
 		[ImportingConstructor]
 		GoToTokenLoader(IWpfCommandService wpfCommandService, IDocumentTabService documentTabService) {
 			this.documentTabService = documentTabService;
+			ICommand goToToken = new RelayCommand(
+				a => GoToTokenCommand.ExecuteInternal(documentTabService),
+				a => GoToTokenCommand.CanExecuteInternal(documentTabService));
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
-			cmds.Add(GoToToken,
-				(s, e) => GoToTokenCommand.ExecuteInternal(documentTabService),
-				(s, e) => e.CanExecute = GoToTokenCommand.CanExecuteInternal(documentTabService),
-				ModifierKeys.Control, Key.D);
+			cmds.Add(goToToken, KeyModifiers.Control, Key.D);
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENT_TREEVIEW);
-			cmds.Add(GoToToken,
-				(s, e) => GoToTokenCommand.ExecuteInternal(documentTabService),
-				(s, e) => e.CanExecute = GoToTokenCommand.CanExecuteInternal(documentTabService),
-				ModifierKeys.Control, Key.D);
+			cmds.Add(goToToken, KeyModifiers.Control, Key.D);
 		}
 	}
 

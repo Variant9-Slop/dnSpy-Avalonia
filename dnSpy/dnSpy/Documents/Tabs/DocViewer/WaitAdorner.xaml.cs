@@ -18,8 +18,8 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace dnSpy.Documents.Tabs.DocViewer {
 	sealed partial class WaitAdorner : UserControl {

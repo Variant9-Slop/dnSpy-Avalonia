@@ -17,7 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Properties;
 
@@ -32,6 +33,6 @@ namespace dnSpy.Documents.Tabs {
 	sealed class NullDocumentTabUIContext : DocumentTabUIContext {
 		public override IInputElement? FocusedElement => null;
 		public override object? UIObject => string.Empty;
-		public override FrameworkElement? ZoomElement => null;
+		public override Control? ZoomElement => null;
 	}
 }

@@ -19,8 +19,8 @@
 
 using System;
 using System.Runtime.InteropServices;
-using System.Windows;
 using dnlib.DotNet;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Menus;
@@ -31,7 +31,7 @@ namespace dnSpy.Documents.Tabs {
 		static void ExecuteInternal(uint? token) {
 			if (token is not null) {
 				try {
-					Clipboard.SetText($"0x{token.Value:X8}");
+					DsClipboard.SetText($"0x{token.Value:X8}");
 				}
 				catch (ExternalException) { }
 			}

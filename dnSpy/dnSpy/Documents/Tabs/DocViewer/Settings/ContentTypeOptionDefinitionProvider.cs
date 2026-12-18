@@ -32,7 +32,7 @@ namespace dnSpy.Documents.Tabs.DocViewer.Settings {
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewOptions.UseVirtualSpaceId, false);
 				yield return new OptionDefinition<WordWrapStyles>(contentType, DefaultTextViewOptions.WordWrapStyleId, WordWrapStylesConstants.DefaultValue);
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewHostOptions.LineNumberMarginId, true);
-				yield return new OptionDefinition<bool>(contentType, DefaultWpfViewOptions.EnableHighlightCurrentLineId, true);
+				yield return new OptionDefinition<bool>(contentType, DefaultAvaloniaViewOptions.EnableHighlightCurrentLineId, true);
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewOptions.CutOrCopyBlankLineIfNoSelectionId, true);
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewOptions.DisplayUrlsAsHyperlinksId, true);
 				yield return new OptionDefinition<bool>(contentType, DefaultDsWpfViewOptions.ForceClearTypeIfNeededId, true);
@@ -52,9 +52,9 @@ namespace dnSpy.Documents.Tabs.DocViewer.Settings {
 				yield return new OptionDefinition<bool>(contentType, DefaultDsTextViewOptions.RemoveExtraTextLineVerticalPixelsId, false);
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewHostOptions.SelectionMarginId, true);
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewHostOptions.GlyphMarginId, true);
-				yield return new OptionDefinition<bool>(contentType, DefaultWpfViewOptions.EnableMouseWheelZoomId, true);
+				yield return new OptionDefinition<bool>(contentType, DefaultAvaloniaViewOptions.EnableMouseWheelZoomId, true);
 				yield return new OptionDefinition<bool>(contentType, DefaultTextViewHostOptions.ZoomControlId, true);
-				yield return new OptionDefinition<double>(contentType, DefaultWpfViewOptions.ZoomLevelId, 100);
+				yield return new OptionDefinition<double>(contentType, DefaultAvaloniaViewOptions.ZoomLevelId, 100);
 			}
 		}
 

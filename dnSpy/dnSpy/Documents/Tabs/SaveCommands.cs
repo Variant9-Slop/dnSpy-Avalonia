@@ -26,11 +26,12 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnlib.PE;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
@@ -48,7 +49,7 @@ namespace dnSpy.Documents.Tabs {
 	[ExportAutoLoaded]
 	sealed class SaveCommandInit : IAutoLoaded {
 		[ImportingConstructor]
-		SaveCommandInit(ISaveService saveService, IAppWindow appWindow, IDocumentTabService documentTabService) => appWindow.MainWindowCommands.Add(ApplicationCommands.Save, (s, e) => saveService.Save(documentTabService.ActiveTab), (s, e) => e.CanExecute = saveService.CanSave(documentTabService.ActiveTab));
+		SaveCommandInit(ISaveService saveService, IAppWindow appWindow, IDocumentTabService documentTabService) => appWindow.MainWindowCommands.Add(FocusCommandId.Save, new RelayCommand(a => saveService.Save(documentTabService.ActiveTab), a => saveService.CanSave(documentTabService.ActiveTab)));
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:ExportToProjectCommand", Icon = DsImagesAttribute.Solution, Group = MenuConstants.GROUP_APP_MENU_FILE_SAVE, Order = 0)]
@@ -101,7 +102,7 @@ namespace dnSpy.Documents.Tabs {
 			var win = new ExportToProjectDlg();
 			task.dlg = win;
 			win.DataContext = vm;
-			win.Owner = appWindow.MainWindow;
+			win.DialogOwner = appWindow.MainWindow;
 			using (documentTreeView.DocumentService.DisableAssemblyLoad())
 				win.ShowDialog();
 			if (vm.IsComplete)
@@ -128,7 +129,7 @@ namespace dnSpy.Documents.Tabs {
 				this.modules = modules;
 				cancellationTokenSource = new CancellationTokenSource();
 				cancellationToken = cancellationTokenSource.Token;
-				dispatcher = Dispatcher.CurrentDispatcher;
+				dispatcher = Dispatcher.UIThread;
 				if (owner.bamlDecompiler is not null) {
 					bamlDecompiler = owner.bamlDecompiler.Value;
 					xamlOutputOptionsProvider = owner.xamlOutputOptionsProvider?.Value;
@@ -212,16 +213,16 @@ namespace dnSpy.Documents.Tabs {
 					if (!vm.ExportErrors) {
 						dlg.Close();
 						if (vm.OpenProject)
-							OpenProject();
+							_ = OpenProjectAsync();
 					}
 				}, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());
 			}
 
-			void OpenProject() {
+			async Task OpenProjectAsync() {
 				if (!File.Exists(fileToOpen))
 					return;
 				try {
-					Process.Start(new ProcessStartInfo(fileToOpen!) { UseShellExecute = true });
+					await owner.appWindow.MainWindow.Launcher.LaunchFileInfoAsync(new FileInfo(fileToOpen!));
 				}
 				catch {
 				}
@@ -235,7 +236,7 @@ namespace dnSpy.Documents.Tabs {
 					start = errorList.Count == 1;
 				}
 				if (start)
-					dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(EmtpyErrorList));
+					dispatcher.Post(EmtpyErrorList, DispatcherPriority.Background);
 
 			}
 			readonly List<string> errorList = new List<string>();
@@ -250,11 +251,11 @@ namespace dnSpy.Documents.Tabs {
 					vm.AddError(string.Join(Environment.NewLine, list.ToArray()));
 			}
 
-			void IMSBuildProgressListener.SetMaxProgress(int maxProgress) => dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => {
+			void IMSBuildProgressListener.SetMaxProgress(int maxProgress) => dispatcher.Post(() => {
 				vm.ProgressMinimum = 0;
 				vm.ProgressMaximum = maxProgress;
 				vm.IsIndeterminate = false;
-			}));
+			}, DispatcherPriority.Send);
 
 			void IMSBuildProgressListener.SetProgress(int progress) {
 				bool start;
@@ -264,7 +265,7 @@ namespace dnSpy.Documents.Tabs {
 						newProgress = progress;
 				}
 				if (start) {
-					dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+					dispatcher.Post(() => {
 						int? newValue;
 						lock (newProgressLock) {
 							newValue = newProgress;
@@ -273,7 +274,7 @@ namespace dnSpy.Documents.Tabs {
 						Debug2.Assert(newValue is not null);
 						if (newValue is not null)
 							vm.TotalProgress = newValue.Value;
-					}));
+					}, DispatcherPriority.Background);
 				}
 			}
 			readonly object newProgressLock = new object();
@@ -333,7 +334,7 @@ namespace dnSpy.Documents.Tabs {
 
 		[ImportingConstructor]
 		MenuSaveCommand(ISaveService saveService, IDocumentTabService documentTabService)
-			: base(ApplicationCommands.Save) {
+			: base(FocusCommandId.Save) {
 			this.saveService = saveService;
 			this.documentTabService = documentTabService;
 		}
@@ -348,7 +349,7 @@ namespace dnSpy.Documents.Tabs {
 
 		[ImportingConstructor]
 		SaveTabCtxMenuCommand(ISaveService saveService, IDocumentTabService documentTabService)
-			: base(ApplicationCommands.Save) {
+			: base(FocusCommandId.Save) {
 			this.saveService = saveService;
 			this.documentTabService = documentTabService;
 		}

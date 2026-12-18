@@ -21,7 +21,7 @@ using System;
 using System.ComponentModel.Composition;
 using System.IO;
 using System.Linq;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
@@ -98,7 +98,7 @@ namespace dnSpy.Documents.Tabs {
 				var decompilationContext = new DecompilationContext();
 				decompileContext.Writer = new StreamWriter(filename);
 				var output = new TextWriterDecompilerOutput(decompileContext.Writer);
-				var dispatcher = Dispatcher.CurrentDispatcher;
+				var dispatcher = Dispatcher.UIThread;
 				decompileContext.DecompileNodeContext = new DecompileNodeContext(decompilationContext, decompiler, output, NullDocumentWriterService.Instance, dispatcher);
 				return decompileContext;
 			}

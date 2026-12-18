@@ -21,8 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Windows;
 using System.Xml.Linq;
+using Avalonia.Controls;
 using dnSpy.Contracts.Decompiler.XmlDoc;
 using dnSpy.Contracts.Documents.Tabs.DocViewer.ToolTips;
 using dnSpy.Contracts.Text;
@@ -53,7 +53,7 @@ namespace dnSpy.Documents.Tabs.DocViewer.ToolTips {
 			sb = new StringBuilder();
 		}
 
-		public UIElement Create() {
+		public Control Create() {
 			var text = sb.ToString();
 			return textElementFactory.Create(classificationFormatMap, text, CreateTexClassificationTags(), TextElementFlags.None);
 		}

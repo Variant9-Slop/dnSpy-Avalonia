@@ -18,16 +18,17 @@
 -->
 <UserControl x:Class="dnSpy.Documents.Tabs.DocViewer.WaitAdorner"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:p="clr-namespace:dnSpy.Properties">
+             xmlns:p="using:dnSpy.Properties">
     <Border
         Background="{DynamicResource DecompilerTextViewWaitAdornerBackground}"
-        TextBlock.Foreground="{DynamicResource DecompilerTextViewWaitAdornerForeground}">
+        TextElement.Foreground="{DynamicResource DecompilerTextViewWaitAdornerForeground}">
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Name="textBlock" FontSize="14pt" HorizontalAlignment="Center" />
+            <!-- 14pt -->
+            <TextBlock Name="textBlock" FontSize="18.667" HorizontalAlignment="Center" />
             <ProgressBar Name="progressBar" IsIndeterminate="True" Height="16" MinWidth="200" Margin="0 4" HorizontalAlignment="Center" />
-            <Button Name="button" Style="{StaticResource DialogButton}" Click="button_Click" HorizontalAlignment="Center" Content="{x:Static p:dnSpy_Resources.DecompileCancelButton}"/>
+            <Button Name="button" Classes="DialogButton" Click="button_Click" HorizontalAlignment="Center" Content="{x:Static p:dnSpy_Resources.DecompileCancelButton}"/>
         </StackPanel>
     </Border>
 </UserControl>

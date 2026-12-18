@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.ComponentModel.Composition;
-using System.Diagnostics;
+using System.Threading.Tasks;
 using dnlib.DotNet.Emit;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Documents.Tabs;
@@ -30,14 +31,18 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 	sealed class OpCodeReferenceHandler : IReferenceHandler {
 		const string opCodesUrl = "https://docs.microsoft.com/dotnet/api/system.reflection.emit.opcodes.{0}";
 		readonly IMessageBoxService messageBoxService;
+		readonly IAppWindow appWindow;
 
 		[ImportingConstructor]
-		OpCodeReferenceHandler(IMessageBoxService messageBoxService) => this.messageBoxService = messageBoxService;
+		OpCodeReferenceHandler(IMessageBoxService messageBoxService, IAppWindow appWindow) {
+			this.messageBoxService = messageBoxService;
+			this.appWindow = appWindow;
+		}
 
 		public bool OnFollowReference(IReferenceHandlerContext context) {
 			if ((context.Reference as TextReference)?.Reference is OpCode opCode) {
 				var url = string.Format(opCodesUrl, GetMsdnOpCode(opCode));
-				StartBrowser(url);
+				_ = StartBrowserAsync(url);
 				return true;
 			}
 
@@ -47,9 +52,10 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 		static string GetMsdnOpCode(OpCode opCode) =>
 			opCode.Name.ToLowerInvariant().Replace('.', '_').TrimEnd('_');
 
-		void StartBrowser(string url) {
+		async Task StartBrowserAsync(string url) {
 			try {
-				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+				if (!await appWindow.MainWindow.Launcher.LaunchUriAsync(new Uri(url)))
+					messageBoxService.Show(dnSpy_Resources.CouldNotStartBrowser);
 			}
 			catch {
 				messageBoxService.Show(dnSpy_Resources.CouldNotStartBrowser);

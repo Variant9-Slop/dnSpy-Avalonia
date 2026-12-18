@@ -19,10 +19,10 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
@@ -42,12 +42,12 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 		}
 
 		void MainWindow_KeyDown(object? sender, KeyEventArgs e) {
-			if (!waitingForSecondKey && e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key == Key.E) {
+			if (!waitingForSecondKey && e.KeyModifiers == KeyModifiers.Control && e.Key == Key.E) {
 				waitingForSecondKey = true;
 				e.Handled = true;
 				return;
 			}
-			if (waitingForSecondKey && (e.KeyboardDevice.Modifiers == ModifierKeys.Control || e.KeyboardDevice.Modifiers == ModifierKeys.None) && e.Key == Key.W) {
+			if (waitingForSecondKey && (e.KeyModifiers == KeyModifiers.Control || e.KeyModifiers == KeyModifiers.None) && e.Key == Key.W) {
 				waitingForSecondKey = false;
 				e.Handled = true;
 				documentViewerOptionsService.Value.Default.WordWrapStyle ^= WordWrapStyles.WordWrap;
@@ -84,7 +84,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 	[ExportMenuItem(Header = "res:CopyCommand", Icon = DsImagesAttribute.Copy, InputGestureText = "res:CopyKey", Group = MenuConstants.GROUP_CTX_DOCVIEWER_EDITOR, Order = 0)]
 	internal sealed class CopyCodeCtxMenuCommand : MenuItemCommand {
 		public CopyCodeCtxMenuCommand()
-			: base(ApplicationCommands.Copy) {
+			: base(FocusCommandId.Copy) {
 		}
 
 		public override bool IsVisible(IMenuItemContext context) {
@@ -97,18 +97,17 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_EDIT_GUID, Header = "res:FindCommand", Icon = DsImagesAttribute.Search, InputGestureText = "res:FindKey", Group = MenuConstants.GROUP_APP_MENU_EDIT_FIND, Order = 0)]
 	sealed class FindInCodeCommand : MenuItemBase {
+		readonly IWpfCommandService wpfCommandService;
+
+		[ImportingConstructor]
+		FindInCodeCommand(IWpfCommandService wpfCommandService) => this.wpfCommandService = wpfCommandService;
+
 		public override void Execute(IMenuItemContext context) {
-			var elem = GetInputElement();
-			if (elem is not null)
-				ApplicationCommands.Find.Execute(null, elem);
+			if (wpfCommandService.CanExecute(FocusCommandId.Find))
+				wpfCommandService.Execute(FocusCommandId.Find);
 		}
 
-		public override bool IsEnabled(IMenuItemContext context) => GetInputElement() is not null;
-
-		IInputElement? GetInputElement() {
-			var elem = Keyboard.FocusedElement;
-			return elem is not null && ApplicationCommands.Find.CanExecute(null, elem) ? elem : null;
-		}
+		public override bool IsEnabled(IMenuItemContext context) => wpfCommandService.CanExecute(FocusCommandId.Find);
 	}
 
 	abstract class DocumentViewerCommandTargetMenuItemBase : CommandTargetMenuItemBase {

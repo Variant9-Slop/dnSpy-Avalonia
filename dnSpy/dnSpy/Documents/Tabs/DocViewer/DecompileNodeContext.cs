@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using Microsoft.VisualStudio.Utilities;
@@ -49,7 +49,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			if (dispatcher.CheckAccess())
 				return func();
 
-			return (T)dispatcher.Invoke(DispatcherPriority.Send, func);
+			return dispatcher.Invoke(func, DispatcherPriority.Send);
 		}
 	}
 }

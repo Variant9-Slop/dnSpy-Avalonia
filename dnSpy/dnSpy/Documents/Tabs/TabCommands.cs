@@ -21,13 +21,14 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Settings.AppearanceCategory;
 using dnSpy.Contracts.Tabs;
 using dnSpy.Contracts.Text.Classification;
@@ -46,10 +47,10 @@ namespace dnSpy.Documents.Tabs {
 		InstallTabCommands(IAppWindow appWindow, IDocumentTabService documentTabService) {
 			this.documentTabService = documentTabService;
 			var cmds = appWindow.MainWindowCommands;
-			cmds.Add(new RoutedCommand("OpenNewTab", typeof(InstallTabCommands)), (s, e) => OpenNewTab(), (s, e) => e.CanExecute = CanOpenNewTab, ModifierKeys.Control, Key.T);
-			cmds.Add(new RoutedCommand("CloseActiveTab", typeof(InstallTabCommands)), (s, e) => CloseActiveTab(), (s, e) => e.CanExecute = CanCloseActiveTab, ModifierKeys.Control, Key.F4);
-			cmds.Add(new RoutedCommand("SelectNextTab", typeof(InstallTabCommands)), (s, e) => SelectNextTab(), (s, e) => e.CanExecute = CanSelectNextTab, ModifierKeys.Control, Key.Tab);
-			cmds.Add(new RoutedCommand("SelectPrevTab", typeof(InstallTabCommands)), (s, e) => SelectPrevTab(), (s, e) => e.CanExecute = CanSelectPrevTab, ModifierKeys.Control | ModifierKeys.Shift, Key.Tab);
+			cmds.Add(new RelayCommand(a => OpenNewTab(), a => CanOpenNewTab), KeyModifiers.Control, Key.T);
+			cmds.Add(new RelayCommand(a => CloseActiveTab(), a => CanCloseActiveTab), KeyModifiers.Control, Key.F4);
+			cmds.Add(new RelayCommand(a => SelectNextTab(), a => CanSelectNextTab), KeyModifiers.Control, Key.Tab);
+			cmds.Add(new RelayCommand(a => SelectPrevTab(), a => CanSelectPrevTab), KeyModifiers.Control | KeyModifiers.Shift, Key.Tab);
 		}
 
 		internal static bool CanOpenNewTabInternal(IDocumentTabService documentTabService) => documentTabService.ActiveTab?.Content.CanClone == true;
@@ -632,7 +633,7 @@ namespace dnSpy.Documents.Tabs {
 			var win = new TabsDlg();
 			var vm = new TabsVM(documentTabService, saveService, tabsVMSettings, classificationFormatMap, textElementProvider);
 			win.DataContext = vm;
-			win.Owner = appWindow.MainWindow;
+			win.DialogOwner = appWindow.MainWindow;
 			win.ShowDialog();
 
 			// The original tab group gets back its keyboard focus by ShowDialog(). Make sure that

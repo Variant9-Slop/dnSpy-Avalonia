@@ -25,7 +25,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents;
@@ -60,7 +61,7 @@ namespace dnSpy.Documents.Tabs {
 			this.appWindow = appWindow;
 			this.mruList = mruList;
 			this.pickFilename = pickFilename;
-			appWindow.MainWindowCommands.Add(ApplicationCommands.Open, (s, e) => { Open(); e.Handled = true; }, (s, e) => e.CanExecute = true);
+			appWindow.MainWindowCommands.Add(FocusCommandId.Open, new RelayCommand(a => Open()));
 		}
 
 		void Open() {
@@ -74,30 +75,31 @@ namespace dnSpy.Documents.Tabs {
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:OpenCommand", InputGestureText = "res:OpenKey", Icon = DsImagesAttribute.OpenFolder, Group = MenuConstants.GROUP_APP_MENU_FILE_OPEN, Order = 0)]
 	sealed class MenuFileOpenCommand : MenuItemCommand {
 		public MenuFileOpenCommand()
-			: base(ApplicationCommands.Open) {
+			: base(FocusCommandId.Open) {
 		}
 	}
 
 	[ExportToolBarButton(OwnerGuid = ToolBarConstants.APP_TB_GUID, Icon = DsImagesAttribute.OpenFolder, Group = ToolBarConstants.GROUP_APP_TB_MAIN_OPEN, Order = 0)]
 	sealed class ToolbarFileOpenCommand : ToolBarButtonCommand {
 		public ToolbarFileOpenCommand()
-			: base(ApplicationCommands.Open) {
+			: base(FocusCommandId.Open) {
 		}
 		public override string? GetToolTip(IToolBarItemContext context) => ToolTipHelper.AddKeyboardShortcut(dnSpy_Resources.OpenToolBarToolTip, dnSpy_Resources.ShortCutKeyCtrlO);
 	}
 
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class OpenFromGacCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand OpenFromGac = new RoutedCommand("OpenFromGac", typeof(OpenFromGacCommandLoader));
+		public ICommand OpenFromGac { get; }
 
 		readonly IOpenFromGAC openFromGAC;
 
 		[ImportingConstructor]
 		OpenFromGacCommandLoader(IOpenFromGAC openFromGAC, IWpfCommandService wpfCommandService) {
 			this.openFromGAC = openFromGAC;
+			OpenFromGac = new RelayCommand(a => Execute());
 
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(OpenFromGac, (s, e) => Execute(), (s, e) => e.CanExecute = true, ModifierKeys.Control | ModifierKeys.Shift, Key.O);
+			cmds.Add(OpenFromGac, KeyModifiers.Control | KeyModifiers.Shift, Key.O);
 		}
 
 		void Execute() => openFromGAC.OpenAssemblies(true);
@@ -105,8 +107,9 @@ namespace dnSpy.Documents.Tabs {
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:OpenGACCommand", InputGestureText = "res:ShortCutKeyCtrlShiftO", Icon = DsImagesAttribute.Library, Group = MenuConstants.GROUP_APP_MENU_FILE_OPEN, Order = 10)]
 	sealed class OpenFromGacCommand : MenuItemCommand {
-		OpenFromGacCommand()
-			: base(OpenFromGacCommandLoader.OpenFromGac) {
+		[ImportingConstructor]
+		OpenFromGacCommand(OpenFromGacCommandLoader openFromGacCommandLoader)
+			: base(openFromGacCommandLoader.OpenFromGac) {
 		}
 	}
 
@@ -143,7 +146,7 @@ namespace dnSpy.Documents.Tabs {
 			const bool syntaxHighlight = true;
 			var vm = new OpenDocumentListVM(syntaxHighlight, classificationFormatMap, textElementProvider, documentListService, labelMsg => messageBoxService.Ask<string>(labelMsg, ownerWindow: win, verifier: s => string.IsNullOrEmpty(s) ? dnSpy_Resources.OpenList_MissingName : string.Empty));
 			win.DataContext = vm;
-			win.Owner = appWindow.MainWindow;
+			win.DialogOwner = appWindow.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -229,11 +232,11 @@ namespace dnSpy.Documents.Tabs {
 			if (document is null)
 				return;
 			mruList.Add(document.Filename);
-			Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+			Dispatcher.UIThread.Post(() => {
 				var node = documentTreeView.FindNode(document);
 				if (node is not null)
 					documentTreeView.TreeView.SelectItems(new[] { node });
-			}));
+			}, DispatcherPriority.Background);
 		}
 	}
 
@@ -282,27 +285,26 @@ namespace dnSpy.Documents.Tabs {
 		public override void Execute(IMenuItemContext context) => documentTreeView.SortTopNodes();
 	}
 
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class ShowCodeEditorCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand ShowCodeEditorRoutedCommand = new RoutedCommand("ShowCodeEditorRoutedCommand", typeof(ShowCodeEditorCommandLoader));
+		public ICommand ShowCodeEditorRoutedCommand { get; }
 
 		[ImportingConstructor]
 		ShowCodeEditorCommandLoader(IWpfCommandService wpfCommandService, IDocumentTabService documentTabService) {
+			ShowCodeEditorRoutedCommand = new RelayCommand(a => documentTabService.ActiveTab?.TrySetFocus(), a => documentTabService.ActiveTab is not null);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(ShowCodeEditorRoutedCommand,
-				(s, e) => documentTabService.ActiveTab?.TrySetFocus(),
-				(s, e) => e.CanExecute = documentTabService.ActiveTab is not null,
-				ModifierKeys.Control | ModifierKeys.Alt, Key.D0,
-				ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad0,
-				ModifierKeys.None, Key.F7);
-			cmds.Add(ShowCodeEditorRoutedCommand, ModifierKeys.None, Key.Escape);
+			cmds.Add(ShowCodeEditorRoutedCommand, KeyModifiers.Control | KeyModifiers.Alt, Key.D0);
+			cmds.Add(ShowCodeEditorRoutedCommand, KeyModifiers.Control | KeyModifiers.Alt, Key.NumPad0);
+			cmds.Add(ShowCodeEditorRoutedCommand, KeyModifiers.None, Key.F7);
+			cmds.Add(ShowCodeEditorRoutedCommand, KeyModifiers.None, Key.Escape);
 		}
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_VIEW_GUID, Header = "res:ShowCodeCommand", InputGestureText = "res:ShowCodeKey", Icon = DsImagesAttribute.MarkupTag, Group = MenuConstants.GROUP_APP_MENU_VIEW_WINDOWS, Order = 0)]
 	sealed class ShowCodeEditorCommand : MenuItemCommand {
-		ShowCodeEditorCommand()
-			: base(ShowCodeEditorCommandLoader.ShowCodeEditorRoutedCommand) {
+		[ImportingConstructor]
+		ShowCodeEditorCommand(ShowCodeEditorCommandLoader showCodeEditorCommandLoader)
+			: base(showCodeEditorCommandLoader.ShowCodeEditorRoutedCommand) {
 		}
 	}
 

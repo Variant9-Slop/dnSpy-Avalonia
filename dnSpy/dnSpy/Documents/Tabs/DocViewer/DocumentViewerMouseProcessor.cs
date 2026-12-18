@@ -20,7 +20,9 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
@@ -35,19 +37,19 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 	[ContentType(ContentTypes.Any)]
 	[TextViewRole(PredefinedDsTextViewRoles.DocumentViewer)]
 	sealed class DocumentViewerMouseProcessorProvider : IMouseProcessorProvider {
-		public IMouseProcessor GetAssociatedProcessor(IWpfTextView wpfTextView) =>
+		public IMouseProcessor GetAssociatedProcessor(IAvaloniaTextView wpfTextView) =>
 			wpfTextView.Properties.GetOrCreateSingletonProperty(typeof(DocumentViewerMouseProcessor), () => new DocumentViewerMouseProcessor(wpfTextView));
 	}
 
 	sealed class DocumentViewerMouseProcessor : MouseProcessorBase {
-		readonly IWpfTextView wpfTextView;
+		readonly IAvaloniaTextView wpfTextView;
 
-		public DocumentViewerMouseProcessor(IWpfTextView wpfTextView) {
+		public DocumentViewerMouseProcessor(IAvaloniaTextView wpfTextView) {
 			this.wpfTextView = wpfTextView ?? throw new ArgumentNullException(nameof(wpfTextView));
 			wpfTextView.Closed += WpfTextView_Closed;
 			wpfTextView.LayoutChanged += WpfTextView_LayoutChanged;
-			wpfTextView.VisualElement.PreviewKeyDown += VisualElement_PreviewKeyDown;
-			wpfTextView.VisualElement.PreviewKeyUp += VisualElement_PreviewKeyUp;
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown, RoutingStrategies.Tunnel);
+			wpfTextView.VisualElement.AddHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp, RoutingStrategies.Tunnel);
 		}
 
 		DocumentViewer TryGetDocumentViewer() {
@@ -64,7 +66,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 			readonly int position;
 			readonly int versionNumber;
 
-			public bool IsClickable => SpanData is not null || (RealSpanData is not null && Keyboard.Modifiers == ModifierKeys.Control);
+			public bool IsClickable(KeyModifiers modifiers) => SpanData is not null || (RealSpanData is not null && modifiers == KeyModifiers.Control);
 
 			public MouseReferenceInfo(SpanData<ReferenceInfo>? spanData, SpanData<ReferenceInfo>? realSpanData, VirtualSnapshotPoint point) {
 				SpanData = spanData;
@@ -80,18 +82,30 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 				other.versionNumber == versionNumber;
 		}
 
-		public override void PostprocessMouseLeftButtonDown(MouseButtonEventArgs e) {
+		public override void PostprocessMouseLeftButtonDown(PointerPressedEventArgs e) {
+			UpdatePointer(e);
 			RestoreState();
-			clickedRef = GetReferenceCore(e);
+			clickedRef = GetReferenceCore();
 			if (clickedRef is not null)
-				UpdateCursor(clickedRef.Value.IsClickable);
+				UpdateCursor(clickedRef.Value.IsClickable(modifiers));
+		}
+
+		// Pointer position (view coordinates) while the pointer is over the view, and the modifier keys of the last
+		// pointer or key event
+		Point? pointerPosition;
+		KeyModifiers modifiers;
+		static readonly Cursor handCursor = new Cursor(StandardCursorType.Hand);
+
+		void UpdatePointer(PointerEventArgs e) {
+			pointerPosition = e.GetPosition(wpfTextView.VisualElement);
+			modifiers = e.KeyModifiers;
 		}
 
 		void UpdateCursor(bool canClick) {
 			if (oldCursor is null)
 				oldCursor = wpfTextView.VisualElement.Cursor;
-			wpfTextView.VisualElement.Cursor = canClick ? Cursors.Hand : oldCursor;
-			oldModifierKeys = Keyboard.Modifiers;
+			wpfTextView.VisualElement.Cursor = canClick ? handCursor : oldCursor;
+			oldModifierKeys = modifiers;
 		}
 
 		void RestoreState() {
@@ -99,23 +113,24 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 				wpfTextView.VisualElement.Cursor = oldCursor;
 			clickedRef = null;
 			oldCursor = null;
-			oldModifierKeys = Keyboard.Modifiers;
+			oldModifierKeys = modifiers;
 		}
 
-		bool CanClick(MouseEventArgs e, MouseReferenceInfo? newRef) {
-			if (newRef is null || !newRef.Value.IsClickable)
+		bool CanClick(MouseReferenceInfo? newRef) {
+			if (newRef is null || !newRef.Value.IsClickable(modifiers))
 				return false;
 			if (clickedRef is null)
 				return true;
-			if (!clickedRef.Value.IsClickable)
+			if (!clickedRef.Value.IsClickable(modifiers))
 				return false;
 			return clickedRef.Value.IsSamePoint(newRef.Value);
 		}
 
-		public override void PostprocessMouseLeftButtonUp(MouseButtonEventArgs e) {
+		public override void PostprocessMouseLeftButtonUp(PointerEventArgs e) {
+			UpdatePointer(e);
 			try {
-				var newRef = GetReferenceCore(e);
-				if (!CanClick(e, newRef))
+				var newRef = GetReferenceCore();
+				if (!CanClick(newRef))
 					return;
 				Debug2.Assert(newRef is not null);
 				var documentViewer = TryGetDocumentViewer();
@@ -124,30 +139,35 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 				if (newRef?.RealSpanData is null)
 					return;
 
-				bool newTab = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+				bool newTab = (modifiers & KeyModifiers.Control) != 0;
 				e.Handled = documentViewer.GoTo(newRef.Value.RealSpanData, newTab, false, true, true, MoveCaretOptions.None);
 			}
 			finally {
 				RestoreState();
-				if (CanClick(e, GetReferenceCore(e)))
+				if (CanClick(GetReferenceCore()))
 					UpdateCursor(true);
 			}
 		}
 
-		void UpdateMouseCursor(MouseEventArgs e) =>
-			UpdateCursor(CanClick(e, GetReferenceCore(e)));
+		void UpdateMouseCursor() =>
+			UpdateCursor(CanClick(GetReferenceCore()));
 
-		public override void PostprocessMouseMove(MouseEventArgs e) => UpdateMouseCursor(e);
+		public override void PostprocessMouseMove(PointerEventArgs e) {
+			UpdatePointer(e);
+			UpdateMouseCursor();
+		}
 
-		MouseReferenceInfo? GetReferenceCore(MouseEventArgs e) {
-			if (Keyboard.Modifiers != ModifierKeys.None && Keyboard.Modifiers != ModifierKeys.Control)
+		MouseReferenceInfo? GetReferenceCore() {
+			if (modifiers != KeyModifiers.None && modifiers != KeyModifiers.Control)
+				return null;
+			if (pointerPosition is null)
 				return null;
 
 			var documentViewer = TryGetDocumentViewer();
 			if (documentViewer is null)
 				return null;
 
-			var loc = MouseLocation.Create(documentViewer.TextView, e, insertionPosition: false);
+			var loc = MouseLocation.Create(documentViewer.TextView, pointerPosition.Value, insertionPosition: false);
 			if (loc is null)
 				return null;
 			if (loc.Position.IsInVirtualSpace)
@@ -160,7 +180,7 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 				return new MouseReferenceInfo(null, null, loc.Position);
 			if (spanData.Value.Data.Reference is null)
 				return new MouseReferenceInfo(null, spanData, loc.Position);
-			if (Keyboard.Modifiers != ModifierKeys.Control) {
+			if (modifiers != KeyModifiers.Control) {
 				if (spanData.Value.Data.IsDefinition)
 					return new MouseReferenceInfo(null, spanData, loc.Position);
 				if (spanData.Value.Data.IsLocal)
@@ -172,26 +192,43 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 		MouseReferenceInfo? clickedRef;
 		Cursor? oldCursor;
 
-		public override void PostprocessMouseLeave(MouseEventArgs e) => RestoreState();
+		public override void PostprocessMouseLeave(PointerEventArgs e) {
+			modifiers = e.KeyModifiers;
+			RestoreState();
+			pointerPosition = null;
+		}
 
 		void WpfTextView_LayoutChanged(object? sender, TextViewLayoutChangedEventArgs e) {
 			if (e.OldSnapshot != e.NewSnapshot)
 				RestoreState();
 		}
 
-		void VisualElement_PreviewKeyDown(object? sender, KeyEventArgs e) => UpdateModifiers();
-		void VisualElement_PreviewKeyUp(object? sender, KeyEventArgs e) => UpdateModifiers();
-		void UpdateModifiers() {
-			if (oldModifierKeys != Keyboard.Modifiers)
-				UpdateMouseCursor(new MouseEventArgs(Mouse.PrimaryDevice, 0));
+		void VisualElement_PreviewKeyDown(object? sender, KeyEventArgs e) => UpdateModifiers(e, true);
+		void VisualElement_PreviewKeyUp(object? sender, KeyEventArgs e) => UpdateModifiers(e, false);
+		void UpdateModifiers(KeyEventArgs e, bool isKeyDown) {
+			modifiers = GetModifiers(e, isKeyDown);
+			if (oldModifierKeys != modifiers)
+				UpdateMouseCursor();
 		}
-		ModifierKeys oldModifierKeys;
+		KeyModifiers oldModifierKeys;
+
+		// Some platforms (X11) report the modifiers as they were before the event, so a modifier key event sets its own flag
+		static KeyModifiers GetModifiers(KeyEventArgs e, bool isKeyDown) {
+			var flag = e.Key switch {
+				Key.LeftCtrl or Key.RightCtrl => KeyModifiers.Control,
+				Key.LeftShift or Key.RightShift => KeyModifiers.Shift,
+				Key.LeftAlt or Key.RightAlt => KeyModifiers.Alt,
+				Key.LWin or Key.RWin => KeyModifiers.Meta,
+				_ => KeyModifiers.None,
+			};
+			return isKeyDown ? e.KeyModifiers | flag : e.KeyModifiers & ~flag;
+		}
 
 		void WpfTextView_Closed(object? sender, EventArgs e) {
 			wpfTextView.Closed -= WpfTextView_Closed;
 			wpfTextView.LayoutChanged -= WpfTextView_LayoutChanged;
-			wpfTextView.VisualElement.PreviewKeyDown -= VisualElement_PreviewKeyDown;
-			wpfTextView.VisualElement.PreviewKeyUp -= VisualElement_PreviewKeyUp;
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyDownEvent, VisualElement_PreviewKeyDown);
+			wpfTextView.VisualElement.RemoveHandler(InputElement.KeyUpEvent, VisualElement_PreviewKeyUp);
 		}
 	}
 }

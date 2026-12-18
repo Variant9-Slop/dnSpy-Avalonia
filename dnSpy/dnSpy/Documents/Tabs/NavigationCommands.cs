@@ -19,9 +19,10 @@
 
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
@@ -34,7 +35,7 @@ namespace dnSpy.Documents.Tabs {
 	[ExportToolBarButton(OwnerGuid = ToolBarConstants.APP_TB_GUID, Icon = DsImagesAttribute.Backwards, Group = ToolBarConstants.GROUP_APP_TB_MAIN_NAVIGATION, Order = 0)]
 	sealed class BrowseBackCommand : ToolBarButtonCommand {
 		public BrowseBackCommand()
-			: base(NavigationCommands.BrowseBack) {
+			: base(FocusCommandId.BrowseBack) {
 		}
 		public override string? GetToolTip(IToolBarItemContext context) => ToolTipHelper.AddKeyboardShortcut(dnSpy_Resources.NavigateBackCommand, dnSpy_Resources.ShortCutKeyBackspace);
 	}
@@ -42,7 +43,7 @@ namespace dnSpy.Documents.Tabs {
 	[ExportToolBarButton(OwnerGuid = ToolBarConstants.APP_TB_GUID, Icon = DsImagesAttribute.Forwards, Group = ToolBarConstants.GROUP_APP_TB_MAIN_NAVIGATION, Order = 10)]
 	sealed class BrowseForwardCommand : ToolBarButtonCommand {
 		public BrowseForwardCommand()
-			: base(NavigationCommands.BrowseForward) {
+			: base(FocusCommandId.BrowseForward) {
 		}
 		public override string? GetToolTip(IToolBarItemContext context) => ToolTipHelper.AddKeyboardShortcut(dnSpy_Resources.NavigateForwardCommand, dnSpy_Resources.ShortCutKeyAltRightArrow);
 	}
@@ -54,10 +55,10 @@ namespace dnSpy.Documents.Tabs {
 		[ImportingConstructor]
 		NavigationCommandInstaller(IDocumentTabService documentTabService, IAppWindow appWindow) {
 			this.documentTabService = documentTabService;
-			Debug2.Assert(Application.Current is not null && Application.Current.MainWindow is not null);
+			Debug2.Assert((Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is not null);
 			var cmds = appWindow.MainWindowCommands;
-			cmds.Add(NavigationCommands.BrowseBack, new RelayCommand(a => BrowseBack(), a => CanBrowseBack));
-			cmds.Add(NavigationCommands.BrowseForward, new RelayCommand(a => BrowseForward(), a => CanBrowseForward));
+			cmds.Add(FocusCommandId.BrowseBack, new RelayCommand(a => BrowseBack(), a => CanBrowseBack));
+			cmds.Add(FocusCommandId.BrowseForward, new RelayCommand(a => BrowseForward(), a => CanBrowseForward));
 		}
 
 		bool CanBrowseBack => documentTabService.ActiveTab?.CanNavigateBackward == true;

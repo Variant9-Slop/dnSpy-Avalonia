@@ -23,7 +23,10 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Layout;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
@@ -97,13 +100,19 @@ namespace dnSpy.Documents.Tabs {
 			set {
 				if (uiObject != value) {
 					uiObject = value;
+					zoomContentPresenter.Content = value;
 					OnPropertyChanged(nameof(UIObject));
 				}
 			}
 		}
 		object? uiObject;
 
-		IInputElement? ITabContent.FocusedElement => UIContext?.FocusedElement;
+		// The tab shows UIObject in a LayoutTransformControl that applies the zoom
+		object? ITabContent.UIObject => zoomHost;
+		readonly LayoutTransformControl zoomHost;
+		readonly ContentPresenter zoomContentPresenter;
+
+		IInputElement? ITabContent.FocusedElement => UIContext?.FocusedElement ?? UIObject as IInputElement;
 
 		bool IFocusable.CanFocus => (UIContext as IFocusable)?.CanFocus == true;
 
@@ -122,6 +131,9 @@ namespace dnSpy.Documents.Tabs {
 
 		public TabContentImpl(DocumentTabService documentTabService, IDocumentTabUIContextLocator documentTabUIContextLocator, Lazy<IReferenceDocumentTabContentProvider, IReferenceDocumentTabContentProviderMetadata>[] referenceDocumentTabContentProviders, Lazy<IDefaultDocumentTabContentProvider, IDefaultDocumentTabContentProviderMetadata>[] defaultDocumentTabContentProviders, Lazy<IReferenceHandler, IReferenceHandlerMetadata>[] referenceHandlers) {
 			elementZoomer = new TabElementZoomer();
+			zoomContentPresenter = new ContentPresenter();
+			zoomHost = new LayoutTransformControl { Child = zoomContentPresenter };
+			elementZoomer.ZoomTransformChanged += (s, e) => zoomHost.LayoutTransform = elementZoomer.ZoomTransform;
 			tabHistory = new TabHistory();
 			tabHistory.SetCurrent(new NullDocumentTabContent(), false);
 			this.documentTabService = documentTabService;
@@ -131,6 +143,7 @@ namespace dnSpy.Documents.Tabs {
 			this.referenceHandlers = referenceHandlers;
 			uiContext = new NullDocumentTabUIContext();
 			uiObject = uiContext.UIObject;
+			zoomContentPresenter.Content = uiObject;
 		}
 
 #if DEBUG
@@ -424,8 +437,8 @@ namespace dnSpy.Documents.Tabs {
 			if (uiState is null)
 				return;
 			UIContext.RestoreUIState(uiState);
-			var uiel = UIContext.FocusedElement as UIElement ?? UIContext.UIObject as UIElement;
-			if (uiel is null || uiel.IsVisible)
+			var uiel = UIContext.FocusedElement as Layoutable ?? UIContext.UIObject as Layoutable;
+			if (uiel is null || TabUtils.IsVisible(uiel))
 				return;
 			int uiContextVersionTmp = uiContextVersion;
 			new OnVisibleHelper(uiel, () => {
@@ -435,17 +448,20 @@ namespace dnSpy.Documents.Tabs {
 		}
 
 		sealed class OnVisibleHelper {
-			readonly UIElement uiel;
+			readonly Layoutable uiel;
 			readonly Action exec;
 
-			public OnVisibleHelper(UIElement uiel, Action exec) {
+			public OnVisibleHelper(Layoutable uiel, Action exec) {
 				this.uiel = uiel;
 				this.exec = exec;
-				this.uiel.IsVisibleChanged += UIElement_IsVisibleChanged;
+				this.uiel.LayoutUpdated += UIElement_LayoutUpdated;
 			}
 
-			void UIElement_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-				uiel.IsVisibleChanged -= UIElement_IsVisibleChanged;
+			// Runs after the first layout pass that ends with the element visible
+			void UIElement_LayoutUpdated(object? sender, EventArgs e) {
+				if (!TabUtils.IsVisible(uiel))
+					return;
+				uiel.LayoutUpdated -= UIElement_LayoutUpdated;
 				exec();
 			}
 		}
