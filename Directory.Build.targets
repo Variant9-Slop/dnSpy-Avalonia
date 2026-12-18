@@ -1,4 +1,9 @@
 <Project>
+  <PropertyGroup>
+    <!-- Signed assemblies get their public key but no signature: .NET doesn't verify strong-name signatures, and the
+         signature needs SHA-1, which some systems' OpenSSL rejects -->
+    <PublicSign Condition=" '$(SignAssembly)' == 'true' ">true</PublicSign>
+  </PropertyGroup>
   <ItemGroup>
     <!-- Remove unwanted files, eg. resources of unused files, unused native files -->
     <GarbageFile Include="cs\Microsoft.CodeAnalysis.Workspaces.Desktop.resources.dll" />
