@@ -121,10 +121,10 @@
                            IsLightDismissEnabled="True"
                            IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
                            PlacementTarget="{TemplateBinding}"
+                           VerticalOffset="1"
                            InheritsTransform="True">
                         <Border Name="DropDownBorder"
                                 Background="{TemplateBinding Background}"
-                                Margin="0 1 0 0"
                                 BorderThickness="1"
                                 BorderBrush="{DynamicResource CommonControlsComboBoxListBorder}">
                             <ScrollViewer Name="DropDownScrollViewer"
@@ -217,6 +217,8 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource CommonControlsComboBoxListItemText}" />
         <Setter Property="Margin" Value="2,0" />
+        <!-- The system theme's ComboBoxItem padding; dnSpy's own item style sets none -->
+        <Setter Property="Padding" Value="4,1" />
         <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
