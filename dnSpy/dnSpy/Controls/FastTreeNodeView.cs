@@ -158,7 +158,12 @@ namespace dnSpy.Controls {
 		void UpdateChildren(SharpTreeNode? node) {
 			InitializeChildrens();
 
-			if (node is null || ParentItem is null)
+			// A node's text is one cached control: a recycled row must release it so the row that shows the node next can take it
+			if (node is null) {
+				content.Content = null;
+				return;
+			}
+			if (ParentItem is null)
 				return;
 
 			var newIndent = CalculateIndent(node);
