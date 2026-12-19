@@ -19,8 +19,7 @@
 
 using System;
 using System.IO;
-using System.Windows;
-using System.Windows.Forms;
+using Avalonia.Controls;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.MVVM;
@@ -36,17 +35,12 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 		public OpenFile(Window? ownerWindow) => this.ownerWindow = ownerWindow;
 
 		public byte[]? Open(string? filter) {
-			var dialog = new OpenFileDialog() {
-				Filter = filter ?? PickFilenameConstants.AnyFilenameFilter,
-				RestoreDirectory = true,
-			};
-			if (dialog.ShowDialog() != DialogResult.OK)
-				return null;
-			if (string.IsNullOrEmpty(dialog.FileName))
+			var fileName = new PickFilename().GetFilename(null, null, filter ?? PickFilenameConstants.AnyFilenameFilter);
+			if (string.IsNullOrEmpty(fileName))
 				return null;
 
 			try {
-				return File.ReadAllBytes(dialog.FileName);
+				return File.ReadAllBytes(fileName);
 			}
 			catch (Exception ex) {
 				MsgBox.Instance.Show(string.Format(dnSpy_AsmEditor_Resources.Error_OpenFile, ex.Message), MsgBoxButton.OK, ownerWindow);

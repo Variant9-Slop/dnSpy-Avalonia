@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.AsmEditor.DnlibDialogs;
 
 namespace dnSpy.AsmEditor.ViewHelpers {
@@ -35,7 +35,7 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 			if (title is not null)
 				win.Title = title;
 			win.DataContext = sa;
-			win.Owner = ownerWindow ?? Application.Current.MainWindow;
+			win.DialogOwner = ownerWindow;
 			if (win.ShowDialog() != true)
 				return null;
 

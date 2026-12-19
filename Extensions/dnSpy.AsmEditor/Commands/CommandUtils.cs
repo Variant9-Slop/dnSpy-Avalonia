@@ -17,34 +17,30 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Documents;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs;
 
 namespace dnSpy.AsmEditor.Commands {
 	static class CommandUtils {
-		static readonly RoutedCommand SettingsRoutedCommand = new RoutedCommand("Settings", typeof(CommandUtils));
-		static CommandUtils() => SettingsRoutedCommand.InputGestures.Add(new KeyGesture(Key.Enter, ModifierKeys.Alt));
-
 		public static void AddRemoveCommand(this IWpfCommandService wpfCommandService, EditMenuHandler settingsCmd) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENT_TREEVIEW);
-			cmds.Add(ApplicationCommands.Delete, new EditMenuHandlerCommandProxy(settingsCmd));
+			cmds.Add(FocusCommandId.Delete, new EditMenuHandlerCommandProxy(settingsCmd));
 		}
 
 		public static void AddRemoveCommand(this IWpfCommandService wpfCommandService, CodeContextMenuHandler settingsCmd, IDocumentTabService documentTabService) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
-			cmds.Add(EditingCommands.Delete, new CodeContextMenuHandlerCommandProxy(settingsCmd, documentTabService), ModifierKeys.None, Key.Delete);
+			cmds.Add(new CodeContextMenuHandlerCommandProxy(settingsCmd, documentTabService), KeyModifiers.None, Key.Delete);
 		}
 
 		public static void AddSettingsCommand(this IWpfCommandService wpfCommandService, IDocumentTabService documentTabService, EditMenuHandler? treeViewCmd, CodeContextMenuHandler? textEditorCmd) {
 			if (treeViewCmd is not null) {
 				var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENT_TREEVIEW);
-				cmds.Add(SettingsRoutedCommand, new EditMenuHandlerCommandProxy(treeViewCmd));
+				cmds.Add(new EditMenuHandlerCommandProxy(treeViewCmd), KeyModifiers.Alt, Key.Enter);
 			}
 			if (textEditorCmd is not null) {
 				var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
-				cmds.Add(SettingsRoutedCommand, new CodeContextMenuHandlerCommandProxy(textEditorCmd, documentTabService), ModifierKeys.Alt, Key.Enter);
+				cmds.Add(new CodeContextMenuHandlerCommandProxy(textEditorCmd, documentTabService), KeyModifiers.Alt, Key.Enter);
 			}
 		}
 	}

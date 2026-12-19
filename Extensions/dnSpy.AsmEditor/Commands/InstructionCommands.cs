@@ -24,8 +24,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.App;
@@ -37,13 +36,13 @@ using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Text;
 using dnSpy.Decompiler.IL;
 
 namespace dnSpy.AsmEditor.Commands {
 	[ExportAutoLoaded]
 	sealed class CopyILBytesLoader : IAutoLoaded {
-		static readonly RoutedCommand CopyILBytesCommand = new RoutedCommand("CopyILBytesCommand", typeof(CopyILBytesLoader));
 		readonly IDocumentTabService documentTabService;
 		readonly Lazy<IMethodAnnotations> methodAnnotations;
 
@@ -52,12 +51,12 @@ namespace dnSpy.AsmEditor.Commands {
 			this.documentTabService = documentTabService;
 			this.methodAnnotations = methodAnnotations;
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
-			cmds.Add(CopyILBytesCommand, CopyILBytesExecuted, CopyILBytesCanExecute, ModifierKeys.Control, Key.B);
+			cmds.Add(new RelayCommand(CopyILBytesExecuted, CopyILBytesCanExecute), KeyModifiers.Control, Key.B);
 		}
 
-		void CopyILBytesCanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = CopyILBytesCodeCommand.CanExecute(documentTabService.ActiveTab.TryGetDocumentViewer());
-		void CopyILBytesExecuted(object? sender, ExecutedRoutedEventArgs e) =>
+		bool CopyILBytesCanExecute(object? parameter) =>
+			CopyILBytesCodeCommand.CanExecute(documentTabService.ActiveTab.TryGetDocumentViewer());
+		void CopyILBytesExecuted(object? parameter) =>
 			CopyILBytesCodeCommand.Execute(documentTabService.ActiveTab.TryGetDocumentViewer(), methodAnnotations);
 	}
 
@@ -91,7 +90,7 @@ namespace dnSpy.AsmEditor.Commands {
 			var text = copier.Copy(FindInstructions(documentViewer), methodAnnotations);
 			if (text.Length > 0) {
 				try {
-					Clipboard.SetText(text);
+					DsClipboard.SetText(text);
 				}
 				catch (ExternalException) { }
 				if (copier.FoundUnknownBytes) {

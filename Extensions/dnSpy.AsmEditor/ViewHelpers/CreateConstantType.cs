@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using Avalonia.Controls;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.DnlibDialogs;
 
@@ -69,7 +69,7 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 			var data = new ConstantTypeVM(ownerModule, value, validConstants ?? DefaultConstants, true, true, options);
 			var win = new ConstantTypeDlg();
 			win.DataContext = data;
-			win.Owner = ownerWindow ?? Application.Current.MainWindow;
+			win.DialogOwner = ownerWindow;
 			if (win.ShowDialog() != true) {
 				canceled = true;
 				resultNoSpecialNull = null;

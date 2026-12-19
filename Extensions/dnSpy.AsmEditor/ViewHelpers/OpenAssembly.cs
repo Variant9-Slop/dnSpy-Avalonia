@@ -20,7 +20,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.MVVM;
 
@@ -34,16 +33,19 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 		public IDsDocument[] OpenMany() => Open(true);
 
 		IDsDocument[] Open(bool many) {
-			var dialog = new OpenFileDialog() {
-				Filter = PickFilenameConstants.DotNetAssemblyOrModuleFilter,
-				RestoreDirectory = true,
-				Multiselect = many,
-			};
-			if (dialog.ShowDialog() != DialogResult.OK)
+			var pickFilename = new PickFilename();
+			string[] fileNames;
+			if (many)
+				fileNames = pickFilename.GetFilenames(null, null, PickFilenameConstants.DotNetAssemblyOrModuleFilter);
+			else {
+				var fileName = pickFilename.GetFilename(null, null, PickFilenameConstants.DotNetAssemblyOrModuleFilter);
+				fileNames = fileName is null ? Array.Empty<string>() : new[] { fileName };
+			}
+			if (fileNames.Length == 0)
 				return Array.Empty<IDsDocument>();
 
-			var list = new List<IDsDocument>(dialog.FileNames.Length);
-			foreach (var filename in dialog.FileNames) {
+			var list = new List<IDsDocument>(fileNames.Length);
+			foreach (var filename in fileNames) {
 				var info = DsDocumentInfo.CreateDocument(filename);
 				var file = documentService.TryGetOrCreate(info);
 				if (file is not null)

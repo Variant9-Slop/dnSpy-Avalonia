@@ -22,9 +22,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
+using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Resources;
 
@@ -57,8 +61,8 @@ namespace dnSpy.AsmEditor.Commands {
 			public bool CanExecute(object? parameter) => cmd.CanExecute(owner.GetSelectedItems());
 
 			public event EventHandler? CanExecuteChanged {
-				add => CommandManager.RequerySuggested += value;
-				remove => CommandManager.RequerySuggested -= value;
+				add => CommandRequery.Requested += value;
+				remove => CommandRequery.Requested -= value;
 			}
 
 			public void Execute(object? parameter) => cmd.Execute(owner.GetSelectedItems());
@@ -72,8 +76,10 @@ namespace dnSpy.AsmEditor.Commands {
 		protected ListBoxHelperBase(ListBox listBox) {
 			coll = null!;
 			this.listBox = listBox;
+			// Added before the context menu so it runs before the context menu's own handler, which opens the
+			// context menu that this handler sets
+			this.listBox.ContextRequested += (s, e) => ShowContextMenu(e, listBox, contextMenuHandlers, GetSelectedItems());
 			this.listBox.ContextMenu = new ContextMenu();
-			this.listBox.ContextMenuOpening += (s, e) => ShowContextMenu(e, listBox, contextMenuHandlers, GetSelectedItems());
 			copiedDataId = Interlocked.Increment(ref classCopiedDataId);
 		}
 
@@ -105,7 +111,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = coll.AddItemBeforeCommand,
 				Icon = addNewItemIcon ?? DsImages.NewItem,
 				InputGestureText = "res:ShortCutKeyF",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.F,
 			});
 			Add(new ContextMenuHandler {
@@ -113,14 +119,14 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = coll.AddItemAfterCommand,
 				Icon = addNewItemIcon ?? DsImages.NewItem,
 				InputGestureText = "res:ShortCutKeyC",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.C,
 			});
 			Add(new ContextMenuHandler {
 				Header = AppendNewMessage,
 				Command = coll.AppendItemCommand,
 				InputGestureText = "res:ShortCutKeyA",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.A,
 			});
 		}
@@ -133,7 +139,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = coll.ItemMoveUpCommand,
 				Icon = DsImages.MoveUp,
 				InputGestureText = "res:ShortCutKeyU",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.U,
 			});
 			Add(new ContextMenuHandler {
@@ -141,7 +147,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = coll.ItemMoveDownCommand,
 				Icon = DsImages.DownloadNoColor,
 				InputGestureText = "res:ShortCutKeyD",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.D,
 			});
 		}
@@ -155,7 +161,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = coll.RemoveItemCommand,
 				Icon = DsImages.Cancel,
 				InputGestureText = "res:DeleteCommandKey",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.Delete,
 			});
 			Add(new ContextMenuHandler {
@@ -163,7 +169,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = coll.RemoveAllItemsCommand,
 				Icon = DsImages.Cancel,
 				InputGestureText = "res:ShortCutKeyCtrlDel",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.Delete,
 			});
 		}
@@ -174,7 +180,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = new RelayCommand(a => CopyItemsAsText((T[])a!), a => CopyItemsAsTextCanExecute((T[])a!)),
 				Icon = DsImages.Copy,
 				InputGestureText = "res:ShortCutKeyCtrlT",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.T,
 			});
 			Add(new ContextMenuHandler {
@@ -182,7 +188,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = new RelayCommand(a => CutItems((T[])a!), a => CutItemsCanExecute((T[])a!)),
 				Icon = DsImages.Cut,
 				InputGestureText = "res:ShortCutKeyCtrlX",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.X,
 			});
 			Add(new ContextMenuHandler {
@@ -190,7 +196,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = new RelayCommand(a => CopyItems((T[])a!), a => CopyItemsCanExecute((T[])a!)),
 				Icon = DsImages.Copy,
 				InputGestureText = "res:ShortCutKeyCtrlC",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.C,
 			});
 			Add(new ContextMenuHandler {
@@ -198,7 +204,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = new RelayCommand(a => PasteItems(), a => PasteItemsCanExecute()),
 				Icon = DsImages.Paste,
 				InputGestureText = "res:ShortCutKeyCtrlV",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.V,
 			});
 			Add(new ContextMenuHandler {
@@ -206,7 +212,7 @@ namespace dnSpy.AsmEditor.Commands {
 				Command = new RelayCommand(a => PasteAfterItems(), a => PasteAfterItemsCanExecute()),
 				Icon = DsImages.Paste,
 				InputGestureText = "res:ShortCutKeyCtrlAltV",
-				Modifiers = ModifierKeys.Control | ModifierKeys.Alt,
+				Modifiers = KeyModifiers.Control | KeyModifiers.Alt,
 				Key = Key.V,
 			});
 		}
@@ -223,25 +229,25 @@ namespace dnSpy.AsmEditor.Commands {
 			foreach (var handler in contextMenuHandlers) {
 				if (handler is null)
 					continue;
-				if (handler.Modifiers == ModifierKeys.None &&
+				if (handler.Modifiers == KeyModifiers.None &&
 					(Key.A <= handler.Key && handler.Key <= Key.Z))
 					continue;
 
-				listBox.InputBindings.Add(new KeyBinding(new MyCommand(this, handler.Command), handler.Key, handler.Modifiers));
+				ControlCommands.AddKey(listBox, new MyCommand(this, handler.Command), handler.Modifiers, handler.Key);
 			}
 		}
 
 		void listBox_KeyDown(object? sender, KeyEventArgs e) {
-			if (e.OriginalSource is TextBox || e.OriginalSource is ComboBox || e.OriginalSource is ComboBoxItem)
+			if (e.Source is TextBox || e.Source is ComboBox || e.Source is ComboBoxItem)
 				return;
 
-			if (Keyboard.Modifiers != ModifierKeys.None)
+			if (e.KeyModifiers != KeyModifiers.None)
 				return;
 
 			foreach (var handler in contextMenuHandlers) {
 				if (handler is null)
 					continue;
-				if (handler.Modifiers != Keyboard.Modifiers)
+				if (handler.Modifiers != e.KeyModifiers)
 					continue;
 				if (handler.Key != e.Key)
 					continue;
@@ -265,9 +271,9 @@ namespace dnSpy.AsmEditor.Commands {
 				image.Opacity = 0.3;
 		}
 
-		static void ShowContextMenu(ContextMenuEventArgs e, ListBox listBox, IList<ContextMenuHandler?> handlers, object parameter) {
+		static void ShowContextMenu(ContextRequestedEventArgs e, ListBox listBox, IList<ContextMenuHandler?> handlers, object parameter) {
 			var ctxMenu = new ContextMenu();
-			ctxMenu.SetResourceReference(DsImage.BackgroundBrushProperty, "ContextMenuRectangleFill");
+			ctxMenu.Bind(DsImage.BackgroundBrushProperty, ctxMenu.GetResourceObservable("ContextMenuRectangleFill"));
 
 			bool addSep = false;
 			foreach (var handler in handlers) {
@@ -278,13 +284,13 @@ namespace dnSpy.AsmEditor.Commands {
 
 				var menuItem = new MenuItem();
 				menuItem.IsEnabled = handler.Command.CanExecute(parameter);
-				menuItem.Header = ResourceHelper.GetString(handler, listBox.SelectedItems.Count > 1 ? handler.HeaderPlural ?? handler.Header : handler.Header);
+				menuItem.Header = ResourceHelper.GetString(handler, listBox.SelectedItems?.Count > 1 ? handler.HeaderPlural ?? handler.Header : handler.Header);
 				var tmpHandler = handler;
 				menuItem.Click += (s, e2) => tmpHandler.Command.Execute(parameter);
 				if (handler.Icon is not null)
 					Add16x16Image(menuItem, handler.Icon.Value, menuItem.IsEnabled);
 				if (handler.InputGestureText is not null)
-					menuItem.InputGestureText = ResourceHelper.GetString(handler, handler.InputGestureText);
+					InputGestureTextAP.SetInputGestureText(menuItem, ResourceHelper.GetString(handler, handler.InputGestureText));
 
 				if (addSep) {
 					if (ctxMenu.Items.Count > 0 && !(ctxMenu.Items[ctxMenu.Items.Count - 1] is Separator))

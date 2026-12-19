@@ -19,8 +19,8 @@
 
 using System;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
+using Avalonia.Controls;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.AsmEditor.DnlibDialogs.Converters {
 	/// <summary>
@@ -29,13 +29,13 @@ namespace dnSpy.AsmEditor.DnlibDialogs.Converters {
 	/// ConverterParameter to the desired value. 1 is default.
 	/// </summary>
 	sealed class BooleanToGridrowLengthConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
 			double starValue = 1;
 			if (parameter is not null)
 				starValue = System.Convert.ToDouble(parameter, culture);
-			return (bool)value ? new GridLength(starValue, GridUnitType.Star) : new GridLength(0);
+			return (bool)value! ? new GridLength(starValue, GridUnitType.Star) : new GridLength(0);
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

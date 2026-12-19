@@ -20,7 +20,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Settings.AppearanceCategory;
@@ -54,7 +54,7 @@ namespace dnSpy.AsmEditor {
 		FontSettings? prevFontSettings;
 
 		void UpdateFont(FontSettings fontSettings) =>
-			Application.Current.Resources["TextEditorFontFamily"] = fontSettings.FontFamily;
+			Application.Current!.Resources["TextEditorFontFamily"] = fontSettings.FontFamily;
 
 		void FontSettings_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
 			var fontSettings = (FontSettings)sender!;

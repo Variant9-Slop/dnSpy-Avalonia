@@ -22,7 +22,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Input;
+using dnSpy.Contracts.Command;
 
 namespace dnSpy.AsmEditor.UndoRedo {
 	interface IUndoCommandService {
@@ -253,7 +253,7 @@ namespace dnSpy.AsmEditor.UndoRedo {
 		void UndoRedoChanged() {
 			// Make sure the save all button gets enabled or disabled
 			cachedHasModifiedDocumentsDateTime = DateTime.MinValue;
-			CommandManager.InvalidateRequerySuggested();
+			CommandRequery.Raise();
 		}
 
 		// If there are many files opened (say 400), figuring out all the modified documents could

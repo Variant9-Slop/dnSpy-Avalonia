@@ -20,6 +20,7 @@
 using System;
 using System.Diagnostics;
 using System.Windows.Input;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
 
@@ -50,8 +51,8 @@ namespace dnSpy.AsmEditor.Commands {
 		}
 
 		event EventHandler? ICommand.CanExecuteChanged {
-			add => CommandManager.RequerySuggested += value;
-			remove => CommandManager.RequerySuggested -= value;
+			add => CommandRequery.Requested += value;
+			remove => CommandRequery.Requested -= value;
 		}
 
 		bool ICommand.CanExecute(object? parameter) {

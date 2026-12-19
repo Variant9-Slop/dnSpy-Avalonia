@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.AsmEditor.Hex;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.App;
@@ -47,10 +47,10 @@ namespace dnSpy.AsmEditor.UndoRedo {
 			var buffersToDispose = hexBufferService.Value.Clear();
 			if (buffersToDispose.Length != 0) {
 				// Delay it since the hex views are still alive
-				Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					foreach (var buffer in buffersToDispose)
 						buffer.Dispose();
-				}));
+				}, DispatcherPriority.Send);
 			}
 		}
 

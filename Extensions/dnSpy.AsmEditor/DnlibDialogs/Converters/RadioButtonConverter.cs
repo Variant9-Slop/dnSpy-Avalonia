@@ -19,11 +19,12 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.AsmEditor.DnlibDialogs.Converters {
 	sealed class RadioButtonConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) => value.Equals(parameter);
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value.Equals(true) ? parameter : Binding.DoNothing;
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value!.Equals(parameter);
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value!.Equals(true) ? parameter : BindingOperations.DoNothing;
 	}
 }

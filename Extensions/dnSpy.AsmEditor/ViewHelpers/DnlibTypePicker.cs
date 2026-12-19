@@ -18,7 +18,7 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.DnlibDialogs;
 using dnSpy.Contracts.App;
@@ -66,7 +66,7 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 				var data = new MemberPickerVM(fileSearcherProvider, newDocumentTreeView, decompilerService, filter, title, documentTreeView.DocumentService.GetDocuments());
 				data.SyntaxHighlight = documentTreeViewSettings.SyntaxHighlight;
 				win.DataContext = data;
-				win.Owner = ownerWindow ?? appWindow.MainWindow;
+				win.DialogOwner = ownerWindow ?? appWindow.MainWindow;
 				data.SelectItem(selectedObject);
 				if (win.ShowDialog() != true)
 					return null;

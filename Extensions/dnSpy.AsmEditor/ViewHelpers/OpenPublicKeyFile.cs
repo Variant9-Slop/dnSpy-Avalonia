@@ -17,8 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Forms;
+using Avalonia.Controls;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.App;
@@ -35,30 +34,25 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 		public OpenPublicKeyFile(Window? ownerWindow) => this.ownerWindow = ownerWindow;
 
 		public PublicKey? Open() {
-			var dialog = new OpenFileDialog() {
-				Filter = PickFilenameConstants.StrongNameKeyFilter,
-				RestoreDirectory = true,
-			};
-			if (dialog.ShowDialog() != DialogResult.OK)
-				return null;
-			if (string.IsNullOrEmpty(dialog.FileName))
+			var fileName = new PickFilename().GetFilename(null, null, PickFilenameConstants.StrongNameKeyFilter);
+			if (string.IsNullOrEmpty(fileName))
 				return null;
 
 			try {
-				var snk = new StrongNameKey(dialog.FileName);
+				var snk = new StrongNameKey(fileName);
 				return new PublicKey(snk.PublicKey);
 			}
 			catch {
 			}
 
 			try {
-				var snk = new StrongNamePublicKey(dialog.FileName);
+				var snk = new StrongNamePublicKey(fileName);
 				return new PublicKey(snk.CreatePublicKey());
 			}
 			catch {
 			}
 
-			MsgBox.Instance.Show(string.Format(dnSpy_AsmEditor_Resources.Error_NotSNKFile, dialog.FileName), MsgBoxButton.OK, ownerWindow);
+			MsgBox.Instance.Show(string.Format(dnSpy_AsmEditor_Resources.Error_NotSNKFile, fileName), MsgBoxButton.OK, ownerWindow);
 			return null;
 		}
 	}

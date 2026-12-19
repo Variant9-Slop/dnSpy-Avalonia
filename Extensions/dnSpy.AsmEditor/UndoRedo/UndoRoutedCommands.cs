@@ -17,20 +17,24 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
+using System.ComponentModel.Composition;
 using System.Windows.Input;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.AsmEditor.UndoRedo {
-	static class UndoRoutedCommands {
-		public static readonly RoutedUICommand Undo;
-		public static readonly RoutedUICommand Redo;
+	[Export]
+	sealed class UndoRoutedCommands {
+		public ICommand Undo { get; }
+		public ICommand Redo { get; }
 
-		static UndoRoutedCommands() {
-			// Create our own Undo/Redo commands because if a text box has the focus (eg. search
-			// pane), it will send undo/redo events and the undo/redo toolbar buttons will be
-			// enabled/disabled based on the text box's undo/redo state, not the asm editor's
-			// undo/redo state.
-			Undo = new RoutedUICommand("Undo", "Undo", typeof(UndoRoutedCommands), new InputGestureCollection(ApplicationCommands.Undo.InputGestures));
-			Redo = new RoutedUICommand("Redo", "Redo", typeof(UndoRoutedCommands), new InputGestureCollection(ApplicationCommands.Redo.InputGestures));
+		[ImportingConstructor]
+		UndoRoutedCommands(Lazy<IUndoCommandService> undoCommandService) {
+			// Our own Undo/Redo commands, so if a text box has the focus (eg. search pane), it
+			// keeps its own undo/redo, and the undo/redo toolbar buttons are enabled/disabled based
+			// on the asm editor's undo/redo state, not the text box's undo/redo state.
+			Undo = new RelayCommand(a => undoCommandService.Value.Undo(), a => undoCommandService.Value.CanUndo);
+			Redo = new RelayCommand(a => undoCommandService.Value.Redo(), a => undoCommandService.Value.CanRedo);
 		}
 	}
 }

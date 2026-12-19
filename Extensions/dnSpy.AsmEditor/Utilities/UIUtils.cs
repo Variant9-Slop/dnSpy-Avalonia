@@ -17,32 +17,31 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace dnSpy.AsmEditor.Utilities {
 	static class UIUtils {
-		public static IEnumerable<DependencyObject> GetChildren(DependencyObject? depo) {
-			if (depo is null)
+		public static IEnumerable<Visual> GetChildren(Visual? visual) {
+			if (visual is null)
 				yield break;
-			int count = VisualTreeHelper.GetChildrenCount(depo);
-			for (int i = 0; i < count; i++)
-				yield return VisualTreeHelper.GetChild(depo, i);
+			foreach (var child in visual.GetVisualChildren())
+				yield return child;
 		}
 
 		public static bool HasSelectedChildrenFocus(ListBox? listBox) {
-			if (listBox is null)
+			if (listBox?.SelectedItems is null)
 				return false;
 
 			foreach (var item in listBox.SelectedItems) {
-				var elem = listBox.ItemContainerGenerator.ContainerFromItem(item) as UIElement;
+				var elem = listBox.ContainerFromItem(item) as InputElement;
 				if (elem is null)
-					elem = item as UIElement;
+					elem = item as InputElement;
 				if (elem is null)
 					continue;
 				if (elem.IsFocused || elem.IsKeyboardFocusWithin)
@@ -57,11 +56,11 @@ namespace dnSpy.AsmEditor.Utilities {
 			SetFocus(listBox, obj, DispatcherPriority.Normal);
 		}
 
-		static void SetFocus(Selector selector, object obj, DispatcherPriority prio) => selector.Dispatcher.BeginInvoke(prio, new Action(() => {
+		static void SetFocus(SelectingItemsControl selector, object obj, DispatcherPriority prio) => Dispatcher.UIThread.Post(() => {
 			if (selector.SelectedItem == obj) {
-				if (selector.ItemContainerGenerator.ContainerFromItem(obj) is IInputElement item)
+				if (selector.ContainerFromItem(obj) is IInputElement item)
 					item.Focus();
 			}
-		}));
+		}, prio);
 	}
 }

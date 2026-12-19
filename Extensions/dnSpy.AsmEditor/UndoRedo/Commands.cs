@@ -20,6 +20,7 @@
 using System;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
+using Avalonia.Input;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.SaveModule;
 using dnSpy.Contracts.App;
@@ -34,14 +35,14 @@ namespace dnSpy.AsmEditor.UndoRedo {
 		readonly Lazy<IDocumentSaver> documentSaver;
 
 		[ImportingConstructor]
-		UndoRedoCommmandLoader(IWpfCommandService wpfCommandService, Lazy<IUndoCommandService> undoCommandService, IAppWindow appWindow, IMessageBoxService messageBoxService, Lazy<IDocumentSaver> documentSaver) {
+		UndoRedoCommmandLoader(IWpfCommandService wpfCommandService, Lazy<IUndoCommandService> undoCommandService, UndoRoutedCommands undoRoutedCommands, IAppWindow appWindow, IMessageBoxService messageBoxService, Lazy<IDocumentSaver> documentSaver) {
 			this.undoCommandService = undoCommandService;
 			this.messageBoxService = messageBoxService;
 			this.documentSaver = documentSaver;
 
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(UndoRoutedCommands.Undo, (s, e) => undoCommandService.Value.Undo(), (s, e) => e.CanExecute = undoCommandService.Value.CanUndo);
-			cmds.Add(UndoRoutedCommands.Redo, (s, e) => undoCommandService.Value.Redo(), (s, e) => e.CanExecute = undoCommandService.Value.CanRedo);
+			cmds.Add(undoRoutedCommands.Undo, KeyModifiers.Control, Key.Z);
+			cmds.Add(undoRoutedCommands.Redo, KeyModifiers.Control, Key.Y);
 
 			appWindow.MainWindowClosing += AppWindow_MainWindowClosing;
 		}

@@ -18,6 +18,7 @@
 */
 
 using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Images;
 
 namespace dnSpy.AsmEditor.Commands {
@@ -27,7 +28,7 @@ namespace dnSpy.AsmEditor.Commands {
 		public string? HeaderPlural;
 		public ImageReference? Icon;
 		public string? InputGestureText;
-		public ModifierKeys Modifiers = ModifierKeys.None;
+		public KeyModifiers Modifiers = KeyModifiers.None;
 		public Key Key = Key.None;
 		public ICommand Command;
 #pragma warning restore CS8618 // Non-nullable field is uninitialized.

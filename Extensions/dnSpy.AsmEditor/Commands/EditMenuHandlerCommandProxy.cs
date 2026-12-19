@@ -20,6 +20,7 @@
 using System;
 using System.Diagnostics;
 using System.Windows.Input;
+using dnSpy.Contracts.Command;
 
 namespace dnSpy.AsmEditor.Commands {
 	sealed class EditMenuHandlerCommandProxy : ICommand {
@@ -30,8 +31,8 @@ namespace dnSpy.AsmEditor.Commands {
 		AsmEditorContext CreateContext() => command.CreateContext();
 
 		event EventHandler? ICommand.CanExecuteChanged {
-			add => CommandManager.RequerySuggested += value;
-			remove => CommandManager.RequerySuggested -= value;
+			add => CommandRequery.Requested += value;
+			remove => CommandRequery.Requested -= value;
 		}
 
 		bool ICommand.CanExecute(object? parameter) {

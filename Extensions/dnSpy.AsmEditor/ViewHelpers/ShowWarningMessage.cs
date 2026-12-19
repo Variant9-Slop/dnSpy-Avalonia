@@ -18,7 +18,7 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
 using dnSpy.Contracts.App;
 
 namespace dnSpy.AsmEditor.ViewHelpers {

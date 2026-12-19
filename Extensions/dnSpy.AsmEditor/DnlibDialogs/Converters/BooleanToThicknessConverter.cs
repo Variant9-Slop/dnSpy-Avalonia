@@ -18,24 +18,22 @@
 */
 
 using System;
-using System.ComponentModel;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
+using Avalonia;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.AsmEditor.DnlibDialogs.Converters {
 	/// <summary>
 	/// Boolean to thickness converter
 	/// </summary>
 	public sealed class BooleanToThicknessConverter : IValueConverter {
-		object IValueConverter.Convert(object value, Type targetType, object parameter, CultureInfo culture) {
-			var ary = ((string)parameter).Split(sep);
-			var s = (bool)value ? ary[0] : ary[1];
-			var c = TypeDescriptor.GetConverter(typeof(Thickness));
-			return c.ConvertFrom(null, culture, s)!;
+		object? IValueConverter.Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
+			var ary = ((string)parameter!).Split(sep);
+			var s = (bool)value! ? ary[0] : ary[1];
+			return Thickness.Parse(s);
 		}
 		static readonly char[] sep = new char[] { '|' };
 
-		object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		object? IValueConverter.ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

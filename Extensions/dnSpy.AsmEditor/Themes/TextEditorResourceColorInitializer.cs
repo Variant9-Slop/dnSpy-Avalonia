@@ -17,9 +17,12 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Media;
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Themes;
@@ -41,32 +44,38 @@ namespace dnSpy.AsmEditor.Themes {
 		void InitializeResources() {
 			var theme = themeService.Theme;
 
+			var resources = new List<KeyValuePair<object, object?>>();
 			foreach (var f in typeof(TextColor).GetFields()) {
 				if (!f.IsLiteral)
 					continue;
 				var val = (TextColor)f.GetValue(null)!;
 				if (val != TextColor.Last)
-					UpdateTextEditorResource(val, f.Name);
+					UpdateTextEditorResource(resources, val, f.Name);
 			}
+
+			// All keys in one write: each write raises a resources changed notification
+			var appResources = Application.Current?.Resources as ResourceDictionary;
+			Debug2.Assert(appResources is not null);
+			appResources?.SetItems(resources);
 		}
 
-		void UpdateTextEditorResource(TextColor colorType, string name) {
+		void UpdateTextEditorResource(List<KeyValuePair<object, object?>> resources, TextColor colorType, string name) {
 			var theme = themeService.Theme;
 
 			var color = theme.GetTextColor(colorType.ToColorType());
-			Application.Current.Resources[GetTextInheritedForegroundResourceKey(name)] = GetBrush(color.Foreground);
-			Application.Current.Resources[GetTextInheritedBackgroundResourceKey(name)] = GetBrush(color.Background);
-			Application.Current.Resources[GetTextInheritedFontStyleResourceKey(name)] = color.FontStyle ?? FontStyles.Normal;
-			Application.Current.Resources[GetTextInheritedFontWeightResourceKey(name)] = color.FontWeight ?? FontWeights.Normal;
+			resources.Add(new KeyValuePair<object, object?>(GetTextInheritedForegroundResourceKey(name), GetBrush(color.Foreground)));
+			resources.Add(new KeyValuePair<object, object?>(GetTextInheritedBackgroundResourceKey(name), GetBrush(color.Background)));
+			resources.Add(new KeyValuePair<object, object?>(GetTextInheritedFontStyleResourceKey(name), color.FontStyle ?? FontStyle.Normal));
+			resources.Add(new KeyValuePair<object, object?>(GetTextInheritedFontWeightResourceKey(name), color.FontWeight ?? FontWeight.Normal));
 
 			color = theme.GetColor(colorType.ToColorType());
-			Application.Current.Resources[GetInheritedForegroundResourceKey(name)] = GetBrush(color.Foreground);
-			Application.Current.Resources[GetInheritedBackgroundResourceKey(name)] = GetBrush(color.Background);
-			Application.Current.Resources[GetInheritedFontStyleResourceKey(name)] = color.FontStyle ?? FontStyles.Normal;
-			Application.Current.Resources[GetInheritedFontWeightResourceKey(name)] = color.FontWeight ?? FontWeights.Normal;
+			resources.Add(new KeyValuePair<object, object?>(GetInheritedForegroundResourceKey(name), GetBrush(color.Foreground)));
+			resources.Add(new KeyValuePair<object, object?>(GetInheritedBackgroundResourceKey(name), GetBrush(color.Background)));
+			resources.Add(new KeyValuePair<object, object?>(GetInheritedFontStyleResourceKey(name), color.FontStyle ?? FontStyle.Normal));
+			resources.Add(new KeyValuePair<object, object?>(GetInheritedFontWeightResourceKey(name), color.FontWeight ?? FontWeight.Normal));
 		}
 
-		static Brush GetBrush(Brush? b) => b ?? Brushes.Transparent;
+		static IBrush GetBrush(IBrush? b) => b ?? Brushes.Transparent;
 		static string GetTextInheritedForegroundResourceKey(string name) => $"TETextInherited{name}Foreground";
 		static string GetTextInheritedBackgroundResourceKey(string name) => $"TETextInherited{name}Background";
 		static string GetTextInheritedFontStyleResourceKey(string name) => $"TETextInherited{name}FontStyle";

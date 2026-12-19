@@ -18,81 +18,38 @@
 */
 
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Windows;
+using Avalonia.Input;
+using dnSpy.Contracts.App;
 
 namespace dnSpy.AsmEditor.Commands {
 	// This class helps copying non-serializable data within this process. The method body editor
 	// uses classes that aren't easy to serialize.
 	static class ClipboardDataHolder {
-		static readonly string suffix = " - " + Process.GetCurrentProcess().Id.ToString();
-		// Contains our MyDataObject instance. The system clipboard has a strong reference to it,
-		// as long as our data is in the clipboard.
-		static WeakReference weakRefMyDataObject = new WeakReference(suffix);
+		// Contains the data in the clipboard. It's put there in an in-process format, which never leaves this
+		// process, and the clipboard has a strong reference to it as long as our data is in the clipboard.
+		static WeakReference weakRefData = new WeakReference(null);
 
-		// Dummy class that only returns dummy serialized data if it's read by someone else.
-		sealed class MyDataObject : IDataObject {
-			static readonly object serializedData = 42;
-			readonly string dataFormat;
+		static DataFormat<T> GetDataFormat<T>() where T : class => DataFormat.CreateInProcessFormat<T>(typeof(T).FullName!);
 
-			// The real (non-serializable) clipboard data
-			public object Data => data;
-			readonly object data;
-
-			public MyDataObject(string dataFormat, object data) {
-				this.data = data;
-				this.dataFormat = dataFormat;
-			}
-
-			public object? GetData(Type format) => format.FullName is string fullName ? GetData(fullName) : null;
-			public object? GetData(string format) => GetData(format, true);
-
-			public object? GetData(string format, bool autoConvert) {
-				if (format != dataFormat)
-					return null;
-				return serializedData;
-			}
-
-			public bool GetDataPresent(Type format) => format.FullName is string fullName && GetDataPresent(fullName);
-			public bool GetDataPresent(string format) => GetDataPresent(format, true);
-			public bool GetDataPresent(string format, bool autoConvert) => format == dataFormat;
-			public string[] GetFormats() => GetFormats(true);
-			public string[] GetFormats(bool autoConvert) => new string[] { dataFormat };
-			public void SetData(object data) => SetData(data.GetType(), data);
-			public void SetData(Type format, object data) => SetData(format.FullName ?? throw new ArgumentException(), data, true);
-			public void SetData(string format, object data) => SetData(format, data, true);
-			public void SetData(string format, object data, bool autoConvert) => Debug.Fail("Shouldn't be here");
-		}
-
-		static string GetDataFormat(Type type) => type.FullName + suffix;
-
-		static bool IsInClipboard(Type type) {
-			try {
-				return Clipboard.ContainsData(GetDataFormat(type));
-			}
-			catch (ExternalException) {
-				return false;
-			}
-		}
+		static bool IsInClipboard<T>() where T : class => DsClipboard.ContainsData(GetDataFormat<T>());
 
 		public static void Add<T>(T data) where T : class {
-			var dataFormat = GetDataFormat(typeof(T));
-			var mdo = new MyDataObject(dataFormat, data);
+			var dataTransfer = new DataTransfer();
+			dataTransfer.Add(DataTransferItem.Create(GetDataFormat<T>(), data));
 			try {
-				Clipboard.SetDataObject(mdo, false);
+				DsClipboard.SetData(dataTransfer);
 			}
 			catch (ExternalException) {
 				return;
 			}
-			weakRefMyDataObject = new WeakReference(mdo);
+			weakRefData = new WeakReference(data);
 		}
 
 		public static T? TryGet<T>() where T : class {
-			if (!IsInClipboard(typeof(T)))
+			if (!IsInClipboard<T>())
 				return null;
-			var mdo = weakRefMyDataObject.Target as MyDataObject;
-			return mdo?.Data as T;
+			return weakRefData.Target as T;
 		}
 	}
 }
