@@ -18,13 +18,12 @@
 */
 
 using System;
-using System.IO;
-using System.Windows;
-using System.Windows.Media.Imaging;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.Resources;
 using dnSpy.Contracts.App;
-using WF = System.Windows.Forms;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.AsmEditor.ViewHelpers {
 	sealed class EditImage : IEdit<ImageVM> {
@@ -37,27 +36,15 @@ namespace dnSpy.AsmEditor.ViewHelpers {
 		public EditImage(Window? ownerWindow) => this.ownerWindow = ownerWindow;
 
 		public ImageVM? Edit(string? title, ImageVM mo) {
-			var dlg = new WF.OpenFileDialog {
-				RestoreDirectory = true,
-				Multiselect = false,
-				Filter = $"{dnSpy_AsmEditor_Resources.Images}|*.png;*.gif;*.bmp;*.dib;*.jpg;*.jpeg;*.jpe;*.jif;*.jfif;*.jfi;*.ico|{dnSpy_AsmEditor_Resources.AllFiles} (*.*)|*.*",
-			};
-			if (dlg.ShowDialog() != WF.DialogResult.OK)
+			var fileName = new PickFilename().GetFilename(null, null, $"{dnSpy_AsmEditor_Resources.Images}|*.png;*.gif;*.bmp;*.dib;*.jpg;*.jpeg;*.jpe;*.jif;*.jfif;*.jfi;*.ico|{dnSpy_AsmEditor_Resources.AllFiles} (*.*)|*.*");
+			if (string.IsNullOrEmpty(fileName))
 				return null;
 
-			Stream? imgStream = null;
 			try {
-				var bimg = new BitmapImage();
-				bimg.BeginInit();
-				bimg.StreamSource = imgStream = File.OpenRead(dlg.FileName);
-				bimg.EndInit();
-
-				mo.ImageSource = bimg;
+				mo.ImageSource = new Bitmap(fileName);
 				return mo;
 			}
 			catch (Exception ex) {
-				if (imgStream is not null)
-					imgStream.Dispose();
 				MsgBox.Instance.Show(string.Format(dnSpy_AsmEditor_Resources.Error_OpenImage, ex.Message), MsgBoxButton.OK, ownerWindow);
 				return null;
 			}

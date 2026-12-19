@@ -17,17 +17,17 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media;
+using Avalonia.Media.Imaging;
 using dnSpy.AsmEditor.DnlibDialogs;
 
 namespace dnSpy.AsmEditor.Resources {
-	sealed class ImageListStreamerVM : ListVM<ImageVM, ImageSource> {
+	sealed class ImageListStreamerVM : ListVM<ImageVM, Bitmap> {
 		public ImageListStreamerVM()
 			: base(null, null, null!, null!, null, null) {
 		}
 
 		protected override ImageVM Clone(ImageVM obj) => new ImageVM(obj.ImageSource);
 		protected override ImageVM Create() => new ImageVM(null);
-		protected override ImageVM Create(ImageSource model) => new ImageVM(model);
+		protected override ImageVM Create(Bitmap model) => new ImageVM(model);
 	}
 }

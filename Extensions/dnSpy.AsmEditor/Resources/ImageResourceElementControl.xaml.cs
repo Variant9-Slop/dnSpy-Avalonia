@@ -17,8 +17,9 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using dnSpy.AsmEditor.ViewHelpers;
 
 namespace dnSpy.AsmEditor.Resources {
@@ -27,7 +28,7 @@ namespace dnSpy.AsmEditor.Resources {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
 				if (DataContext is ImageResourceElementVM data) {
-					var ownerWindow = Window.GetWindow(this);
+					var ownerWindow = this.FindLogicalAncestorOfType<Window>();
 					data.OpenFile = new OpenFile(ownerWindow);
 				}
 			};

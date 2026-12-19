@@ -40,7 +40,6 @@ using dnSpy.Contracts.Menus;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.TreeView;
 using dnSpy.Contracts.Utilities;
-using WF = System.Windows.Forms;
 
 namespace dnSpy.AsmEditor.Resources {
 	[ExportAutoLoaded]
@@ -761,7 +760,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ResourceDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateMultiFileResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -860,7 +859,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ResourceDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateAssemblyLinkedResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -955,7 +954,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ResourceDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateFileLinkedResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -1039,7 +1038,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var data = new ResourceVM(new ResourceOptions(rsrcNode.Resource), module, appService.DecompilerService);
 			var win = new ResourceDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -1282,6 +1281,8 @@ namespace dnSpy.AsmEditor.Resources {
 		public override string Description => dnSpy_AsmEditor_Resources.CreateBitMapIconResourceCommand2;
 	}
 
+	// The menu commands are disabled: SerializedImageListStreamerUtilities can't serialize image lists.
+	// The code view's context menu hides disabled commands.
 	sealed class CreateImageListResourceElementCommand : CreateResourceElementCommandBase {
 		[ExportMenuItem(Header = "res:CreateImageListStreamerResourceCommand", Icon = DsImagesAttribute.NewImage, Group = MenuConstants.GROUP_CTX_DOCUMENTS_ASMED_NEW, Order = 150)]
 		sealed class DocumentsCommand : DocumentsContextMenuHandler {
@@ -1297,6 +1298,7 @@ namespace dnSpy.AsmEditor.Resources {
 			}
 
 			public override bool IsVisible(AsmEditorContext context) => CreateImageListResourceElementCommand.CanExecute(context.Nodes);
+			public override bool IsEnabled(AsmEditorContext context) => false;
 			public override void Execute(AsmEditorContext context) => CreateImageListResourceElementCommand.Execute(undoCommandService, appService, resourceNodeFactory, context.Nodes);
 		}
 
@@ -1315,6 +1317,7 @@ namespace dnSpy.AsmEditor.Resources {
 			}
 
 			public override bool IsVisible(AsmEditorContext context) => CreateImageListResourceElementCommand.CanExecute(context.Nodes);
+			public override bool IsEnabled(AsmEditorContext context) => false;
 			public override void Execute(AsmEditorContext context) => CreateImageListResourceElementCommand.Execute(undoCommandService, appService, resourceNodeFactory, context.Nodes);
 		}
 
@@ -1332,7 +1335,7 @@ namespace dnSpy.AsmEditor.Resources {
 				this.resourceNodeFactory = resourceNodeFactory;
 			}
 
-			public override bool IsEnabled(CodeContext context) => context.IsDefinition && CreateImageListResourceElementCommand.CanExecute(context.Nodes);
+			public override bool IsEnabled(CodeContext context) => false;
 			public override void Execute(CodeContext context) => CreateImageListResourceElementCommand.Execute(undoCommandService, appService, resourceNodeFactory, context.Nodes);
 		}
 
@@ -1358,7 +1361,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ImageListDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateImageListStreamerResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -1675,7 +1678,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ResourceElementDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -1855,7 +1858,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ResourceElementDlg();
 			win.Title = dnSpy_AsmEditor_Resources.EditResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -1944,7 +1947,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ImageResourceElementDlg();
 			win.Title = dnSpy_AsmEditor_Resources.EditResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -2031,7 +2034,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ImageResourceElementDlg();
 			win.Title = dnSpy_AsmEditor_Resources.EditResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -2121,7 +2124,7 @@ namespace dnSpy.AsmEditor.Resources {
 			var win = new ImageListDlg();
 			win.Title = dnSpy_AsmEditor_Resources.EditResourceCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

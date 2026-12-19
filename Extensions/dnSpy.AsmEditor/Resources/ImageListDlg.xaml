@@ -18,19 +18,17 @@
 -->
 <winlocal:WindowBase x:Class="dnSpy.AsmEditor.Resources.ImageListDlg"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:dnSpy.AsmEditor.Resources"
-             xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties"
+             xmlns:local="using:dnSpy.AsmEditor.Resources"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             xmlns:winlocal="using:dnSpy.Contracts.Controls"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
              Title="{x:Static p:dnSpy_AsmEditor_Resources.EditResourceCommand2}"
              Height="400" Width="350"
-             Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
-             MinHeight="250" MinWidth="300">
-    <winlocal:WindowBase.Resources>
-        <mvvmvc:NegateBooleanConverter x:Key="NegateBooleanConverter" />
-    </winlocal:WindowBase.Resources>
+             Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
+             MinHeight="250" MinWidth="300"
+             x:DataType="local:ImageListVM">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
@@ -52,14 +50,14 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Label Grid.Row="0" Grid.Column="0" Margin="0 0 0 0" Target="{Binding ElementName=nameTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Name}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 0 0 0" Name="nameTextBox" Text="{Binding Name, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_ColorDepth}" Target="{Binding ElementName=colorDepthComboBox}" />
-            <ComboBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="colorDepthComboBox" DisplayMemberPath="Name" ItemsSource="{Binding ColorDepthVM.Items}" SelectedIndex="{Binding ColorDepthVM.SelectedIndex}" VerticalContentAlignment="Center" />
-            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_TransparentColor}" Target="{Binding ElementName=transpColorTextBox}" />
-            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="transpColorTextBox" Text="{Binding TransparentColorVM.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="0" Grid.Column="0" Margin="0 0 0 0" Target="{Binding #nameTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Name}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 0 0 0" Name="nameTextBox" Text="{Binding Name}" />
+            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_ColorDepth}" Target="{Binding #colorDepthComboBox}" />
+            <ComboBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="colorDepthComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding ColorDepthVM.Items}" SelectedIndex="{Binding ColorDepthVM.SelectedIndex}" VerticalContentAlignment="Center" />
+            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_TransparentColor}" Target="{Binding #transpColorTextBox}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="transpColorTextBox" Text="{Binding TransparentColorVM.StringValue}" />
 
-            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Target="{Binding ElementName=withTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Size}" />
+            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #withTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Size}" />
             <Grid Grid.Row="3" Grid.Column="1">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -67,18 +65,18 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <TextBox Grid.Column="0" Margin="5 5 0 0" Name="withTextBox" Text="{Binding WidthVM.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="0" Margin="5 5 0 0" Name="withTextBox" Text="{Binding WidthVM.StringValue}" />
                 <Label Grid.Column="1" Margin="5 5 0 0" Content="x" />
-                <TextBox Grid.Column="2" Margin="5 5 0 0" Name="heightTextBox" Text="{Binding HeightVM.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Margin="5 5 0 0" Name="heightTextBox" Text="{Binding HeightVM.StringValue}" />
             </Grid>
         </Grid>
 
         <local:ImageListStreamerControl Grid.Row="1" DataContext="{Binding ImageListStreamerVM}" Margin="5" />
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5 0 5 5">
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding HasError, Converter={StaticResource NegateBooleanConverter}}" IsDefault="True" Style="{StaticResource DialogButton}" Margin="0,0,5,0" Click="okButton_Click" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Style="{StaticResource DialogButton}" Margin="0,0,5,0" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_RestoreSettings}" Style="{StaticResource DialogButton}" Command="{Binding ReinitializeCommand}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="DialogButton" Margin="0,0,5,0" Click="okButton_Click" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Classes="DialogButton" Margin="0,0,5,0" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_RestoreSettings}" Classes="DialogButton" Command="{Binding ReinitializeCommand}" />
         </StackPanel>
     </Grid>
 </winlocal:WindowBase>

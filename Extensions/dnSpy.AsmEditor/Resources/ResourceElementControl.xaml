@@ -16,14 +16,15 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
+<!-- valueTextBox uses a reflection binding: the type of ValueVM depends on the selected resource type. -->
 <UserControl x:Class="dnSpy.AsmEditor.Resources.ResourceElementControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-    </UserControl.Resources>
+             xmlns:local="using:dnSpy.AsmEditor.Resources"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
+             x:DataType="local:ResourceElementVM">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -39,18 +40,18 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ComboBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="typeComboBox" DisplayMemberPath="Name" ItemsSource="{Binding ResourceElementTypeVM.Items}" SelectedIndex="{Binding ResourceElementTypeVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding CanChangeType}" />
-        <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Target="{Binding ElementName=nameTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Name}" />
-        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="nameTextBox" Text="{Binding Name, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-        <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Target="{Binding ElementName=serTypeTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Type}" Visibility="{Binding IsSerializedType, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="serTypeTextBox" Text="{Binding UserTypeVM.TypeFullName, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsSerializedType, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <Button Grid.Row="2" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding UserTypeVM.PickTypeCommand}" Visibility="{Binding IsSerializedType, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Target="{Binding ElementName=valueTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Value}" Visibility="{Binding IsSingleLineValue, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="valueTextBox" Text="{Binding ValueVM.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding IsSingleLineValue, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <Label Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" Target="{Binding ElementName=rawBytesTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Value}" Visibility="{Binding IsRawBytes, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <TextBox Grid.Row="4" Grid.Column="1" Margin="5 5 0 0" Name="rawBytesTextBox" Text="{Binding DataString, Mode=OneWay}" IsReadOnly="True" Background="Transparent" Visibility="{Binding IsRawBytes, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <Button Grid.Row="4" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding PickRawBytesCommand}" Visibility="{Binding IsRawBytes, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <Label Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" Target="{Binding ElementName=multiLineTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Value}" Visibility="{Binding IsMultiLineValue, Converter={StaticResource BooleanToVisibilityConverter}}" />
-        <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="multiLineTextBox" Text="{Binding String}" Visibility="{Binding IsMultiLineValue, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" TextWrapping="Wrap" />
+        <ComboBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="typeComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding ResourceElementTypeVM.Items}" SelectedIndex="{Binding ResourceElementTypeVM.SelectedIndex}" VerticalContentAlignment="Center" IsEnabled="{Binding CanChangeType}" />
+        <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #nameTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Name}" />
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="nameTextBox" Text="{Binding Name}" />
+        <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #serTypeTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Type}" IsVisible="{Binding IsSerializedType}" />
+        <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="serTypeTextBox" Text="{Binding UserTypeVM.TypeFullName}" IsVisible="{Binding IsSerializedType}" />
+        <Button Grid.Row="2" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding UserTypeVM.PickTypeCommand}" IsVisible="{Binding IsSerializedType}" />
+        <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #valueTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Value}" IsVisible="{Binding IsSingleLineValue}" />
+        <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="valueTextBox" Text="{ReflectionBinding ValueVM.StringValue}" IsVisible="{Binding IsSingleLineValue}" />
+        <Label Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #rawBytesTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Value}" IsVisible="{Binding IsRawBytes}" />
+        <TextBox Grid.Row="4" Grid.Column="1" Margin="5 5 0 0" Name="rawBytesTextBox" Text="{Binding DataString, Mode=OneWay}" IsReadOnly="True" Background="Transparent" IsVisible="{Binding IsRawBytes}" />
+        <Button Grid.Row="4" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding PickRawBytesCommand}" IsVisible="{Binding IsRawBytes}" />
+        <Label Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" Target="{Binding #multiLineTextBox}" Content="{x:Static p:dnSpy_AsmEditor_Resources.Resource_Value}" IsVisible="{Binding IsMultiLineValue}" />
+        <TextBox Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Margin="5 5 0 0" Name="multiLineTextBox" Text="{Binding String}" IsVisible="{Binding IsMultiLineValue}" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Auto" AcceptsReturn="True" TextWrapping="Wrap" />
     </Grid>
 </UserControl>

@@ -18,14 +18,15 @@
 -->
 <UserControl x:Class="dnSpy.AsmEditor.Resources.ImageListStreamerControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:dnSpy.AsmEditor.Resources"
-             xmlns:dnlibdlgs="clr-namespace:dnSpy.AsmEditor.DnlibDialogs">
-    <UserControl.Resources>
-        <DataTemplate DataType="{x:Type local:ImageVM}">
+             xmlns:local="using:dnSpy.AsmEditor.Resources"
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             x:DataType="local:ImageListStreamerVM">
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="local:ImageVM">
             <Image Source="{Binding ImageSource}" Stretch="None" HorizontalAlignment="Left" />
         </DataTemplate>
-    </UserControl.Resources>
+    </UserControl.DataTemplates>
     <dnlibdlgs:ListVMControl DataContext="{Binding}" />
 </UserControl>

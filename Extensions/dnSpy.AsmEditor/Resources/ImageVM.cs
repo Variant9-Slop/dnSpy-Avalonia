@@ -17,12 +17,12 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Media;
+using Avalonia.Media.Imaging;
 using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.AsmEditor.Resources {
 	sealed class ImageVM : ViewModelBase {
-		public ImageSource? ImageSource {
+		public Bitmap? ImageSource {
 			get => imageSource;
 			set {
 				if (imageSource != value) {
@@ -31,8 +31,8 @@ namespace dnSpy.AsmEditor.Resources {
 				}
 			}
 		}
-		ImageSource? imageSource;
+		Bitmap? imageSource;
 
-		public ImageVM(ImageSource? imageSource) => this.imageSource = imageSource;
+		public ImageVM(Bitmap? imageSource) => this.imageSource = imageSource;
 	}
 }

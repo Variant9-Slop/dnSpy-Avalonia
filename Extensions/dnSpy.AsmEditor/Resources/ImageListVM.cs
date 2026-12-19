@@ -19,7 +19,6 @@
 
 using System.Drawing;
 using System.Linq;
-using System.Windows.Forms;
 using System.Windows.Input;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.Documents.TreeView.Resources;
@@ -43,11 +42,11 @@ namespace dnSpy.AsmEditor.Resources {
 		string? name;
 
 		internal static readonly EnumVM[] colorDepthList = new EnumVM[] {
-			new EnumVM(ColorDepth.Depth4Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_4Bit),
-			new EnumVM(ColorDepth.Depth8Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_8Bit),
-			new EnumVM(ColorDepth.Depth16Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_16Bit),
-			new EnumVM(ColorDepth.Depth24Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_24Bit),
-			new EnumVM(ColorDepth.Depth32Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_32Bit),
+			new EnumVM(ImageListColorDepth.Depth4Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_4Bit),
+			new EnumVM(ImageListColorDepth.Depth8Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_8Bit),
+			new EnumVM(ImageListColorDepth.Depth16Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_16Bit),
+			new EnumVM(ImageListColorDepth.Depth24Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_24Bit),
+			new EnumVM(ImageListColorDepth.Depth32Bit, dnSpy_AsmEditor_Resources.Resource_ColorDepth_32Bit),
 		};
 		public EnumListVM ColorDepthVM { get; } = new EnumListVM(colorDepthList);
 		public Int32VM WidthVM { get; }
@@ -89,7 +88,7 @@ namespace dnSpy.AsmEditor.Resources {
 			options.Name = Name ?? string.Empty;
 			options.ImageSize = new Size(WidthVM.Value, HeightVM.Value);
 			options.TransparentColor = TransparentColorVM.Value;
-			options.ColorDepth = (ColorDepth)ColorDepthVM.SelectedItem!;
+			options.ColorDepth = (ImageListColorDepth)ColorDepthVM.SelectedItem!;
 			options.ImageSources.Clear();
 			options.ImageSources.AddRange(ImageListStreamerVM.Collection.Select(a => a.ImageSource!));
 			return options;
