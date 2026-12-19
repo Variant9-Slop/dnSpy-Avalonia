@@ -23,10 +23,9 @@ using System.ComponentModel.Composition;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnlib.DotNet.Emit;
 using dnSpy.Contracts.Controls;
@@ -72,7 +71,7 @@ namespace dnSpy.StringSearcher {
 
 		public IInputElement? FocusedElement => null;
 
-		public FrameworkElement? ZoomElement => UIObject.ListView;
+		public Control? ZoomElement => UIObject.ListView;
 
 		public StringReference? CurrentReference => vm.SelectedStringReference;
 
@@ -96,7 +95,7 @@ namespace dnSpy.StringSearcher {
 				DataContext = vm = new StringsControlVM(this, settings)
 			};
 
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 
 			addItems = items => {
 				foreach (var item in items) {
@@ -114,12 +113,12 @@ namespace dnSpy.StringSearcher {
 			wpfCommandService.Add(listboxGuid, UIObject.ListView);
 
 			var commands = wpfCommandService.GetCommands(listboxGuid);
-			commands.Add(new RelayCommand(_ => FollowSelectedReference(false)), ModifierKeys.None, Key.Enter);
-			commands.Add(new RelayCommand(_ => FollowSelectedReference(true)), ModifierKeys.Control, Key.Enter);
-			commands.Add(new RelayCommand(_ => FollowSelectedReference(true)), ModifierKeys.Shift, Key.Enter);
+			commands.Add(new RelayCommand(_ => FollowSelectedReference(false)), KeyModifiers.None, Key.Enter);
+			commands.Add(new RelayCommand(_ => FollowSelectedReference(true)), KeyModifiers.Control, Key.Enter);
+			commands.Add(new RelayCommand(_ => FollowSelectedReference(true)), KeyModifiers.Shift, Key.Enter);
 
-			UIObject.ListView.MouseDoubleClick += (_, _) => {
-				FollowSelectedReference((Keyboard.Modifiers & ModifierKeys.Control) != 0);
+			UIObject.ListView.DoubleTapped += (_, e) => {
+				FollowSelectedReference((e.KeyModifiers & KeyModifiers.Control) != 0);
 			};
 
 			decompilerService.DecompilerChanged += (_, _) => Refresh();
@@ -183,7 +182,7 @@ namespace dnSpy.StringSearcher {
 			}
 
 			if (items.Count > 0) {
-				dispatcher.BeginInvoke(addItems, [items]);
+				dispatcher.Post(() => addItems(items));
 			}
 		}
 
@@ -239,7 +238,7 @@ namespace dnSpy.StringSearcher {
 				}
 
 				if (items.Count > 0) {
-					dispatcher.BeginInvoke(addItems, [items]);
+					dispatcher.Post(() => addItems(items));
 				}
 			});
 		}
@@ -389,7 +388,7 @@ namespace dnSpy.StringSearcher {
 
 		private sealed class GuidObjectsProvider : IGuidObjectsProvider {
 			public IEnumerable<GuidObject> GetGuidObjects(GuidObjectsProviderArgs args) {
-				if (args.CreatorObject.Object is ListView { SelectedItem: StringReference stringReference }) {
+				if (args.CreatorObject.Object is DsTableView { SelectedItem: StringReference stringReference }) {
 					yield return new GuidObject(
 						new Guid(StringSearcherConstants.GUID_STRING_REFERENCE),
 						stringReference

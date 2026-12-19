@@ -23,7 +23,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using System.Windows.Data;
 using System.Windows.Input;
 using dnSpy.Contracts.MVVM;
 
@@ -36,7 +35,11 @@ namespace dnSpy.StringSearcher {
 			Settings = settings;
 			Settings.PropertyChanged += Settings_PropertyChanged;
 
-			StringLiteralsView = new ListCollectionView(StringLiterals);
+			// A keystroke in the search box can hide or show tens of thousands of strings: a list handles one reset much
+			// faster than a change per string
+			StringLiteralsView = new SortedFilteredCollection<StringReference>(StringLiterals, new StringReferenceComparer(GridViewSortDirection.Default)) {
+				ResetOnFilterChange = true,
+			};
 
 			RefreshCommand = new RelayCommand(OnRefreshCommand);
 
@@ -55,7 +58,7 @@ namespace dnSpy.StringSearcher {
 
 		public ObservableCollection<StringReference> StringLiterals { get; } = [];
 
-		public ListCollectionView StringLiteralsView { get; }
+		public SortedFilteredCollection<StringReference> StringLiteralsView { get; }
 
 		public ICommand RefreshCommand { get; }
 
@@ -144,11 +147,11 @@ namespace dnSpy.StringSearcher {
 		private void UpdateSortDescriptions() {
 			var direction = Descs.SortedColumn.Direction;
 			if (Descs.SortedColumn.Column is null || direction == GridViewSortDirection.Default) {
-				StringLiteralsView.CustomSort = new StringReferenceComparer(direction);
+				StringLiteralsView.Comparer = new StringReferenceComparer(direction);
 				return;
 			}
 
-			StringLiteralsView.CustomSort = Descs.SortedColumn.Column.Id switch {
+			StringLiteralsView.Comparer = Descs.SortedColumn.Column.Id switch {
 				StringsWindowColumnIds.Literal => new LiteralComparer(direction),
 				StringsWindowColumnIds.Kind => new StringReferenceComparer(direction),
 				StringsWindowColumnIds.Referrer => new ReferrerComparer(direction),

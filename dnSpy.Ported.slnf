@@ -25,6 +25,7 @@
       "Extensions\\dnSpy.BamlDecompiler\\dnSpy.BamlDecompiler.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Metadata\\dnSpy.Debugger.DotNet.Metadata.csproj",
       "Extensions\\dnSpy.Scripting.Roslyn\\dnSpy.Scripting.Roslyn.csproj",
+      "Extensions\\dnSpy.StringSearcher\\dnSpy.StringSearcher.csproj",
       "Extensions\\ILSpy.Decompiler\\dnSpy.Decompiler.ILSpy.Core\\dnSpy.Decompiler.ILSpy.Core.csproj",
       "Extensions\\ILSpy.Decompiler\\dnSpy.Decompiler.ILSpy\\dnSpy.Decompiler.ILSpy.csproj",
       "Extensions\\ILSpy.Decompiler\\ICSharpCode.Decompiler\\ICSharpCode.Decompiler\\ICSharpCode.Decompiler.csproj",

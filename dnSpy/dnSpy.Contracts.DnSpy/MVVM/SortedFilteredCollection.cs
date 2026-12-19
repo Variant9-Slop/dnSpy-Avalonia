@@ -22,6 +22,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Linq;
 
 namespace dnSpy.Contracts.MVVM {
 	/// <summary>
@@ -29,17 +31,36 @@ namespace dnSpy.Contracts.MVVM {
 	/// the source collection. A list control can show it as its items source.
 	/// </summary>
 	/// <remarks>
-	/// Changes are reported as single-item adds and removes, also when <see cref="Filter"/> changes, never as a reset,
-	/// so a list control showing the collection raises no deselect and reselect events for the items that stay visible,
-	/// and its focused row and selection anchor survive. Items that compare equal keep the order in which they became
-	/// visible.
+	/// Changes are reported as single-item adds and removes, also when <see cref="Filter"/> changes, so a list control
+	/// showing the collection raises no deselect and reselect events for the items that stay visible, and its focused row
+	/// and selection anchor survive. A reset is reported only when <see cref="Comparer"/> changes, when the source is
+	/// reset, and, with <see cref="ResetOnFilterChange"/>, when a filter change shows or hides items. Items that compare
+	/// equal keep the order in which they became visible, also when <see cref="Comparer"/> changes.
 	/// </remarks>
 	/// <typeparam name="T">Type of the items</typeparam>
 	public class SortedFilteredCollection<T> : ReadOnlyObservableCollection<T> where T : class {
 		readonly ObservableCollection<T> source;
-		readonly ObservableCollection<T> visible;
+		readonly VisibleCollection visible;
 		readonly HashSet<T> visibleSet;
-		readonly IComparer comparer;
+		IComparer comparer;
+
+		/// <summary>
+		/// Gets/sets the sort order of the visible items. Setting it sorts them again and reports a reset.
+		/// </summary>
+		public IComparer Comparer {
+			get => comparer;
+			set {
+				comparer = value ?? throw new ArgumentNullException(nameof(value));
+				// OrderBy is a stable sort: items that compare equal keep their order
+				visible.ReplaceAll(visible.OrderBy(a => a, Comparer<T>.Create(comparer.Compare)).ToList());
+			}
+		}
+
+		/// <summary>
+		/// Gets/sets whether a filter change that shows or hides items replaces the visible items at once and reports a
+		/// reset, instead of a change per item. Items that compare equal are then in source order.
+		/// </summary>
+		public bool ResetOnFilterChange { get; set; }
 
 		/// <summary>
 		/// Gets/sets the filter, or null to show all items. Setting it updates the visible items.
@@ -59,10 +80,10 @@ namespace dnSpy.Contracts.MVVM {
 		/// <param name="source">Source collection</param>
 		/// <param name="comparer">Sort order of the visible items</param>
 		public SortedFilteredCollection(ObservableCollection<T> source, IComparer comparer)
-			: this(source, comparer, new ObservableCollection<T>()) {
+			: this(source, comparer, new VisibleCollection()) {
 		}
 
-		SortedFilteredCollection(ObservableCollection<T> source, IComparer comparer, ObservableCollection<T> visible)
+		SortedFilteredCollection(ObservableCollection<T> source, IComparer comparer, VisibleCollection visible)
 			: base(visible) {
 			this.source = source ?? throw new ArgumentNullException(nameof(source));
 			this.comparer = comparer ?? throw new ArgumentNullException(nameof(comparer));
@@ -76,6 +97,10 @@ namespace dnSpy.Contracts.MVVM {
 		/// Checks the filter again: hides the visible items it no longer accepts and shows the hidden items it now accepts
 		/// </summary>
 		public void Refresh() {
+			if (ResetOnFilterChange) {
+				RefreshWithReset();
+				return;
+			}
 			for (int i = visible.Count - 1; i >= 0; i--) {
 				var item = visible[i];
 				if (!IsAccepted(item)) {
@@ -87,6 +112,21 @@ namespace dnSpy.Contracts.MVVM {
 				if (!visibleSet.Contains(item))
 					TryAdd(item);
 			}
+		}
+
+		void RefreshWithReset() {
+			var accepted = new List<T>();
+			var acceptedSet = new HashSet<T>(ReferenceEqualityComparer.Instance);
+			foreach (var item in source) {
+				if (IsAccepted(item) && acceptedSet.Add(item))
+					accepted.Add(item);
+			}
+			if (acceptedSet.SetEquals(visibleSet))
+				return;
+			visibleSet.Clear();
+			visibleSet.UnionWith(acceptedSet);
+			// OrderBy is a stable sort
+			visible.ReplaceAll(accepted.OrderBy(a => a, Comparer<T>.Create(comparer.Compare)).ToList());
 		}
 
 		bool IsAccepted(T item) => filter is null || filter(item);
@@ -153,6 +193,19 @@ namespace dnSpy.Contracts.MVVM {
 				visible.Clear();
 				Refresh();
 				break;
+			}
+		}
+
+		sealed class VisibleCollection : ObservableCollection<T> {
+			// Replaces the items with one reset instead of a change per item
+			public void ReplaceAll(List<T> items) {
+				CheckReentrancy();
+				Items.Clear();
+				foreach (var item in items)
+					Items.Add(item);
+				OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+				OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+				OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
 			}
 		}
 	}

@@ -17,7 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
+using Avalonia.Controls;
+using dnSpy.Contracts.Controls;
 
 namespace dnSpy.StringSearcher {
 	/// <summary>
@@ -28,6 +29,6 @@ namespace dnSpy.StringSearcher {
 			InitializeComponent();
 		}
 
-		public ListView ListView => searchListView;
+		public DsTableView ListView => searchListView;
 	}
 }

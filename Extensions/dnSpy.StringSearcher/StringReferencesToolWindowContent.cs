@@ -20,7 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
 
@@ -58,7 +59,7 @@ namespace dnSpy.StringSearcher {
 
 		public override IInputElement? FocusedElement => service.Value.FocusedElement;
 
-		public override FrameworkElement? ZoomElement => service.Value.ZoomElement;
+		public override Control? ZoomElement => service.Value.ZoomElement;
 
 		public override Guid Guid => THE_GUID;
 

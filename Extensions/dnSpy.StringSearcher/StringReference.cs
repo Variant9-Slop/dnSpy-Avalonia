@@ -18,7 +18,7 @@
 */
 
 using System.Diagnostics.CodeAnalysis;
-using System.Windows;
+using Avalonia.Controls;
 using dnlib.DotNet;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Images;
@@ -46,7 +46,7 @@ namespace dnSpy.StringSearcher {
 
 		private bool isVerbatim;
 		private ImageReference? referrerImage;
-		private FrameworkElement? referrerUI;
+		private Control? referrerUI;
 		private string? referrerString;
 
 		public StringReferenceContext Context { get; } = context;
@@ -65,11 +65,11 @@ namespace dnSpy.StringSearcher {
 
 		public string FormattedLiteral => field ??= StringFormatter.ToFormattedString(Literal, out isVerbatim);
 
-		public FrameworkElement LiteralUI => field ??= CreateLiteralUI();
+		public Control LiteralUI => field ??= CreateLiteralUI();
 
-		public FrameworkElement ModuleUI => field ??= CreateModuleUI();
+		public Control ModuleUI => field ??= CreateModuleUI();
 
-		public FrameworkElement ReferrerUI {
+		public Control ReferrerUI {
 			get {
 				EnsureReferrerInitialized();
 				return referrerUI;
@@ -95,7 +95,7 @@ namespace dnSpy.StringSearcher {
 			_ => Context.DotNetImageService.GetNamespaceImageReference()
 		};
 
-		private FrameworkElement CreateLiteralUI() {
+		private Control CreateLiteralUI() {
 			var writer = WriterCache.GetWriter();
 
 			try {
@@ -114,7 +114,7 @@ namespace dnSpy.StringSearcher {
 			}
 		}
 
-		private FrameworkElement CreateModuleUI() {
+		private Control CreateModuleUI() {
 			var writer = WriterCache.GetWriter();
 
 			try {

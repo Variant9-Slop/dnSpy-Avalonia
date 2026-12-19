@@ -22,15 +22,15 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Input;
 using dnlib.DotNet;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.ToolWindows.App;
 using dnSpy.Contracts.TreeView;
 
@@ -40,10 +40,10 @@ namespace dnSpy.StringSearcher {
 		[ImportingConstructor]
 		StringSearcherCommandLoader(IWpfCommandService wpfCommandService, Lazy<IStringReferencesService> analyzerService) {
 			var cmds = wpfCommandService.GetCommands(new Guid(StringSearcherConstants.GUID_STRINGS_LISTBOX));
-			cmds.Add(ApplicationCommands.Copy,
-				(s, e) => CopyStringLiteralCommand.ExecuteInternal(analyzerService.Value.CurrentReference),
-				(s, e) => e.CanExecute = analyzerService.Value.CurrentReference is not null
-			);
+			cmds.Add(FocusCommandId.Copy, new RelayCommand(
+				a => CopyStringLiteralCommand.ExecuteInternal(analyzerService.Value.CurrentReference),
+				a => analyzerService.Value.CurrentReference is not null
+			));
 		}
 	}
 
@@ -137,7 +137,7 @@ namespace dnSpy.StringSearcher {
 			}
 
 			try {
-				Clipboard.SetText(reference.FormattedLiteral);
+				DsClipboard.SetText(reference.FormattedLiteral);
 			}
 			catch (ExternalException) { }
 		}
@@ -158,7 +158,7 @@ namespace dnSpy.StringSearcher {
 			}
 
 			try {
-				Clipboard.SetText(reference.Literal, TextDataFormat.UnicodeText);
+				DsClipboard.SetText(reference.Literal);
 			}
 			catch (ExternalException) { }
 		}
