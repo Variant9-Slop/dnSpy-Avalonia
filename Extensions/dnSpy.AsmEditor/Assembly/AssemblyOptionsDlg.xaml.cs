@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using dnSpy.AsmEditor.ViewHelpers;
 using dnSpy.Contracts.Controls;
 
@@ -28,6 +29,11 @@ namespace dnSpy.AsmEditor.Assembly {
 				if (DataContext is AssemblyOptionsVM data)
 					data.OpenPublicKeyFile = new OpenPublicKeyFile(this);
 			};
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			nameTextBox.Focus();
 		}
 	}
 }

@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
 using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.Hex;
 using dnSpy.AsmEditor.Properties;
@@ -32,13 +33,14 @@ using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.ToolBars;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.AsmEditor.SaveModule {
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class SaveModuleCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand SaveAllCommand = new RoutedCommand("SaveAll", typeof(SaveModuleCommandLoader));
+		public ICommand SaveAllCommand { get; }
 		readonly Lazy<IUndoCommandService> undoCommandService;
 		readonly Lazy<IDocumentSaver> documentSaver;
 
@@ -46,9 +48,10 @@ namespace dnSpy.AsmEditor.SaveModule {
 		SaveModuleCommandLoader(IWpfCommandService wpfCommandService, Lazy<IUndoCommandService> undoCommandService, Lazy<IDocumentSaver> documentSaver) {
 			this.undoCommandService = undoCommandService;
 			this.documentSaver = documentSaver;
+			SaveAllCommand = new RelayCommand(a => SaveAll_Execute(), a => SaveAll_CanExecute);
 
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(SaveAllCommand, (s, e) => SaveAll_Execute(), (s, e) => e.CanExecute = SaveAll_CanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.S);
+			cmds.Add(SaveAllCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.S);
 		}
 
 		object[] GetDirtyDocs() => undoCommandService.Value.GetModifiedDocuments().ToArray();
@@ -58,16 +61,18 @@ namespace dnSpy.AsmEditor.SaveModule {
 
 	[ExportToolBarButton(Icon = DsImagesAttribute.SaveAll, Group = ToolBarConstants.GROUP_APP_TB_MAIN_OPEN, Order = 10)]
 	sealed class SaveAllToolbarCommand : ToolBarButtonCommand {
-		SaveAllToolbarCommand()
-			: base(SaveModuleCommandLoader.SaveAllCommand) {
+		[ImportingConstructor]
+		SaveAllToolbarCommand(SaveModuleCommandLoader saveModuleCommandLoader)
+			: base(saveModuleCommandLoader.SaveAllCommand) {
 		}
 		public override string? GetToolTip(IToolBarItemContext context) => ToolTipHelper.AddKeyboardShortcut(dnSpy_AsmEditor_Resources.SaveAllToolBarToolTip, dnSpy_AsmEditor_Resources.ShortCutKeyCtrlShiftS);
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_FILE_GUID, Header = "res:SaveAllCommand", Icon = DsImagesAttribute.SaveAll, InputGestureText = "res:ShortCutKeyCtrlShiftS", Group = MenuConstants.GROUP_APP_MENU_FILE_SAVE, Order = 30)]
 	sealed class SaveAllCommand : MenuItemCommand {
-		SaveAllCommand()
-			: base(SaveModuleCommandLoader.SaveAllCommand) {
+		[ImportingConstructor]
+		SaveAllCommand(SaveModuleCommandLoader saveModuleCommandLoader)
+			: base(saveModuleCommandLoader.SaveAllCommand) {
 		}
 	}
 

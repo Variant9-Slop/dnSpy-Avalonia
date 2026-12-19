@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 
@@ -28,6 +29,11 @@ namespace dnSpy.AsmEditor.SaveModule {
 				if (DataContext is SaveModuleOptionsVM data)
 					data.PickSaveFilename = new PickSaveFilename();
 			};
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			filenameTextBox.Focus();
 		}
 	}
 }

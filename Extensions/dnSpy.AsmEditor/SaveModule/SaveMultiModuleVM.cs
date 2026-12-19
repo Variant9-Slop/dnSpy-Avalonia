@@ -27,7 +27,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.ETW;
@@ -233,11 +233,9 @@ namespace dnSpy.AsmEditor.SaveModule {
 			new Thread(() => SaveAsync(mods)).Start();
 		}
 
-		void ExecInOldThread(Action action) {
-			if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
-				return;
-			dispatcher.BeginInvoke(DispatcherPriority.Background, action);
-		}
+		// Once the dispatcher has shut down, posted actions are dropped
+		void ExecInOldThread(Action action) =>
+			dispatcher.Post(action, DispatcherPriority.Background);
 
 		ModuleSaver? moduleSaver;
 		void SaveAsync(SaveOptionsVM[] mods) {

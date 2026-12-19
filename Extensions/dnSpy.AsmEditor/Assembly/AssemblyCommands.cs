@@ -290,7 +290,7 @@ namespace dnSpy.AsmEditor.Assembly {
 			var data = new AssemblyOptionsVM(new AssemblyOptions(asmNode.Document.AssemblyDef!), module, appService.DecompilerService);
 			var win = new AssemblyOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -405,7 +405,7 @@ namespace dnSpy.AsmEditor.Assembly {
 			var win = new AssemblyOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateAssemblyCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

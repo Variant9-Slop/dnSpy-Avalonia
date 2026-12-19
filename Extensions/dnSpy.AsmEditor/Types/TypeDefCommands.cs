@@ -239,7 +239,7 @@ namespace dnSpy.AsmEditor.Types {
 			var win = new TypeOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateTypeCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -362,7 +362,7 @@ namespace dnSpy.AsmEditor.Types {
 			var win = new TypeOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateNestedTypeCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -470,7 +470,7 @@ namespace dnSpy.AsmEditor.Types {
 			var data = new TypeOptionsVM(new TypeDefOptions(typeNode.TypeDef), module, appService.DecompilerService, typeNode.TypeDef);
 			var win = new TypeOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

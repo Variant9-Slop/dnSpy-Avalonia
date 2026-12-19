@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
+using System;
 using dnSpy.AsmEditor.ViewHelpers;
 using dnSpy.Contracts.Controls;
 
@@ -26,11 +26,14 @@ namespace dnSpy.AsmEditor.Event {
 		public EventOptionsDlg() {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
-				if (DataContext is EventOptionsVM data) {
-					var ownerWindow = Window.GetWindow(this);
-					data.DnlibTypePicker = new DnlibTypePicker(ownerWindow);
-				}
+				if (DataContext is EventOptionsVM data)
+					data.DnlibTypePicker = new DnlibTypePicker(this);
 			};
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			nameTextBox.Focus();
 		}
 	}
 }

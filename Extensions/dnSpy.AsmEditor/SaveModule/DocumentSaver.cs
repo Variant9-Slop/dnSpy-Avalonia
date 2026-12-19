@@ -22,7 +22,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.UndoRedo;
 using dnSpy.Contracts.App;
@@ -85,7 +85,7 @@ namespace dnSpy.AsmEditor.SaveModule {
 				if (objsAry[0] is IDsDocument document) {
 					var optsData = new SaveModuleOptionsVM(document);
 					var optsWin = new SaveModuleOptionsDlg();
-					optsWin.Owner = appWindow.MainWindow;
+					optsWin.DialogOwner = appWindow.MainWindow;
 					optsWin.DataContext = optsData;
 					var res = optsWin.ShowDialog();
 					if (res != true)
@@ -97,7 +97,7 @@ namespace dnSpy.AsmEditor.SaveModule {
 					Debug2.Assert(buffer is not null);
 					var optsData = new SaveHexOptionsVM(buffer);
 					var optsWin = new SaveHexOptionsDlg();
-					optsWin.Owner = appWindow.MainWindow;
+					optsWin.DialogOwner = appWindow.MainWindow;
 					optsWin.DataContext = optsData;
 					var res = optsWin.ShowDialog();
 					if (res != true)
@@ -105,18 +105,18 @@ namespace dnSpy.AsmEditor.SaveModule {
 					options = optsData;
 				}
 
-				var data = new SaveMultiModuleVM(mmapDisabler.Value, Dispatcher.CurrentDispatcher, options);
+				var data = new SaveMultiModuleVM(mmapDisabler.Value, Dispatcher.UIThread, options);
 				var win = new SaveSingleModuleDlg();
-				win.Owner = appWindow.MainWindow;
+				win.DialogOwner = appWindow.MainWindow;
 				win.DataContext = data;
 				data.Save();
 				win.ShowDialog();
 				return MarkAsSaved(data, objsAry);
 			}
 			else {
-				var data = new SaveMultiModuleVM(mmapDisabler.Value, Dispatcher.CurrentDispatcher, objsAry);
+				var data = new SaveMultiModuleVM(mmapDisabler.Value, Dispatcher.UIThread, objsAry);
 				var win = new SaveMultiModuleDlg();
-				win.Owner = appWindow.MainWindow;
+				win.DialogOwner = appWindow.MainWindow;
 				win.DataContext = data;
 				win.ShowDialog();
 				return MarkAsSaved(data, objsAry);

@@ -17,23 +17,27 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.AsmEditor.SaveModule {
 	sealed partial class SaveMultiModuleDlg : SaveModuleWindow {
-		public SaveMultiModuleDlg() => InitializeComponent();
+		public SaveMultiModuleDlg() {
+			InitializeComponent();
+			optionsButton.Command = new RelayCommand(Options_Executed, Options_CanExecute);
+		}
 
-		void Options_CanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = e.Parameter is SaveOptionsVM;
-		void Options_Executed(object? sender, ExecutedRoutedEventArgs e) =>
-			ShowOptions((SaveOptionsVM)e.Parameter);
+		bool Options_CanExecute(object? parameter) =>
+			parameter is SaveOptionsVM;
+		void Options_Executed(object? parameter) =>
+			ShowOptions((SaveOptionsVM)parameter!);
 
-		void listBox_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
+		void listBox_MouseDoubleClick(object? sender, TappedEventArgs e) {
 			if (!UIUtilities.IsLeftDoubleClick<ListBoxItem>(listBox, e))
 				return;
-			ShowOptions((SaveOptionsVM)listBox.SelectedItem);
+			ShowOptions((SaveOptionsVM)listBox.SelectedItem!);
 		}
 	}
 }

@@ -375,7 +375,7 @@ namespace dnSpy.AsmEditor.Namespace {
 			var data = new NamespaceVM(nsNode.Name);
 			var win = new NamespaceDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

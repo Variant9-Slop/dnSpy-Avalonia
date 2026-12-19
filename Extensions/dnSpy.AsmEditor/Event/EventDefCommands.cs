@@ -275,7 +275,7 @@ namespace dnSpy.AsmEditor.Event {
 			var win = new EventOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateEventCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -378,7 +378,7 @@ namespace dnSpy.AsmEditor.Event {
 			var data = new EventOptionsVM(new EventDefOptions(eventNode.EventDef), module, appService.DecompilerService, eventNode.EventDef.DeclaringType);
 			var win = new EventOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

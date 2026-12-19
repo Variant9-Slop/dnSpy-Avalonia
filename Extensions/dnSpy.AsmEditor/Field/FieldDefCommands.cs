@@ -272,7 +272,7 @@ namespace dnSpy.AsmEditor.Field {
 			var win = new FieldOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateFieldCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -385,7 +385,7 @@ namespace dnSpy.AsmEditor.Field {
 			var data = new FieldOptionsVM(new FieldDefOptions(fieldNode.FieldDef), module, appService.DecompilerService, fieldNode.FieldDef.DeclaringType);
 			var win = new FieldOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

@@ -18,38 +18,38 @@
 */
 
 using System;
-using System.ComponentModel;
 using System.Threading.Tasks;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.AsmEditor.SaveModule {
-	class SaveModuleWindow : WindowBase {
+	class SaveModuleWindow : Contracts.Controls.WindowBase {
 		private const int minimumWaitMs = 250;
 		Task? waitTask;
 
 		public SaveModuleWindow() => Loaded += SaveMultiModule_Loaded;
 
 		void SaveMultiModule_Loaded(object? sender, RoutedEventArgs e) {
-			var data = (SaveMultiModuleVM)DataContext;
+			var data = (SaveMultiModuleVM)DataContext!;
 			data.OnSavedEvent += SaveMultiModuleVM_OnSavedEvent;
 			waitTask = Task.Run(() => Task.Delay(minimumWaitMs));
 		}
 
 		void SaveMultiModuleVM_OnSavedEvent(object? sender, EventArgs e) {
-			var data = (SaveMultiModuleVM)DataContext;
+			var data = (SaveMultiModuleVM)DataContext!;
 			if (!data.HasError) {
 				waitTask?.Wait(TimeSpan.FromMilliseconds(minimumWaitMs));
 				okButton_Click(null, null);
 			}
 		}
 
-		protected override void OnClosing(CancelEventArgs e) {
+		protected override void OnClosing(WindowClosingEventArgs e) {
 			base.OnClosing(e);
 
-			var data = (SaveMultiModuleVM)DataContext;
+			var data = (SaveMultiModuleVM)DataContext!;
 			if (data.IsSaving) {
 				var res = MsgBox.Instance.Show(dnSpy_AsmEditor_Resources.AskCancelSave, MsgBoxButton.Yes | MsgBoxButton.No);
 				if (res == MsgBoxButton.Yes)
@@ -72,26 +72,26 @@ namespace dnSpy.AsmEditor.SaveModule {
 
 			if (data is SaveModuleOptionsVM mvm) {
 				var win = new SaveModuleOptionsDlg();
-				win.Owner = this;
+				win.DialogOwner = this;
 				var clone = mvm.Clone();
 				win.DataContext = clone;
 				var res = win.ShowDialog();
 				if (res == true) {
 					clone.CopyTo(mvm);
-					((SaveMultiModuleVM)DataContext).OnModuleSettingsSaved();
+					((SaveMultiModuleVM)DataContext!).OnModuleSettingsSaved();
 				}
 				return;
 			}
 
 			if (data is SaveHexOptionsVM hvm) {
 				var win = new SaveHexOptionsDlg();
-				win.Owner = this;
+				win.DialogOwner = this;
 				var clone = hvm.Clone();
 				win.DataContext = clone;
 				var res = win.ShowDialog();
 				if (res == true) {
 					clone.CopyTo(hvm);
-					((SaveMultiModuleVM)DataContext).OnModuleSettingsSaved();
+					((SaveMultiModuleVM)DataContext!).OnModuleSettingsSaved();
 				}
 				return;
 			}

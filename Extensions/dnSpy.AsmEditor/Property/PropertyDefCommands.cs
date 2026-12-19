@@ -272,7 +272,7 @@ namespace dnSpy.AsmEditor.Property {
 			var win = new PropertyOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreatePropertyCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -375,7 +375,7 @@ namespace dnSpy.AsmEditor.Property {
 			var data = new PropertyOptionsVM(new PropertyDefOptions(propNode.PropertyDef), module, appService.DecompilerService, propNode.PropertyDef.DeclaringType);
 			var win = new PropertyOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

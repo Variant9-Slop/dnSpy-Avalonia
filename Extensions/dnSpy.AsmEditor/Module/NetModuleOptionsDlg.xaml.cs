@@ -17,10 +17,16 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using dnSpy.Contracts.Controls;
 
 namespace dnSpy.AsmEditor.Module {
 	sealed partial class NetModuleOptionsDlg : WindowBase {
 		public NetModuleOptionsDlg() => InitializeComponent();
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			nameTextBox.Focus();
+		}
 	}
 }

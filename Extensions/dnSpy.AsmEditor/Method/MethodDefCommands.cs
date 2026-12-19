@@ -370,7 +370,7 @@ namespace dnSpy.AsmEditor.Method {
 			var win = new MethodOptionsDlg();
 			win.Title = dnSpy_AsmEditor_Resources.CreateMethodCommand2;
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -473,7 +473,7 @@ namespace dnSpy.AsmEditor.Method {
 			var data = new MethodOptionsVM(new MethodDefOptions(methodNode.MethodDef), module, appService.DecompilerService, methodNode.MethodDef.DeclaringType, methodNode.MethodDef);
 			var win = new MethodOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 

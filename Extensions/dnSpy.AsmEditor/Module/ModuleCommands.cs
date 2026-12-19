@@ -91,7 +91,7 @@ namespace dnSpy.AsmEditor.Module {
 			var win = new NetModuleOptionsDlg();
 			var data = new NetModuleOptionsVM();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -486,7 +486,7 @@ namespace dnSpy.AsmEditor.Module {
 			var win = new NetModuleOptionsDlg();
 			var data = new NetModuleOptionsVM(asmNode.Document.ModuleDef!);
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
@@ -744,7 +744,7 @@ namespace dnSpy.AsmEditor.Module {
 			var data = new ModuleOptionsVM(module, new ModuleOptions(module), appService.DecompilerService);
 			var win = new ModuleOptionsDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			if (win.ShowDialog() != true)
 				return;
 
