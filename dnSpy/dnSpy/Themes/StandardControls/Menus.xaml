@@ -242,15 +242,12 @@
             <Setter Property="Margin" Value="3 3 3 2" />
             <Setter Property="Template">
                 <ControlTemplate>
+                    <!-- Each 1 px column is filled with its brush: Avalonia draws nothing for a 1 px border in a 1 px wide Border -->
                     <Grid ColumnDefinitions="1,1">
                         <Border Grid.Column="0"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{DynamicResource EnvironmentCommandBarToolBarSeparator}"
-                                BorderThickness="1" />
+                                Background="{DynamicResource EnvironmentCommandBarToolBarSeparator}" />
                         <Border Grid.Column="1"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{DynamicResource EnvironmentCommandBarToolBarSeparatorHighlight}"
-                                BorderThickness="1" />
+                                Background="{DynamicResource EnvironmentCommandBarToolBarSeparatorHighlight}" />
                     </Grid>
                 </ControlTemplate>
             </Setter>

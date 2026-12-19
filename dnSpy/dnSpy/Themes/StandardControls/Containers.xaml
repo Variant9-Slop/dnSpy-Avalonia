@@ -222,6 +222,7 @@
                                      Width="19"
                                      Height="19"
                                      Stroke="{DynamicResource Expander.Static.Circle.Stroke}"
+                                     StrokeThickness="1"
                                      Fill="{DynamicResource Expander.Static.Circle.Fill}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center" />
@@ -291,6 +292,7 @@
                                      Width="19"
                                      Height="19"
                                      Stroke="{DynamicResource Expander.Static.Circle.Stroke}"
+                                     StrokeThickness="1"
                                      Fill="{DynamicResource Expander.Static.Circle.Fill}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center" />
@@ -360,6 +362,7 @@
                                      Width="19"
                                      Height="19"
                                      Stroke="{DynamicResource Expander.Static.Circle.Stroke}"
+                                     StrokeThickness="1"
                                      Fill="{DynamicResource Expander.Static.Circle.Fill}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center" />
@@ -429,6 +432,7 @@
                                      Width="19"
                                      Height="19"
                                      Stroke="{DynamicResource Expander.Static.Circle.Stroke}"
+                                     StrokeThickness="1"
                                      Fill="{DynamicResource Expander.Static.Circle.Fill}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center" />
