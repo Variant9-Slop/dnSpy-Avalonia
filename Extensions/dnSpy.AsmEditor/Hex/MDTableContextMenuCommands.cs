@@ -22,14 +22,17 @@ using System.ComponentModel.Composition;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.AsmEditor.Hex.Nodes;
 using dnSpy.AsmEditor.Hex.PE;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.Utilities;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Command;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Images;
@@ -46,36 +49,40 @@ namespace dnSpy.AsmEditor.Hex {
 		[ImportingConstructor]
 		InitializeMDTableKeyboardShortcuts(IDocumentTabService documentTabService) => this.documentTabService = documentTabService;
 
-		public void Initialize(DependencyObject d) {
-			var lv = d as ListView;
+		public void Initialize(AvaloniaObject d) {
+			var lv = d as DsTableView;
 			if (lv is null)
 				return;
-			if (!(lv.DataContext is MetadataTableVM))
-				return;
+			// The list gets its DataContext after Initialize
+			lv.DataContextChanged += OnDataContextChanged;
 
-			lv.InputBindings.Add(new KeyBinding(new CtxMenuMDTableCommandProxy(documentTabService, new SortMDTableCommand.TheMenuMDTableCommand()), Key.T, ModifierKeys.Shift | ModifierKeys.Control));
-			lv.InputBindings.Add(new KeyBinding(new CtxMenuMDTableCommandProxy(documentTabService, new CopyAsTextMDTableCommand.TheMenuMDTableCommand()), Key.C, ModifierKeys.Shift | ModifierKeys.Control));
-			lv.InputBindings.Add(new KeyBinding(new CtxMenuMDTableCommandProxy(documentTabService, new GoToRidMDTableCommand.TheMenuMDTableCommand()), Key.G, ModifierKeys.Control));
-			lv.InputBindings.Add(new KeyBinding(new CtxMenuMDTableCommandProxy(documentTabService, new ShowInHexEditorMDTableCommand.TheMenuMDTableCommand(documentTabService)), Key.X, ModifierKeys.Control));
-			Add(lv, ApplicationCommands.Copy, new CtxMenuMDTableCommandProxy(documentTabService, new CopyMDTableCommand.TheMenuMDTableCommand()));
-			Add(lv, ApplicationCommands.Paste, new CtxMenuMDTableCommandProxy(documentTabService, new PasteMDTableCommand.TheMenuMDTableCommand()));
+			void OnDataContextChanged(object? sender, EventArgs e) {
+				if (!(lv.DataContext is MetadataTableVM))
+					return;
+				lv.DataContextChanged -= OnDataContextChanged;
+
+				ControlCommands.AddKey(lv, new CtxMenuMDTableCommandProxy(documentTabService, new SortMDTableCommand.TheMenuMDTableCommand()), KeyModifiers.Shift | KeyModifiers.Control, Key.T);
+				ControlCommands.AddKey(lv, new CtxMenuMDTableCommandProxy(documentTabService, new CopyAsTextMDTableCommand.TheMenuMDTableCommand()), KeyModifiers.Shift | KeyModifiers.Control, Key.C);
+				ControlCommands.AddKey(lv, new CtxMenuMDTableCommandProxy(documentTabService, new GoToRidMDTableCommand.TheMenuMDTableCommand()), KeyModifiers.Control, Key.G);
+				ControlCommands.AddKey(lv, new CtxMenuMDTableCommandProxy(documentTabService, new ShowInHexEditorMDTableCommand.TheMenuMDTableCommand(documentTabService)), KeyModifiers.Control, Key.X);
+				ControlCommands.AddFocusHandler(lv, FocusCommandId.Copy, new CtxMenuMDTableCommandProxy(documentTabService, new CopyMDTableCommand.TheMenuMDTableCommand()));
+				ControlCommands.AddFocusHandler(lv, FocusCommandId.Paste, new CtxMenuMDTableCommandProxy(documentTabService, new PasteMDTableCommand.TheMenuMDTableCommand()));
+			}
 		}
-
-		static void Add(UIElement elem, ICommand cmd, ICommand realCmd) => elem.CommandBindings.Add(new CommandBinding(cmd, (s, e) => realCmd.Execute(e.Parameter), (s, e) => e.CanExecute = realCmd.CanExecute(e.Parameter)));
 	}
 
 	sealed class MDTableContext {
-		public ListView ListView { get; }
+		public DsTableView ListView { get; }
 		public MetadataTableVM MetadataTableVM { get; }
 		public MetadataTableNode Node { get; }
 		public MetadataTableRecordVM[] Records { get; }
 		public bool IsContextMenu { get; }
 
-		public MDTableContext(ListView listView, MetadataTableVM mdVM, MetadataTableNode mdNode, bool isContextMenu) {
+		public MDTableContext(DsTableView listView, MetadataTableVM mdVM, MetadataTableNode mdNode, bool isContextMenu) {
 			ListView = listView;
 			MetadataTableVM = mdVM;
 			Node = mdNode;
-			Records = listView.SelectedItems.Cast<MetadataTableRecordVM>().OrderBy(a => a.Span.Start).ToArray();
+			Records = (listView.SelectedItems ?? Array.Empty<object>()).Cast<MetadataTableRecordVM>().OrderBy(a => a.Span.Start).ToArray();
 			IsContextMenu = isContextMenu;
 		}
 
@@ -110,10 +117,10 @@ namespace dnSpy.AsmEditor.Hex {
 			return null;
 		}
 
-		static ListView? FindListView(IDocumentTab tab) {
-			var o = tab.UIContext.UIObject as DependencyObject;
+		static DsTableView? FindListView(IDocumentTab tab) {
+			var o = tab.UIContext.UIObject as Visual;
 			while (o is not null) {
-				if (o is ListView lv && InitDataTemplateAP.GetInitialize(lv))
+				if (o is DsTableView lv && InitDataTemplateAP.GetInitialize(lv))
 					return lv;
 				var children = UIUtils.GetChildren(o).ToArray();
 				if (children.Length != 1)
@@ -125,8 +132,8 @@ namespace dnSpy.AsmEditor.Hex {
 		}
 
 		event EventHandler? ICommand.CanExecuteChanged {
-			add => CommandManager.RequerySuggested += value;
-			remove => CommandManager.RequerySuggested -= value;
+			add => CommandRequery.Requested += value;
+			remove => CommandRequery.Requested -= value;
 		}
 
 		bool ICommand.CanExecute(object? parameter) {
@@ -153,9 +160,9 @@ namespace dnSpy.AsmEditor.Hex {
 		static readonly object ContextKey = new object();
 
 		protected sealed override MDTableContext? CreateContext(IMenuItemContext context) => ToMDTableContext(context.CreatorObject.Object, false);
-		internal static MDTableContext? ToMDTableContext(object? obj, bool isContextMenu) => ToMDTableContext(obj as ListView, isContextMenu);
+		internal static MDTableContext? ToMDTableContext(object? obj, bool isContextMenu) => ToMDTableContext(obj as DsTableView, isContextMenu);
 
-		internal static MDTableContext? ToMDTableContext(ListView? listView, bool isContextMenu) {
+		internal static MDTableContext? ToMDTableContext(DsTableView? listView, bool isContextMenu) {
 			if (listView is null)
 				return null;
 			var mdVM = listView.DataContext as MetadataTableVM;
@@ -317,7 +324,7 @@ namespace dnSpy.AsmEditor.Hex {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}
@@ -356,7 +363,7 @@ namespace dnSpy.AsmEditor.Hex {
 			var s = sb.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}

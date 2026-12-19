@@ -39,6 +39,7 @@ namespace dnSpy.Contracts.Controls {
 	/// <item>Enter isn't used to select the focused row, so commands bound to Enter get it.</item>
 	/// <item>PageUp and PageDown move the focus and the selection a page at a time.</item>
 	/// <item>Left and Right scroll horizontally and never change the selection.</item>
+	/// <item>Arrow keys that a <see cref="TextBox"/> in a row doesn't use don't change the selection or scroll.</item>
 	/// <item>Columns whose <see cref="TableViewColumn.Width"/> is <see cref="GridLength.Auto"/> fit their content: the header
 	/// and the rows shown when the column is first laid out. Double-clicking a column's resize gripper fits it again.</item>
 	/// <item>Columns can be reordered by dragging their headers unless <see cref="AllowsColumnReorder"/> is false. A reordered
@@ -115,6 +116,14 @@ namespace dnSpy.Contracts.Controls {
 		protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) => new DsTableViewRow(this);
 
 		/// <inheritdoc/>
+		protected override void ClearContainerForItemOverride(Control element) {
+			// TableView clears a cell's template before its content, so in between the cell would build a data template
+			// for the item it still shows (e.g. a type-keyed template in the app's data templates)
+			element.DataContext = null;
+			base.ClearContainerForItemOverride(element);
+		}
+
+		/// <inheritdoc/>
 		protected override bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) =>
 			eventArgs.Key != Key.Enter && base.ShouldTriggerSelection(selectable, eventArgs);
 
@@ -142,6 +151,12 @@ namespace dnSpy.Contracts.Controls {
 		protected override void OnKeyDown(KeyEventArgs e) {
 			HandlePageKey(e);
 
+			// A text box in a row passes on the arrow keys it doesn't use (eg. Up, or Right at the end of its text).
+			// They don't move the selection or scroll, so the text box keeps the focus.
+			if (IsArrowKey(e.Key) && e.Source is TextBox textBox && textBox.FindAncestorOfType<TableViewRow>() is TableViewRow row &&
+				ItemsControlFromItemContainer(row) == this)
+				return;
+
 			if (!e.Handled && (e.Key == Key.Left || e.Key == Key.Right) && (e.KeyModifiers & KeyModifiers.Alt) == 0) {
 				// The rows are stacked vertically, so there's no row to the left or right. ListBox would select the
 				// focused row again.
@@ -160,6 +175,8 @@ namespace dnSpy.Contracts.Controls {
 
 			base.OnKeyDown(e);
 		}
+
+		static bool IsArrowKey(Key key) => key == Key.Left || key == Key.Right || key == Key.Up || key == Key.Down;
 
 		void NavigateByPage(bool down, KeyEventArgs e) {
 			if (Scroll is not ScrollViewer scrollViewer || ItemsPanelRoot?.FindAncestorOfType<ScrollContentPresenter>() is not ScrollContentPresenter viewport)
