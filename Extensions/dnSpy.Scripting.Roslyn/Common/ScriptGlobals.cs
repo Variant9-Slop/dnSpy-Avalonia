@@ -20,8 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Scripting;
 using dnSpy.Contracts.Scripting.Roslyn;

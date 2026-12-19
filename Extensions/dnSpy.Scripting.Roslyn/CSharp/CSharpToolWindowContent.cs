@@ -21,10 +21,12 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.ToolWindows.App;
 using dnSpy.Scripting.Roslyn.Common;
 using dnSpy.Scripting.Roslyn.Properties;
@@ -61,24 +63,25 @@ namespace dnSpy.Scripting.Roslyn.CSharp {
 		}
 	}
 
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class ShowCSharpInteractiveCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand ShowCSharpInteractiveRoutedCommand = new RoutedCommand("ShowCSharpInteractiveRoutedCommand", typeof(ShowCSharpInteractiveCommandLoader));
+		public ICommand ShowCSharpInteractiveCommand { get; }
 
 		[ImportingConstructor]
 		ShowCSharpInteractiveCommandLoader(IWpfCommandService wpfCommandService, IDsToolWindowService toolWindowService) {
+			ShowCSharpInteractiveCommand = new RelayCommand(
+				a => toolWindowService.Show(CSharpToolWindowContent.THE_GUID),
+				a => true);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(ShowCSharpInteractiveRoutedCommand,
-				(s, e) => toolWindowService.Show(CSharpToolWindowContent.THE_GUID),
-				(s, e) => e.CanExecute = true);
-			cmds.Add(ShowCSharpInteractiveRoutedCommand, ModifierKeys.Control | ModifierKeys.Alt, Key.N);
+			cmds.Add(ShowCSharpInteractiveCommand, KeyModifiers.Control | KeyModifiers.Alt, Key.N);
 		}
 	}
 
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_VIEW_GUID, Header = "res:Window_CSharp", InputGestureText = "res:ShortCutKeyCtrlAltN", Icon = DsImagesAttribute.CSInteractiveWindow, Group = MenuConstants.GROUP_APP_MENU_VIEW_WINDOWS, Order = 30)]
 	sealed class ShowCSharpInteractiveCommand : MenuItemCommand {
-		ShowCSharpInteractiveCommand()
-			: base(ShowCSharpInteractiveCommandLoader.ShowCSharpInteractiveRoutedCommand) {
+		[ImportingConstructor]
+		ShowCSharpInteractiveCommand(ShowCSharpInteractiveCommandLoader showCSharpInteractiveCommandLoader)
+			: base(showCSharpInteractiveCommandLoader.ShowCSharpInteractiveCommand) {
 		}
 	}
 }

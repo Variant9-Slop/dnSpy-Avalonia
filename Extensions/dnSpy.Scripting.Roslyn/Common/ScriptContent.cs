@@ -18,8 +18,9 @@
 */
 
 using System;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Scripting;
 using dnSpy.Contracts.Text.Editor;
@@ -37,7 +38,7 @@ namespace dnSpy.Scripting.Roslyn.Common {
 	abstract class ScriptContent : IScriptContent {
 		public object? UIObject => scriptControl;
 		public IInputElement? FocusedElement => replEditor.FocusedElement;
-		public FrameworkElement? ZoomElement => replEditor.ZoomElement;
+		public Control? ZoomElement => replEditor.ZoomElement;
 		public ScriptControlVM ScriptControlVM => scriptControlVM;
 		public double ZoomLevel => replEditor.TextView.ZoomLevel;
 
@@ -48,7 +49,7 @@ namespace dnSpy.Scripting.Roslyn.Common {
 		protected ScriptContent(IReplEditorProvider replEditorProvider, ReplEditorOptions replOpts, ReplSettings replSettings, IServiceLocator serviceLocator, string appearanceCategory) {
 			replOpts.Roles.Add(PredefinedDsTextViewRoles.RoslynRepl);
 			replEditor = replEditorProvider.Create(replOpts);
-			replEditor.TextView.Options.SetOptionValue(DefaultWpfViewOptions.AppearanceCategory, appearanceCategory);
+			replEditor.TextView.Options.SetOptionValue(DefaultAvaloniaViewOptions.AppearanceCategory, appearanceCategory);
 			scriptControl = new ScriptControl();
 			scriptControl.SetTextEditorObject(replEditor.UIObject);
 			scriptControlVM = CreateScriptControlVM(replEditor, serviceLocator, replSettings);
@@ -60,7 +61,7 @@ namespace dnSpy.Scripting.Roslyn.Common {
 
 		void ScriptControlVM_OnCommandExecuted(object? sender, EventArgs e) =>
 			// Make sure the up/down arrow icons are updated
-			CommandManager.InvalidateRequerySuggested();
+			CommandRequery.Raise();
 
 		public static ScriptContent GetScriptContent(IReplEditor replEditor) => (ScriptContent)replEditor.Tag!;
 		protected abstract ScriptControlVM CreateScriptControlVM(IReplEditor replEditor, IServiceLocator serviceLocator, ReplSettings replSettings);

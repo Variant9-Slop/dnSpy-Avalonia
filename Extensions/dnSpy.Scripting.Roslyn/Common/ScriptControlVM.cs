@@ -28,7 +28,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Scripting;
@@ -158,7 +158,7 @@ namespace dnSpy.Scripting.Roslyn.Common {
 		readonly ReplSettings replSettings;
 
 		protected ScriptControlVM(IReplEditor replEditor, ReplSettings replSettings, IServiceLocator serviceLocator) {
-			dispatcher = Dispatcher.CurrentDispatcher;
+			dispatcher = Dispatcher.UIThread;
 			this.replSettings = replSettings;
 			this.replSettings.PropertyChanged += ReplSettings_PropertyChanged;
 			ReplEditor = replEditor;

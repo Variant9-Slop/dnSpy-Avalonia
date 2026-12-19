@@ -19,7 +19,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
@@ -43,7 +44,7 @@ namespace dnSpy.Scripting.Roslyn.Common {
 	abstract class ScriptToolWindowContent : ToolWindowContent, IZoomable {
 		protected abstract IScriptContent ScriptContent { get; }
 		public override IInputElement? FocusedElement => ScriptContent.FocusedElement;
-		public override FrameworkElement? ZoomElement => ScriptContent.ZoomElement;
+		public override Control? ZoomElement => ScriptContent.ZoomElement;
 		public override Guid Guid { get; }
 		public override object? UIObject => ScriptContent.UIObject;
 		double IZoomable.ZoomValue => ScriptContent.ZoomLevel / 100.0;
