@@ -23,7 +23,8 @@ using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Input;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnlib.DotNet;
 using dnSpy.Analyzer.TreeNodes;
 using dnSpy.Contracts.Controls;
@@ -100,6 +101,9 @@ namespace dnSpy.Analyzer {
 		readonly AnalyzerTreeNodeDataContext context;
 		readonly IDocumentTabService documentTabService;
 
+		// Modifier keys of the last key or pointer event that reached the treeview, which is what activates a node
+		KeyModifiers inputModifiers;
+
 		[ImportingConstructor]
 		AnalyzerService(IWpfCommandService wpfCommandService, IDocumentTabService documentTabService, ITreeViewService treeViewService, IMenuService menuService, IAnalyzerSettings analyzerSettings, IDotNetImageService dotNetImageService, IDecompilerService decompilerService, ITreeViewNodeTextElementProvider treeViewNodeTextElementProvider) {
 			this.documentTabService = documentTabService;
@@ -131,8 +135,10 @@ namespace dnSpy.Analyzer {
 			wpfCommandService.Add(ControlConstants.GUID_ANALYZER_TREEVIEW, TreeView.UIObject);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_ANALYZER_TREEVIEW);
 			var command = new RelayCommand(a => ActivateNode());
-			cmds.Add(command, ModifierKeys.Control, Key.Enter);
-			cmds.Add(command, ModifierKeys.Shift, Key.Enter);
+			cmds.Add(command, KeyModifiers.Control, Key.Enter);
+			cmds.Add(command, KeyModifiers.Shift, Key.Enter);
+			TreeView.UIObject.AddHandler(InputElement.KeyDownEvent, (s, e) => inputModifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+			TreeView.UIObject.AddHandler(InputElement.PointerReleasedEvent, (s, e) => inputModifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
 		}
 
 		void DocumentTabService_FileModified(object? sender, DocumentModifiedEventArgs e) {
@@ -229,7 +235,7 @@ namespace dnSpy.Analyzer {
 		public void OnActivated(AnalyzerTreeNodeData node) {
 			if (node is null)
 				throw new ArgumentNullException(nameof(node));
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Control || Keyboard.Modifiers == ModifierKeys.Shift;
+			bool newTab = inputModifiers == KeyModifiers.Control || inputModifiers == KeyModifiers.Shift;
 			FollowNode(node, newTab, null);
 		}
 

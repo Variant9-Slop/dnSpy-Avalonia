@@ -22,12 +22,12 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
-using System.Windows.Input;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.TreeView;
 
 namespace dnSpy.Analyzer {
@@ -106,9 +106,9 @@ namespace dnSpy.Analyzer {
 		[ImportingConstructor]
 		BreakpointsContentCommandLoader(IWpfCommandService wpfCommandService, Lazy<IAnalyzerService> analyzerService) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_ANALYZER_TREEVIEW);
-			cmds.Add(ApplicationCommands.Copy,
-				(s, e) => CopyCtxMenuCommand.ExecuteInternal(analyzerService),
-				(s, e) => e.CanExecute = CopyCtxMenuCommand.CanExecuteInternal(analyzerService));
+			cmds.Add(FocusCommandId.Copy, new RelayCommand(
+				a => CopyCtxMenuCommand.ExecuteInternal(analyzerService),
+				a => CopyCtxMenuCommand.CanExecuteInternal(analyzerService)));
 		}
 	}
 
@@ -139,7 +139,7 @@ namespace dnSpy.Analyzer {
 				sb.Append(Environment.NewLine);
 			if (sb.Length > 0) {
 				try {
-					Clipboard.SetText(sb.ToString());
+					DsClipboard.SetText(sb.ToString());
 				}
 				catch (ExternalException) { }
 			}

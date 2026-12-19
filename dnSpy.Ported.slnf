@@ -21,6 +21,7 @@
       "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\Core\\ExpressionCompiler\\ExpressionCompiler.csproj",
       "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\CSharp\\CSharpExpressionCompiler\\CSharpExpressionCompiler.csproj",
       "dnSpy\\Roslyn\\Roslyn.ExpressionCompiler\\VisualBasic\\BasicExpressionCompiler\\BasicExpressionCompiler.vbproj",
+      "Extensions\\dnSpy.Analyzer\\dnSpy.Analyzer.csproj",
       "Extensions\\dnSpy.BamlDecompiler\\dnSpy.BamlDecompiler.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Metadata\\dnSpy.Debugger.DotNet.Metadata.csproj",
       "Extensions\\ILSpy.Decompiler\\dnSpy.Decompiler.ILSpy.Core\\dnSpy.Decompiler.ILSpy.Core.csproj",

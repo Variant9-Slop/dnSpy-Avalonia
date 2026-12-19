@@ -20,7 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Analyzer.Properties;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.ToolWindows;
@@ -49,7 +50,7 @@ namespace dnSpy.Analyzer {
 		public const AppToolWindowLocation DEFAULT_LOCATION = AppToolWindowLocation.DefaultHorizontal;
 
 		public override IInputElement? FocusedElement => null;
-		public override FrameworkElement? ZoomElement => analyzerService.Value.TreeView.UIObject;
+		public override Control? ZoomElement => analyzerService.Value.TreeView.UIObject;
 		public override Guid Guid => THE_GUID;
 		public override string Title => dnSpy_Analyzer_Resources.AnalyzerWindowTitle;
 		public override object? UIObject => analyzerService.Value.TreeView.UIObject;

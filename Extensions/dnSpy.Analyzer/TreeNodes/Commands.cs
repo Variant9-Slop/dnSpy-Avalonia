@@ -21,8 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
@@ -31,6 +31,7 @@ using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Search;
 using dnSpy.Contracts.ToolWindows.App;
 using dnSpy.Contracts.TreeView;
@@ -38,7 +39,6 @@ using dnSpy.Contracts.TreeView;
 namespace dnSpy.Analyzer.TreeNodes {
 	[ExportAutoLoaded]
 	sealed class AnalyzeCommandLoader : IAutoLoaded {
-		public static readonly RoutedCommand AnalyzeRoutedCommand = new RoutedCommand("AnalyzeRoutedCommand", typeof(AnalyzeCommandLoader));
 		readonly IDsToolWindowService toolWindowService;
 		readonly IDocumentTabService documentTabService;
 		readonly Lazy<IAnalyzerService> analyzerService;
@@ -51,36 +51,37 @@ namespace dnSpy.Analyzer.TreeNodes {
 			this.analyzerService = analyzerService;
 			this.decompilerService = decompilerService;
 
+			var showAnalyzerCommand = new RelayCommand(ShowAnalyzerExecuted, ShowAnalyzerCanExecute);
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
-			cmds.Add(AnalyzeRoutedCommand, TextEditor_Executed, TextEditor_CanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
-			cmds.Add(AnalyzeRoutedCommand, ShowAnalyzerExecuted, ShowAnalyzerCanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
+			cmds.Add(new RelayCommand(TextEditor_Executed, TextEditor_CanExecute), KeyModifiers.Control | KeyModifiers.Shift, Key.R);
+			cmds.Add(showAnalyzerCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.R);
 
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENT_TREEVIEW);
-			cmds.Add(AnalyzeRoutedCommand, DocumentTreeView_Executed, DocumentTreeView_CanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
-			cmds.Add(AnalyzeRoutedCommand, ShowAnalyzerExecuted, ShowAnalyzerCanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
+			cmds.Add(new RelayCommand(DocumentTreeView_Executed, DocumentTreeView_CanExecute), KeyModifiers.Control | KeyModifiers.Shift, Key.R);
+			cmds.Add(showAnalyzerCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.R);
 
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_ANALYZER_TREEVIEW);
-			cmds.Add(AnalyzeRoutedCommand, AnalyzerTreeView_Executed, AnalyzerTreeView_CanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
-			cmds.Add(AnalyzeRoutedCommand, ShowAnalyzerExecuted, ShowAnalyzerCanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
+			cmds.Add(new RelayCommand(AnalyzerTreeView_Executed, AnalyzerTreeView_CanExecute), KeyModifiers.Control | KeyModifiers.Shift, Key.R);
+			cmds.Add(showAnalyzerCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.R);
 
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_SEARCH_LISTBOX);
-			cmds.Add(AnalyzeRoutedCommand, SearchListBox_Executed, SearchListBox_CanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
-			cmds.Add(AnalyzeRoutedCommand, ShowAnalyzerExecuted, ShowAnalyzerCanExecute, ModifierKeys.Control | ModifierKeys.Shift, Key.R);
+			cmds.Add(new RelayCommand(SearchListBox_Executed, SearchListBox_CanExecute), KeyModifiers.Control | KeyModifiers.Shift, Key.R);
+			cmds.Add(showAnalyzerCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.R);
 		}
 
-		void ShowAnalyzerCanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = toolWindowService.IsShown(AnalyzerToolWindowContent.THE_GUID);
-		void ShowAnalyzerExecuted(object? sender, ExecutedRoutedEventArgs e) =>
+		bool ShowAnalyzerCanExecute(object? parameter) =>
+			toolWindowService.IsShown(AnalyzerToolWindowContent.THE_GUID);
+		void ShowAnalyzerExecuted(object? parameter) =>
 			toolWindowService.Show(AnalyzerToolWindowContent.THE_GUID);
-		void TextEditor_CanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = AnalyzeCommand.CanAnalyze(TextEditor_GetMemberRef(), decompilerService.Decompiler);
-		void TextEditor_Executed(object? sender, ExecutedRoutedEventArgs e) =>
+		bool TextEditor_CanExecute(object? parameter) =>
+			AnalyzeCommand.CanAnalyze(TextEditor_GetMemberRef(), decompilerService.Decompiler);
+		void TextEditor_Executed(object? parameter) =>
 			AnalyzeCommand.Analyze(toolWindowService, analyzerService, decompilerService.Decompiler, TextEditor_GetMemberRef());
 		IMemberRef? TextEditor_GetMemberRef() =>
 			(documentTabService.ActiveTab?.UIContext as IDocumentViewer)?.SelectedReference?.Data.Reference as IMemberRef;
-		void DocumentTreeView_CanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = AnalyzeCommand.CanAnalyze(DocumentTreeView_GetMemberRef(), decompilerService.Decompiler);
-		void DocumentTreeView_Executed(object? sender, ExecutedRoutedEventArgs e) =>
+		bool DocumentTreeView_CanExecute(object? parameter) =>
+			AnalyzeCommand.CanAnalyze(DocumentTreeView_GetMemberRef(), decompilerService.Decompiler);
+		void DocumentTreeView_Executed(object? parameter) =>
 			AnalyzeCommand.Analyze(toolWindowService, analyzerService, decompilerService.Decompiler, DocumentTreeView_GetMemberRef());
 
 		IMemberRef? DocumentTreeView_GetMemberRef() {
@@ -89,9 +90,9 @@ namespace dnSpy.Analyzer.TreeNodes {
 			return node?.Reference as IMemberRef;
 		}
 
-		void AnalyzerTreeView_CanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = AnalyzeCommand.CanAnalyze(AnalyzerTreeView_GetMemberRef(), decompilerService.Decompiler);
-		void AnalyzerTreeView_Executed(object? sender, ExecutedRoutedEventArgs e) =>
+		bool AnalyzerTreeView_CanExecute(object? parameter) =>
+			AnalyzeCommand.CanAnalyze(AnalyzerTreeView_GetMemberRef(), decompilerService.Decompiler);
+		void AnalyzerTreeView_Executed(object? parameter) =>
 			AnalyzeCommand.Analyze(toolWindowService, analyzerService, decompilerService.Decompiler, AnalyzerTreeView_GetMemberRef());
 
 		IMemberRef? AnalyzerTreeView_GetMemberRef() {
@@ -100,10 +101,10 @@ namespace dnSpy.Analyzer.TreeNodes {
 			return node?.Reference as IMemberRef;
 		}
 
-		void SearchListBox_CanExecute(object? sender, CanExecuteRoutedEventArgs e) =>
-			e.CanExecute = AnalyzeCommand.CanAnalyze(SearchListBox_GetMemberRef(e.Source as ListBox), decompilerService.Decompiler);
-		void SearchListBox_Executed(object? sender, ExecutedRoutedEventArgs e) =>
-			AnalyzeCommand.Analyze(toolWindowService, analyzerService, decompilerService.Decompiler, SearchListBox_GetMemberRef(e.Source as ListBox));
+		bool SearchListBox_CanExecute(object? parameter) =>
+			AnalyzeCommand.CanAnalyze(SearchListBox_GetMemberRef(parameter as ListBox), decompilerService.Decompiler);
+		void SearchListBox_Executed(object? parameter) =>
+			AnalyzeCommand.Analyze(toolWindowService, analyzerService, decompilerService.Decompiler, SearchListBox_GetMemberRef(parameter as ListBox));
 		IMemberRef? SearchListBox_GetMemberRef(ListBox? listBox) =>
 			(listBox?.SelectedItem as ISearchResultReferenceProvider)?.Reference as IMemberRef;
 	}
@@ -286,7 +287,7 @@ namespace dnSpy.Analyzer.TreeNodes {
 		RemoveAnalyzeCommand(IWpfCommandService wpfCommandService, Lazy<IAnalyzerService> analyzerService) {
 			this.analyzerService = analyzerService;
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_ANALYZER_TREEVIEW);
-			cmds.Add(ApplicationCommands.Delete, (s, e) => DeleteNodes(), (s, e) => e.CanExecute = CanDeleteNodes, ModifierKeys.None, Key.Delete);
+			cmds.Add(FocusCommandId.Delete, new RelayCommand(a => DeleteNodes(), a => CanDeleteNodes));
 		}
 
 		bool CanDeleteNodes => GetNodes() is not null;
