@@ -18,16 +18,17 @@
 -->
 <winlocal:WindowBase x:Class="dnSpy.AsmEditor.Compiler.EditCodeDlg"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties"
+             xmlns:winlocal="using:dnSpy.Contracts.Controls"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:local="using:dnSpy.AsmEditor.Compiler"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
              Height="730" Width="1300"
              Title="{x:Static p:dnSpy_AsmEditor_Resources.EditCodeTitle}"
-             Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
-             MinHeight="300" MinWidth="500">
+             Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
+             MinHeight="300" MinWidth="500"
+             x:DataType="local:EditCodeVM">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
@@ -44,80 +45,73 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <ContentPresenter Grid.Row="0" Content="{Binding SelectedDocument.TextViewHost.HostControl}" />
+            <!-- Not a ContentPresenter: null content becomes its DataContext and breaks this binding -->
+            <ContentControl Grid.Row="0" Content="{Binding SelectedDocument.TextViewHost.HostControl}" />
             <Border Grid.Row="0"
                     Name="decompilingControl"
                     Background="{DynamicResource DecompilerTextViewWaitAdornerBackground}"
-                    TextBlock.Foreground="{DynamicResource DecompilerTextViewWaitAdornerForeground}">
+                    TextElement.Foreground="{DynamicResource DecompilerTextViewWaitAdornerForeground}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock Name="decompilingControl_textBlock" Text="{x:Static p:dnSpy_AsmEditor_Resources.Decompiling}" FontSize="14pt" HorizontalAlignment="Center" />
+                    <!-- 14pt -->
+                    <TextBlock Name="decompilingControl_textBlock" Text="{x:Static p:dnSpy_AsmEditor_Resources.Decompiling}" FontSize="18.667" HorizontalAlignment="Center" />
                     <ProgressBar Name="progressBar" IsIndeterminate="True" Height="16" MinWidth="200" Margin="0 4" HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
 
-            <GridSplitter Grid.Row="1" Panel.ZIndex="1" Margin="0 -5" BorderThickness="0 5" HorizontalAlignment="Stretch" VerticalAlignment="Center" Focusable="False" BorderBrush="Transparent" />
+            <GridSplitter Grid.Row="1" ZIndex="1" Margin="0 -5" BorderThickness="0 5" HorizontalAlignment="Stretch" VerticalAlignment="Center" Focusable="False" BorderBrush="Transparent" />
 
-            <ListView Grid.Row="2"
-                      MouseDoubleClick="diagnosticsListView_MouseDoubleClick"
-                      VirtualizingStackPanel.IsVirtualizing="True"
-                      VirtualizingStackPanel.VirtualizationMode="Recycling"
-                      mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
+            <winlocal:DsTableView Grid.Row="2"
+                      DoubleTapped="diagnosticsListView_MouseDoubleClick"
                       BorderThickness="0"
                       img:DsImage.BackgroundColor="{x:Null}"
                       img:DsImage.BackgroundBrush="{x:Null}"
                       IsEnabled="{Binding CanCompile}"
                       Name="diagnosticsListView"
-                      SelectionMode="Extended"
+                      SelectionMode="Multiple"
                       ItemsSource="{Binding Diagnostics}"
-                      SelectedItem="{Binding SelectedCompilerDiagnosticVM}">
-                <ListView.Resources>
-                    <Style x:Key="{x:Static GridView.GridViewScrollViewerStyleKey}" BasedOn="{StaticResource CilGridViewScrollViewerStyle}" TargetType="{x:Type ScrollViewer}" />
-                </ListView.Resources>
-                <ListView.View>
-                    <GridView AllowsColumnReorder="True">
-                        <GridViewColumn Header="" Width="16">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <!-- Fix hard coded 6,0,6,0 margin -->
-                                    <img:DsImage Margin="-6 0" ImageReference="{Binding ImageReference}"/>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_Code}">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock>
-                                        <Hyperlink Command="{Binding ShowHelpCommand}">
-                                            <Run Text="{Binding Code, Mode=OneWay}" />
-                                        </Hyperlink>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_Description}" Width="1000">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Description}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_File}">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding File}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_Line}">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Line}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                    </GridView>
-                </ListView.View>
-            </ListView>
+                      SelectedItem="{Binding SelectedCompilerDiagnosticVM}"
+                      AllowsColumnReorder="True">
+                <winlocal:DsTableView.Columns>
+                    <TableViewColumn Header="" Width="16">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:CompilerDiagnosticVM">
+                                <!-- Fix hard coded 6,0,6,0 margin -->
+                                <img:DsImage Margin="-6 0" ImageReference="{Binding ImageReference}"/>
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_Code}" Width="Auto">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:CompilerDiagnosticVM">
+                                <HyperlinkButton Command="{Binding ShowHelpCommand}" CommandParameter="{Binding $self}">
+                                    <TextBlock Text="{Binding Code, Mode=OneWay}" />
+                                </HyperlinkButton>
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_Description}" Width="1000">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:CompilerDiagnosticVM">
+                                <TextBlock Text="{Binding Description}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_File}" Width="Auto">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:CompilerDiagnosticVM">
+                                <TextBlock Text="{Binding File}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="{x:Static p:dnSpy_AsmEditor_Resources.CompileDiagnostics_Header_Line}" Width="Auto">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:CompilerDiagnosticVM">
+                                <TextBlock Text="{Binding Line}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                </winlocal:DsTableView.Columns>
+            </winlocal:DsTableView>
         </Grid>
 
         <Grid Grid.Row="1" Margin="5 0 5 5" img:DsImage.BackgroundBrush="{DynamicResource DialogWindowBackground}">
@@ -130,19 +124,19 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ComboBox Grid.Row="0" Margin="0 0 5 0" HorizontalAlignment="Stretch" DisplayMemberPath="Name" ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}" VerticalContentAlignment="Center" Width="100" IsEnabled="{Binding CanCompile}" />
-            <Button Grid.Column="1" Margin="0 0 5 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" Command="{Binding AddAssemblyReferenceCommand}" ToolTip="{Binding AddAssemblyReferenceToolTip}">
+            <ComboBox Grid.Row="0" Margin="0 0 5 0" HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding Name, x:DataType=local:EditCodeVM+CodeDocument}" ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}" VerticalContentAlignment="Center" Width="100" IsEnabled="{Binding CanCompile}" />
+            <Button Grid.Column="1" Margin="0 0 5 0" Focusable="False" Classes="ToolBar" Command="{Binding AddAssemblyReferenceCommand}" ToolTip.Tip="{Binding AddAssemblyReferenceToolTip}">
                 <img:DsImage ImageReference="{x:Static img:DsImages.OpenFolder}"/>
             </Button>
-            <Button Grid.Column="2" Margin="0 0 5 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" Command="{Binding AddGacReferenceCommand}" ToolTip="{Binding AddGacReferenceToolTip}">
+            <Button Grid.Column="2" Margin="0 0 5 0" Focusable="False" Classes="ToolBar" Command="{Binding AddGacReferenceCommand}" ToolTip.Tip="{Binding AddGacReferenceToolTip}">
                 <img:DsImage ImageReference="{x:Static img:DsImages.Library}"/>
             </Button>
-            <Button Grid.Column="3" Margin="0 0 5 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" Command="{Binding AddDocumentsCommand}" ToolTip="{Binding AddDocumentsToolTip}">
+            <Button Grid.Column="3" Margin="0 0 5 0" Focusable="False" Classes="ToolBar" Command="{Binding AddDocumentsCommand}" ToolTip.Tip="{Binding AddDocumentsToolTip}">
                 <img:DsImage ImageReference="{Binding AddDocumentsImage}"/>
             </Button>
 
-            <Button Grid.Column="5" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Compile}" IsDefault="True" Command="{Binding CompileCommand}" Style="{StaticResource DialogButton}" Margin="0 0 5 0" />
-            <Button Grid.Column="6" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel2}" Style="{StaticResource DialogButton}" Margin="0 0 0 0" Click="cancelButton_Click" />
+            <Button Grid.Column="5" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Compile}" IsDefault="True" Command="{Binding CompileCommand}" Classes="DialogButton" Margin="0 0 5 0" />
+            <Button Grid.Column="6" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel2}" Classes="DialogButton" Margin="0 0 0 0" Click="cancelButton_Click" />
         </Grid>
     </Grid>
 </winlocal:WindowBase>

@@ -17,10 +17,14 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.Contracts.AsmEditor.Compiler;
 using dnSpy.Contracts.Images;
@@ -36,7 +40,7 @@ namespace dnSpy.AsmEditor.Compiler {
 		public string File => GetFilename(Diagnostic.Filename);
 		public string? FullPath => Diagnostic.Filename;
 		public string Line => Diagnostic.LineLocationSpan is null ? string.Empty : (Diagnostic.LineLocationSpan.Value.StartLinePosition.Line + 1).ToString();
-		public ICommand ShowHelpCommand => new RelayCommand(a => ShowHelp());
+		public ICommand ShowHelpCommand => new RelayCommand(a => _ = ShowHelpAsync(a as Visual));
 		public LineLocationSpan? LineLocationSpan => Diagnostic.LineLocationSpan;
 
 		public CompilerDiagnosticVM(CompilerDiagnostic diag, ImageReference imageReference) {
@@ -77,12 +81,14 @@ namespace dnSpy.AsmEditor.Compiler {
 			return filename;
 		}
 
-		void ShowHelp() {
+		async Task ShowHelpAsync(Visual? visual) {
 			var uri = Diagnostic.HelpUri;
 			if (string.IsNullOrWhiteSpace(uri))
 				return;
 			try {
-				Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+				var launcher = TopLevel.GetTopLevel(visual)?.Launcher;
+				if (launcher is not null)
+					await launcher.LaunchUriAsync(new Uri(uri));
 			}
 			catch {
 			}

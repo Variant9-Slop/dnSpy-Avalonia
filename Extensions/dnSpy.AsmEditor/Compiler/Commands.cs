@@ -22,12 +22,14 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.MethodBody;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.UndoRedo;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.AsmEditor.Compiler;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
@@ -41,16 +43,10 @@ using dnSpy.Decompiler.Utils;
 namespace dnSpy.AsmEditor.Compiler {
 	[ExportAutoLoaded]
 	sealed class CommandLoader : IAutoLoaded {
-		static readonly RoutedCommand EditBodyCommand = new RoutedCommand("EditBodyCommand", typeof(CommandLoader));
-
 		[ImportingConstructor]
 		CommandLoader(IWpfCommandService wpfCommandService, EditBodyCommand editBodyCmd) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
-			ICommand editBodyCmd2 = editBodyCmd;
-			cmds.Add(EditBodyCommand,
-				(s, e) => editBodyCmd2.Execute(null),
-				(s, e) => e.CanExecute = editBodyCmd2.CanExecute(null),
-				ModifierKeys.Control | ModifierKeys.Shift, Key.E);
+			cmds.Add(editBodyCmd, KeyModifiers.Control | KeyModifiers.Shift, Key.E);
 		}
 	}
 
@@ -141,7 +137,7 @@ namespace dnSpy.AsmEditor.Compiler {
 			using (var vm = editCodeVMCreator.CreateEditMethodCode(methodNode.MethodDef, statements ?? Array.Empty<MethodSourceStatement>())) {
 				var win = new EditCodeDlg();
 				win.DataContext = vm;
-				win.Owner = appService.MainWindow;
+				win.DialogOwner = appService.MainWindow;
 				win.Title = $"{win.Title} - {methodNode.ToString()}";
 
 				if (win.ShowDialog() != true)
@@ -205,8 +201,8 @@ namespace dnSpy.AsmEditor.Compiler {
 		}
 
 		event EventHandler? ICommand.CanExecuteChanged {
-			add => CommandManager.RequerySuggested += value;
-			remove => CommandManager.RequerySuggested -= value;
+			add => CommandRequery.Requested += value;
+			remove => CommandRequery.Requested -= value;
 		}
 
 		IList<MethodSourceStatement>? GetStatements() {

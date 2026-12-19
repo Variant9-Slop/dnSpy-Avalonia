@@ -25,14 +25,15 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.ViewHelpers;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.AsmEditor.Compiler;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.ETW;
@@ -485,7 +486,7 @@ namespace dnSpy.AsmEditor.Compiler {
 			}
 
 			// The compile button sometimes doesn't get enabled again
-			CommandManager.InvalidateRequerySuggested();
+			CommandRequery.Raise();
 		}
 
 		protected abstract void Import(ModuleImporter importer, CompilationResult result);
@@ -597,13 +598,13 @@ namespace dnSpy.AsmEditor.Compiler {
 			if (diag.LineLocationSpan is not null) {
 				UIUtilities.Focus(doc.TextView.VisualElement, () => {
 					// The caret isn't always moved unless we wait a little
-					doc.TextView.VisualElement.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+					Dispatcher.UIThread.Post(() => {
 						if (doc == SelectedDocument) {
 							MoveCaretTo(doc.TextView, diag.LineLocationSpan.Value.StartLinePosition.Line, diag.LineLocationSpan.Value.StartLinePosition.Character);
 							doc.TextView.EnsureCaretVisible();
 							doc.TextView.Selection.Clear();
 						}
-					}));
+					}, DispatcherPriority.Background);
 				});
 			}
 		}

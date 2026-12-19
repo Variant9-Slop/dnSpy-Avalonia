@@ -138,7 +138,7 @@ namespace dnSpy.AsmEditor.Compiler {
 			var vm = editCodeVMCreator.CreateAddMembers(defToEdit);
 			var win = new EditCodeDlg();
 			win.DataContext = vm;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			win.Title = $"{dnSpy_AsmEditor_Resources.EditCodeAddClassMembers} - {typeNode.ToString()}";
 
 			if (win.ShowDialog() != true) {

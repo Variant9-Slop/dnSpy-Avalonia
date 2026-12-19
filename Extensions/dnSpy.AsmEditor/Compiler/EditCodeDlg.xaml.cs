@@ -23,20 +23,31 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media.Animation;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Styling;
 using dnSpy.AsmEditor.Properties;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
+using WindowBase = dnSpy.Contracts.Controls.WindowBase;
 
 namespace dnSpy.AsmEditor.Compiler {
 	partial class EditCodeDlg : WindowBase {
+		static readonly Animation decompilingControlFadeIn = new Animation {
+			Duration = TimeSpan.FromSeconds(0.5),
+			Children = {
+				new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0.0) } },
+				new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1.0) } },
+			},
+		};
+
 		public EditCodeDlg() {
 			InitializeComponent();
 
-			decompilingControl.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.5)), FillBehavior.Stop));
+			_ = decompilingControlFadeIn.RunAsync(decompilingControl);
 
 			DataContextChanged += (s, e) => {
 				if (DataContext is EditCodeVM vm) {
@@ -51,18 +62,18 @@ namespace dnSpy.AsmEditor.Compiler {
 								RemoveProgressBar();
 						};
 					}
-					InputBindings.Add(new KeyBinding(vm.AddGacReferenceCommand, Key.O, ModifierKeys.Control | ModifierKeys.Shift));
-					InputBindings.Add(new KeyBinding(vm.AddAssemblyReferenceCommand, Key.O, ModifierKeys.Control));
-					InputBindings.Add(new KeyBinding(vm.AddDocumentsCommand, Key.A, ModifierKeys.Control | ModifierKeys.Shift));
-					InputBindings.Add(new KeyBinding(vm.GoToNextDiagnosticCommand, Key.F4, ModifierKeys.None));
-					InputBindings.Add(new KeyBinding(vm.GoToNextDiagnosticCommand, Key.F8, ModifierKeys.None));
-					InputBindings.Add(new KeyBinding(vm.GoToPreviousDiagnosticCommand, Key.F4, ModifierKeys.Shift));
-					InputBindings.Add(new KeyBinding(vm.GoToPreviousDiagnosticCommand, Key.F8, ModifierKeys.Shift));
+					ControlCommands.AddKey(this, vm.AddGacReferenceCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.O);
+					ControlCommands.AddKey(this, vm.AddAssemblyReferenceCommand, KeyModifiers.Control, Key.O);
+					ControlCommands.AddKey(this, vm.AddDocumentsCommand, KeyModifiers.Control | KeyModifiers.Shift, Key.A);
+					ControlCommands.AddKey(this, vm.GoToNextDiagnosticCommand, KeyModifiers.None, Key.F4);
+					ControlCommands.AddKey(this, vm.GoToNextDiagnosticCommand, KeyModifiers.None, Key.F8);
+					ControlCommands.AddKey(this, vm.GoToPreviousDiagnosticCommand, KeyModifiers.Shift, Key.F4);
+					ControlCommands.AddKey(this, vm.GoToPreviousDiagnosticCommand, KeyModifiers.Shift, Key.F8);
 				}
 			};
-			diagnosticsListView.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy,
-				(s, e) => CopyToClipboard(diagnosticsListView.SelectedItems.OfType<CompilerDiagnosticVM>().ToArray()),
-				(s, e) => e.CanExecute = diagnosticsListView.SelectedItems.Count != 0));
+			ControlCommands.AddFocusHandler(diagnosticsListView, FocusCommandId.Copy, new RelayCommand(
+				a => CopyToClipboard(diagnosticsListView.SelectedItems!.OfType<CompilerDiagnosticVM>().ToArray()),
+				a => diagnosticsListView.SelectedItems?.Count > 0));
 			diagnosticsListView.SelectionChanged += DiagnosticsListView_SelectionChanged;
 		}
 
@@ -79,14 +90,14 @@ namespace dnSpy.AsmEditor.Compiler {
 		}
 
 		void RemoveProgressBar() {
-			// An indeterminate progress bar that is collapsed still animates so make sure
+			// An indeterminate progress bar that is hidden keeps its animation so make sure
 			// it's not in the tree at all.
 			decompilingControl.Child = null;
-			decompilingControl.Visibility = Visibility.Collapsed;
+			decompilingControl.IsVisible = false;
 		}
 
-		void diagnosticsListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(diagnosticsListView, e))
+		void diagnosticsListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(diagnosticsListView, e))
 				return;
 
 			var vm = DataContext as EditCodeVM;
@@ -131,7 +142,7 @@ namespace dnSpy.AsmEditor.Compiler {
 
 			if (sb.Length > 0) {
 				try {
-					Clipboard.SetText(sb.ToString());
+					DsClipboard.SetText(sb.ToString());
 				}
 				catch (ExternalException) { }
 			}
