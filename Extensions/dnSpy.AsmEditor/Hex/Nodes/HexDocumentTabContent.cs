@@ -19,8 +19,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Settings;
@@ -76,11 +78,11 @@ namespace dnSpy.AsmEditor.Hex.Nodes {
 	}
 
 	sealed class HexDocumentTabUIContext : DocumentTabUIContext {
-		public override IInputElement? FocusedElement => uiObj is ScrollViewer ? (IInputElement)((ScrollViewer)uiObj).Content : uiObj;
-		public override FrameworkElement? ZoomElement => uiObj is ScrollViewer ? (FrameworkElement)((ScrollViewer)uiObj).Content : uiObj;
+		public override IInputElement? FocusedElement => uiObj is ScrollViewer ? (IInputElement?)((ScrollViewer)uiObj).Content : uiObj;
+		public override Control? ZoomElement => uiObj is ScrollViewer ? (Control?)((ScrollViewer)uiObj).Content : uiObj;
 		public override object? UIObject => uiObj;
 
-		readonly FrameworkElement uiObj;
+		readonly Control uiObj;
 
 		public HexDocumentTabUIContext(object vmObj, bool isVirtualizingCollection) {
 			if (isVirtualizingCollection) {
@@ -91,7 +93,6 @@ namespace dnSpy.AsmEditor.Hex.Nodes {
 			}
 			else {
 				uiObj = new ScrollViewer {
-					CanContentScroll = true,
 					HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
 					VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
 					Content = new ContentPresenter {

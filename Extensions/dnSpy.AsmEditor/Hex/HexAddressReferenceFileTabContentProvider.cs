@@ -21,7 +21,7 @@ using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
+using Avalonia.Interactivity;
 using dnlib.PE;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents.Tabs;
@@ -79,7 +79,7 @@ namespace dnSpy.AsmEditor.Hex.Nodes {
 				return;
 
 			if (!uiContext.HexView.VisualElement.IsLoaded) {
-				RoutedEventHandler? loaded = null;
+				EventHandler<RoutedEventArgs>? loaded = null;
 				loaded = (s, e2) => {
 					uiContext.HexView.VisualElement.Loaded -= loaded;
 					InitializeHexView(uiContext.HexView, start, end);

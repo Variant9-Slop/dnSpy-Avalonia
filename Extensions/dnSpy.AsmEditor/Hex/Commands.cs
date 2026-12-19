@@ -23,8 +23,8 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.Hex.Nodes;
 using dnSpy.AsmEditor.Properties;
@@ -42,6 +42,7 @@ using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
 using dnSpy.Contracts.TreeView;
@@ -217,13 +218,12 @@ namespace dnSpy.AsmEditor.Hex {
 	}
 
 	static class OpenHexEditorCommand {
-		static readonly RoutedCommand OpenHexEditor = new RoutedCommand("OpenHexEditor", typeof(OpenHexEditorCommand));
 		internal static void Initialize(IWpfCommandService wpfCommandService, IDocumentTabService documentTabService, Lazy<IMethodAnnotations> methodAnnotations) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(OpenHexEditor,
-				(s, e) => ExecuteCommand(documentTabService, methodAnnotations),
-				(s, e) => e.CanExecute = CanExecuteCommand(documentTabService, methodAnnotations),
-				ModifierKeys.Control, Key.X);
+			cmds.Add(new RelayCommand(
+				a => ExecuteCommand(documentTabService, methodAnnotations),
+				a => CanExecuteCommand(documentTabService, methodAnnotations)),
+				KeyModifiers.Control, Key.X);
 		}
 
 		[ExportMenuItem(Header = "res:OpenHexEditorCommand", Icon = DsImagesAttribute.Binary, InputGestureText = "res:ShortCutKeyCtrlX", Group = MenuConstants.GROUP_CTX_DOCVIEWER_HEX, Order = 0)]
@@ -1133,13 +1133,12 @@ namespace dnSpy.AsmEditor.Hex {
 	}
 
 	static class GoToMDTableRowHexEditorCommand {
-		static readonly RoutedCommand GoToMDTableRow = new RoutedCommand("GoToMDTableRow", typeof(GoToMDTableRowHexEditorCommand));
 		internal static void Initialize(IWpfCommandService wpfCommandService, IDocumentTabService documentTabService) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(GoToMDTableRow,
-				(s, e) => Execute(documentTabService),
-				(s, e) => e.CanExecute = CanExecute(documentTabService),
-				ModifierKeys.Shift | ModifierKeys.Alt, Key.R);
+			cmds.Add(new RelayCommand(
+				a => Execute(documentTabService),
+				a => CanExecute(documentTabService)),
+				KeyModifiers.Shift | KeyModifiers.Alt, Key.R);
 		}
 
 		[ExportMenuItem(Group = MenuConstants.GROUP_CTX_DOCVIEWER_TOKENS, Order = 40)]
@@ -1245,13 +1244,12 @@ namespace dnSpy.AsmEditor.Hex {
 	}
 
 	static class GoToMDTableRowUIHexEditorCommand {
-		static readonly RoutedCommand GoToMDTableRowUI = new RoutedCommand("GoToMDTableRowUI", typeof(GoToMDTableRowUIHexEditorCommand));
 		internal static void Initialize(IWpfCommandService wpfCommandService, IDocumentTabService documentTabService) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(GoToMDTableRowUI,
-				(s, e) => Execute(documentTabService),
-				(s, e) => e.CanExecute = CanExecute(documentTabService),
-				ModifierKeys.Control | ModifierKeys.Shift, Key.D);
+			cmds.Add(new RelayCommand(
+				a => Execute(documentTabService),
+				a => CanExecute(documentTabService)),
+				KeyModifiers.Control | KeyModifiers.Shift, Key.D);
 		}
 
 		[ExportMenuItem(Header = "res:GoToMetaDataTableRowCommand2", InputGestureText = "res:ShortCutKeyCtrlShiftD", Group = MenuConstants.GROUP_CTX_DOCVIEWER_TOKENS, Order = 30)]

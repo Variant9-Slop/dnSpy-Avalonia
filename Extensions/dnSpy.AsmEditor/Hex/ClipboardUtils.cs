@@ -19,14 +19,14 @@
 
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
+using dnSpy.Contracts.App;
 
 namespace dnSpy.AsmEditor.Hex {
 	static class ClipboardUtils {
 		public static byte[]? GetData(bool canBeEmpty) {
 			string s;
 			try {
-				s = Clipboard.GetText();
+				s = DsClipboard.GetText() ?? string.Empty;
 			}
 			catch (ExternalException) { return null; }
 			if (s is null)
@@ -76,7 +76,7 @@ namespace dnSpy.AsmEditor.Hex {
 
 		public static void SetText(string text) {
 			try {
-				Clipboard.SetText(text);
+				DsClipboard.SetText(text);
 			}
 			catch (ExternalException) { }
 		}

@@ -20,7 +20,9 @@
 using System;
 using System.ComponentModel.Composition;
 using System.IO;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Hex;
@@ -120,7 +122,7 @@ namespace dnSpy.AsmEditor.Hex {
 
 	sealed class HexViewDocumentTabUIContext : DocumentTabUIContext, IDisposable, IZoomable {
 		public override IInputElement? FocusedElement => hexViewHost.HexView.VisualElement;
-		public override FrameworkElement? ZoomElement => null;
+		public override Control? ZoomElement => null;
 		public override object? UIObject => hexViewHost.HostControl;
 		public WpfHexView HexView => hexViewHost.HexView;
 		double IZoomable.ZoomValue => hexViewHost.HexView.ZoomLevel / 100;
