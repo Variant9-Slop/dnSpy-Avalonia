@@ -17,15 +17,15 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.AsmEditor.DnlibDialogs {
 	sealed partial class ListVMControl : UserControl {
 		public ListVMControl() => InitializeComponent();
 
-		void listBox_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
+		void listBox_MouseDoubleClick(object? sender, TappedEventArgs e) {
 			if (!UIUtilities.IsLeftDoubleClick<ListBoxItem>(listBox, e))
 				return;
 			if (DataContext is ListVM data)

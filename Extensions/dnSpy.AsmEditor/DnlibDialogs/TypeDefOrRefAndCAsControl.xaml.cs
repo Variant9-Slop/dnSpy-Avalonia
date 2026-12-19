@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.ViewHelpers;
 
@@ -27,7 +27,7 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 		public TypeDefOrRefAndCAsControl() {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
-				var ownerWindow = Window.GetWindow(this);
+				var ownerWindow = this.FindLogicalAncestorOfType<Window>();
 
 				if (DataContext is TypeDefOrRefAndCAsVM<GenericParamConstraint> data1)
 					data1.EditObject = new EditTypeDefOrRefAndCA(ownerWindow);

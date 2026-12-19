@@ -17,19 +17,23 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Input;
 using dnSpy.AsmEditor.ViewHelpers;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.MVVM;
+using WindowBase = dnSpy.Contracts.Controls.WindowBase;
 
 namespace dnSpy.AsmEditor.DnlibDialogs {
 	sealed partial class MemberPickerDlg : WindowBase {
+		IDisposable? listBoxErrorBorderBrush;
+
 		public MemberPickerDlg(IDocumentTreeView globalDocumentTreeView, IDocumentTreeView newDocumentTreeView) {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
@@ -41,34 +45,35 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 
 			var treeView = newDocumentTreeView.TreeView.UIObject;
 			cpTreeView.Content = treeView;
-			Validation.SetErrorTemplate(treeView, (ControlTemplate)FindResource("noRedBorderOnValidationError"));
-			treeView.AllowDrop = false;
+			DragDrop.SetAllowDrop(treeView, false);
 			treeView.BorderThickness = new Thickness(1);
 
-			var binding = new Binding {
-				ValidatesOnDataErrors = true,
-				ValidatesOnExceptions = true,
-				UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
-				Path = new PropertyPath(nameof(MemberPickerVM.SelectedItem)),
-				Mode = BindingMode.TwoWay,
-			};
-			treeView.SetBinding(Selector.SelectedItemProperty, binding);
+			// Validated, but the tree view shows no error look
+			var binding = CompiledBinding.Create<MemberPickerVM, object?>(a => a.SelectedItem, mode: BindingMode.TwoWay);
+			treeView.Bind(SelectingItemsControl.SelectedItemProperty, binding);
 
 			var cmd = new RelayCommand(a => {
 				searchTextBox.SelectAll();
 				searchTextBox.Focus();
 			});
-			InputBindings.Add(new KeyBinding(cmd, Key.E, ModifierKeys.Control));
-			InputBindings.Add(new KeyBinding(cmd, Key.F, ModifierKeys.Control));
+			ControlCommands.AddKey(this, cmd, KeyModifiers.Control, Key.E);
+			ControlCommands.AddKey(this, cmd, KeyModifiers.Control, Key.F);
+		}
+
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
+			searchTextBox.Focus();
 		}
 
 		void MemberPickerVM_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
 			var vm = (MemberPickerVM)sender!;
 			if (e.PropertyName == nameof(MemberPickerVM.TooManyResults)) {
 				if (vm.TooManyResults)
-					listBox.SetResourceReference(Control.BorderBrushProperty, "CommonControlsTextBoxBorderError");
-				else
-					listBox.ClearValue(Control.BorderBrushProperty);
+					listBoxErrorBorderBrush ??= listBox.Bind(BorderBrushProperty, listBox.GetResourceObservable("CommonControlsTextBoxBorderError"));
+				else {
+					listBoxErrorBorderBrush?.Dispose();
+					listBoxErrorBorderBrush = null;
+				}
 			}
 		}
 	}

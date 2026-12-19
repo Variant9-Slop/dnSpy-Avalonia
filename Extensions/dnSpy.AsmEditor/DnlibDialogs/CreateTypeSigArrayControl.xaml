@@ -18,11 +18,13 @@
 -->
 <UserControl x:Class="dnSpy.AsmEditor.DnlibDialogs.CreateTypeSigArrayControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dnlibdlgs="clr-namespace:dnSpy.AsmEditor.DnlibDialogs"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties">
+             xmlns:dnlib="using:dnlib.DotNet"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls"
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
+             x:DataType="dnlibdlgs:CreateTypeSigArrayVM">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
@@ -44,35 +46,32 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <ListBox Grid.Row="0" Grid.Column="0" Grid.RowSpan="3"
+            <ctrls:DsListBox Grid.Row="0" Grid.Column="0" Grid.RowSpan="3"
                       Margin="0 5 0 0"
+                      IsTextSearchEnabled="True"
                       IsEnabled="{Binding IsEnabled}"
-                      mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
                       ItemsSource="{Binding TypeSigCollection}"
-                      DisplayMemberPath="FullName"
+                      DisplayMemberBinding="{Binding FullName, x:DataType=dnlib:TypeSig}"
                       SelectedIndex="{Binding TypeSigCollection.SelectedIndex}" />
             <RepeatButton Grid.Row="0" Grid.Column="1"
                     Margin="5 5 0 0"
                     Command="{Binding TypeSigCollection.MoveSelectedUpCommand}"
-                    ToolTip="{x:Static p:dnSpy_AsmEditor_Resources.MoveUp_ToolTip}">
+                    ToolTip.Tip="{x:Static p:dnSpy_AsmEditor_Resources.MoveUp_ToolTip}">
                 <RepeatButton.Content>
-                    <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="{StaticResource ListUpArrow16x16}">
-                        <Path.LayoutTransform>
-                            <RotateTransform Angle="0" />
-                        </Path.LayoutTransform>
-                    </Path>
+                    <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="M4.999,8L4.999,15 10.999,15 10.999,8 14.999,8 7.999,1 1,8z" />
                 </RepeatButton.Content>
             </RepeatButton>
             <RepeatButton Grid.Row="2" Grid.Column="1"
                     Margin="5 5 0 0"
                     Command="{Binding TypeSigCollection.MoveSelectedDownCommand}"
-                    ToolTip="{x:Static p:dnSpy_AsmEditor_Resources.MoveDown_ToolTip}">
+                    ToolTip.Tip="{x:Static p:dnSpy_AsmEditor_Resources.MoveDown_ToolTip}">
                 <RepeatButton.Content>
-                    <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="{StaticResource ListUpArrow16x16}">
-                        <Path.LayoutTransform>
+                    <LayoutTransformControl>
+                        <LayoutTransformControl.LayoutTransform>
                             <RotateTransform Angle="180" />
-                        </Path.LayoutTransform>
-                    </Path>
+                        </LayoutTransformControl.LayoutTransform>
+                        <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="M4.999,8L4.999,15 10.999,15 10.999,8 14.999,8 7.999,1 1,8z" />
+                    </LayoutTransformControl>
                 </RepeatButton.Content>
             </RepeatButton>
         </Grid>

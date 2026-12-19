@@ -18,13 +18,14 @@
 -->
 <UserControl x:Class="dnSpy.AsmEditor.DnlibDialogs.CANamedArgumentsControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dnlibdlgs="clr-namespace:dnSpy.AsmEditor.DnlibDialogs">
-    <UserControl.Resources>
-        <DataTemplate DataType="{x:Type dnlibdlgs:CANamedArgumentVM}">
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             x:DataType="dnlibdlgs:CANamedArgumentsVM">
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="dnlibdlgs:CANamedArgumentVM">
             <dnlibdlgs:CANamedArgumentControl />
         </DataTemplate>
-    </UserControl.Resources>
+    </UserControl.DataTemplates>
     <dnlibdlgs:ListVMControl DataContext="{Binding}" />
 </UserControl>

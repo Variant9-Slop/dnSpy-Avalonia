@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace dnSpy.AsmEditor.DnlibDialogs {
 	sealed partial class GenericParamControl : UserControl {

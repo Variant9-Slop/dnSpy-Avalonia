@@ -17,7 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
+using Avalonia.Controls;
 
 namespace dnSpy.AsmEditor.DnlibDialogs {
 	sealed partial class TypeDefOrRefAndCAControl : UserControl {

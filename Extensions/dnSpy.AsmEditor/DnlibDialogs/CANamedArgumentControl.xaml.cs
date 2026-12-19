@@ -17,20 +17,24 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using System;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using dnSpy.AsmEditor.ViewHelpers;
 
 namespace dnSpy.AsmEditor.DnlibDialogs {
 	sealed partial class CANamedArgumentControl : UserControl {
 		public CANamedArgumentControl() {
 			InitializeComponent();
-			DataContextChanged += (s, e) => {
+			// An item template's root gets its data context before its window can be found
+			EventHandler initializeHelpers = (s, e) => {
 				if (DataContext is CANamedArgumentVM data) {
-					var ownerWindow = Window.GetWindow(this);
+					var ownerWindow = this.FindLogicalAncestorOfType<Window>();
 					data.DnlibTypePicker = new DnlibTypePicker(ownerWindow);
 				}
 			};
+			DataContextChanged += initializeHelpers;
+			AttachedToLogicalTree += (s, e) => initializeHelpers(s, e);
 		}
 	}
 }

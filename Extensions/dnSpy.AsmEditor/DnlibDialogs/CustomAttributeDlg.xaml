@@ -18,19 +18,16 @@
 -->
 <winlocal:WindowBase x:Class="dnSpy.AsmEditor.DnlibDialogs.CustomAttributeDlg"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dnlibdlgs="clr-namespace:dnSpy.AsmEditor.DnlibDialogs"
-             xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties"
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             xmlns:winlocal="using:dnSpy.Contracts.Controls"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
              Height="400" Width="500"
              Title="{x:Static p:dnSpy_AsmEditor_Resources.EditCustomAttribute}"
-             Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
-             MinHeight="300" MinWidth="400">
-    <winlocal:WindowBase.Resources>
-        <mvvmvc:NegateBooleanConverter x:Key="NegateBooleanConverter" />
-    </winlocal:WindowBase.Resources>
+             Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
+             MinHeight="300" MinWidth="400"
+             x:DataType="dnlibdlgs:CustomAttributeVM">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
@@ -40,14 +37,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Margin="5" Style="{StaticResource DialogBorderStyle}">
+        <Border Margin="5" Classes="DialogBorder">
             <dnlibdlgs:CustomAttributeControl Margin="5" />
         </Border>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5 0 5 5">
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding HasError, Converter={StaticResource NegateBooleanConverter}}" IsDefault="True" Style="{StaticResource DialogButton}" Margin="0,0,5,0" Click="okButton_Click" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Style="{StaticResource DialogButton}" Margin="0,0,5,0" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_RestoreSettings}" Style="{StaticResource DialogButton}" Command="{Binding ReinitializeCommand}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="DialogButton" Margin="0,0,5,0" Click="okButton_Click" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Classes="DialogButton" Margin="0,0,5,0" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_RestoreSettings}" Classes="DialogButton" Command="{Binding ReinitializeCommand}" />
         </StackPanel>
     </Grid>
 </winlocal:WindowBase>

@@ -18,29 +18,24 @@
 -->
 <winlocal:WindowBase x:Class="dnSpy.AsmEditor.DnlibDialogs.MemberPickerDlg"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:vc="clr-namespace:dnSpy.AsmEditor.DnlibDialogs.Converters"
-             xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls"
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             xmlns:vc="using:dnSpy.AsmEditor.DnlibDialogs.Converters"
+             xmlns:winlocal="using:dnSpy.Contracts.Controls"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
              Height="500" Width="600"
              Title="{Binding Title}"
-             Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
-             MinHeight="200" MinWidth="400">
+             Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
+             MinHeight="200" MinWidth="400"
+             x:DataType="dnlibdlgs:MemberPickerVM">
     <winlocal:WindowBase.Resources>
-        <mvvmvc:NegateBooleanConverter x:Key="NegateBooleanConverter" />
         <vc:BooleanToThicknessConverter x:Key="BooleanToThicknessConverter" />
         <vc:BooleanToGridrowLengthConverter x:Key="BooleanToGridrowLengthConverter" />
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <ControlTemplate x:Key="noRedBorderOnValidationError">
-            <!-- Don't show the red border when the user hasn't selected a valid node -->
-            <AdornedElementPlaceholder/>
-        </ControlTemplate>
     </winlocal:WindowBase.Resources>
-    <Grid FocusManager.FocusedElement="{Binding ElementName=searchTextBox}">
+    <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
         </Grid.ColumnDefinitions>
@@ -62,33 +57,29 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Label Grid.Column="0" Content="{x:Static p:dnSpy_AsmEditor_Resources.PickMember_Search}" Target="{Binding ElementName=searchTextBox}"/>
-            <TextBox Grid.Column="1" Margin="5 0 0 0" Name="searchTextBox" Text="{Binding SearchText, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Grid.Column="2" Margin="5 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" Command="{Binding OpenCommand}" ToolTip="{x:Static p:dnSpy_AsmEditor_Resources.PickMember_OpenAsmToolTip}" Visibility="{Binding CanOpenAssembly, Converter={StaticResource BooleanToVisibilityConverter}}" img:DsImage.BackgroundBrush="{DynamicResource DialogWindowBackground}">
+            <Label Grid.Column="0" Content="{x:Static p:dnSpy_AsmEditor_Resources.PickMember_Search}" Target="{Binding #searchTextBox}"/>
+            <TextBox Grid.Column="1" Margin="5 0 0 0" Name="searchTextBox" Text="{Binding SearchText}" />
+            <Button Grid.Column="2" Margin="5 0 0 0" Focusable="False" Classes="ToolBar" Command="{Binding OpenCommand}" ToolTip.Tip="{x:Static p:dnSpy_AsmEditor_Resources.PickMember_OpenAsmToolTip}" IsVisible="{Binding CanOpenAssembly}" img:DsImage.BackgroundBrush="{DynamicResource DialogWindowBackground}">
                 <img:DsImage ImageReference="{x:Static img:DsImages.OpenFolder}"/>
             </Button>
-            <ComboBox Grid.Column="3" Margin="5 0 0 0" DisplayMemberPath="UniqueNameUI" Width="100" ItemsSource="{Binding AllLanguages}" SelectedItem="{Binding Language}" VerticalContentAlignment="Center" />
+            <ComboBox Grid.Column="3" Margin="5 0 0 0" DisplayMemberBinding="{Binding UniqueNameUI, x:DataType=dnlibdlgs:DecompilerVM}" Width="100" ItemsSource="{Binding AllLanguages}" SelectedItem="{Binding Language}" VerticalContentAlignment="Center" />
         </Grid>
 
-        <ListBox Grid.Row="1"
+        <ctrls:DsListBox Grid.Row="1"
                  Name="listBox"
                  Margin="5 0 5 5"
-                 HorizontalContentAlignment="Stretch"
                  SelectionMode="Single"
-                 VirtualizingStackPanel.IsVirtualizing="True"
-                 VirtualizingStackPanel.VirtualizationMode="Recycling"
+                 IsTextSearchEnabled="True"
                  BorderThickness="1"
-                 mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
-                 img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}"
-                 Validation.ErrorTemplate="{StaticResource noRedBorderOnValidationError}"
+                 img:DsImage.BackgroundBrush="{Binding $self.Background}"
                  ItemsSource="{Binding SearchResultsCollectionView}"
-                 SelectedItem="{Binding SearchResult, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}"/>
+                 SelectedItem="{Binding SearchResult}"/>
 
         <ContentPresenter Grid.Row="2" Name="cpTreeView" Margin="5 0 5 5" />
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5 0 5 5">
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding HasError, Converter={StaticResource NegateBooleanConverter}}" IsDefault="True" Style="{StaticResource DialogButton}" Margin="0,0,5,0" Click="okButton_Click" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Style="{StaticResource DialogButton}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="DialogButton" Margin="0,0,5,0" Click="okButton_Click" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Classes="DialogButton" />
         </StackPanel>
     </Grid>
 </winlocal:WindowBase>

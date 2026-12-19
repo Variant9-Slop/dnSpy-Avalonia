@@ -16,61 +16,81 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
+<!-- The bindings are reflection bindings: the bound members are on the generic ListVM<TVM, TModel>, a different type
+     for each user of this control. Item templates are per item type: a ViewModelBase template here would also
+     match items whose templates the users of this control define (Avalonia takes the first match up the tree). -->
 <UserControl x:Class="dnSpy.AsmEditor.DnlibDialogs.ListVMControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mvvm2="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.Logic"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties">
-    <UserControl.Resources>
-        <DataTemplate DataType="{x:Type mvvm:ViewModelBase}">
-            <TextBlock Text="{Binding FullName}" ToolTip="{Binding FullName}" />
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
+             x:DataType="dnlibdlgs:ListVM">
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="dnlibdlgs:CustomAttributeVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
         </DataTemplate>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-    </UserControl.Resources>
+        <DataTemplate x:DataType="dnlibdlgs:DeclSecurityVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+        <DataTemplate x:DataType="dnlibdlgs:GenericParamVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+        <DataTemplate x:DataType="dnlibdlgs:MethodDefVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+        <DataTemplate x:DataType="dnlibdlgs:MethodOverrideVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+        <DataTemplate x:DataType="dnlibdlgs:ParamDefVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+        <DataTemplate x:DataType="dnlibdlgs:SecurityAttributeVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+        <DataTemplate x:DataType="dnlibdlgs:TypeDefOrRefAndCAVM">
+            <TextBlock Text="{Binding FullName}" ToolTip.Tip="{Binding FullName}" />
+        </DataTemplate>
+    </UserControl.DataTemplates>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ListBox Grid.Row="0"
+        <ctrls:DsListBox Grid.Row="0"
                   Margin="0 5 0 0"
                   Name="listBox"
-                  MouseDoubleClick="listBox_MouseDoubleClick"
+                  DoubleTapped="listBox_MouseDoubleClick"
                   SelectionMode="Single"
+                  IsTextSearchEnabled="True"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                  mvvm2:AutomationPeerMemoryLeakWorkaround.Initialize="True"
-                  ItemsSource="{Binding Collection}"
-                  HorizontalContentAlignment="Stretch"
-                  IsEnabled="{Binding IsEnabled}"
-                  SelectedIndex="{Binding Collection.SelectedIndex}" />
+                  ItemsSource="{ReflectionBinding Collection}"
+                  IsEnabled="{ReflectionBinding IsEnabled}"
+                  SelectedIndex="{ReflectionBinding Collection.SelectedIndex}" />
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 5 0 0">
-            <RepeatButton Margin="0 0 5 0" Command="{Binding Collection.MoveSelectedUpCommand}" ToolTip="{x:Static p:dnSpy_AsmEditor_Resources.MoveUp_ToolTip}">
+            <RepeatButton Margin="0 0 5 0" Command="{ReflectionBinding Collection.MoveSelectedUpCommand}" ToolTip.Tip="{x:Static p:dnSpy_AsmEditor_Resources.MoveUp_ToolTip}">
                 <RepeatButton.Content>
-                    <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="{StaticResource ListUpArrow16x16}">
-                        <Path.LayoutTransform>
-                            <RotateTransform Angle="0" />
-                        </Path.LayoutTransform>
-                    </Path>
+                    <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="M4.999,8L4.999,15 10.999,15 10.999,8 14.999,8 7.999,1 1,8z" />
                 </RepeatButton.Content>
             </RepeatButton>
-            <RepeatButton Margin="0 0 5 0" Command="{Binding Collection.MoveSelectedDownCommand}" ToolTip="{x:Static p:dnSpy_AsmEditor_Resources.MoveDown_ToolTip}">
+            <RepeatButton Margin="0 0 5 0" Command="{ReflectionBinding Collection.MoveSelectedDownCommand}" ToolTip.Tip="{x:Static p:dnSpy_AsmEditor_Resources.MoveDown_ToolTip}">
                 <RepeatButton.Content>
-                    <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="{StaticResource ListUpArrow16x16}">
-                        <Path.LayoutTransform>
+                    <LayoutTransformControl>
+                        <LayoutTransformControl.LayoutTransform>
                             <RotateTransform Angle="180" />
-                        </Path.LayoutTransform>
-                    </Path>
+                        </LayoutTransformControl.LayoutTransform>
+                        <Path Fill="{DynamicResource ListArrowBackground}" Width="16" Height="16" Data="M4.999,8L4.999,15 10.999,15 10.999,8 14.999,8 7.999,1 1,8z" />
+                    </LayoutTransformControl>
                 </RepeatButton.Content>
             </RepeatButton>
 
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Edit}" Style="{StaticResource DialogButton}" Margin="0 0 5 0" Command="{Binding EditCommand}" Visibility="{Binding NotInlineEditing, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Add2}" Style="{StaticResource DialogButton}" Margin="0 0 5 0" Command="{Binding AddCommand}" Visibility="{Binding NotInlineEditing, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Add}" Style="{StaticResource DialogButton}" Margin="0 0 5 0" Command="{Binding AddCommand}" Visibility="{Binding InlineEditing, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Remove}" Style="{StaticResource DialogButton}" Margin="0 0 0 0" Command="{Binding Collection.RemoveSelectedCommand}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Edit}" Classes="DialogButton" Margin="0 0 5 0" Command="{ReflectionBinding EditCommand}" IsVisible="{ReflectionBinding NotInlineEditing}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Add2}" Classes="DialogButton" Margin="0 0 5 0" Command="{ReflectionBinding AddCommand}" IsVisible="{ReflectionBinding NotInlineEditing}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Add}" Classes="DialogButton" Margin="0 0 5 0" Command="{ReflectionBinding AddCommand}" IsVisible="{ReflectionBinding InlineEditing}" />
+            <Button Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Remove}" Classes="DialogButton" Margin="0 0 0 0" Command="{ReflectionBinding Collection.RemoveSelectedCommand}" />
         </StackPanel>
     </Grid>
 </UserControl>

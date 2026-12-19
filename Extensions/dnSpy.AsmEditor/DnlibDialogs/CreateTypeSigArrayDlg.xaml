@@ -18,20 +18,16 @@
 -->
 <winlocal:WindowBase x:Class="dnSpy.AsmEditor.DnlibDialogs.CreateTypeSigArrayDlg"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dnlibdlgs="clr-namespace:dnSpy.AsmEditor.DnlibDialogs"
-             xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.AsmEditor.Properties"
+             xmlns:dnlibdlgs="using:dnSpy.AsmEditor.DnlibDialogs"
+             xmlns:winlocal="using:dnSpy.Contracts.Controls"
+             xmlns:p="using:dnSpy.AsmEditor.Properties"
              Height="400" Width="500"
              Title="{Binding Title}"
-             Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
-             MinHeight="400" MinWidth="500">
-    <winlocal:WindowBase.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <mvvmvc:NegateBooleanConverter x:Key="NegateBooleanConverter" />
-    </winlocal:WindowBase.Resources>
+             Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
+             MinHeight="400" MinWidth="500"
+             x:DataType="dnlibdlgs:CreateTypeSigArrayVM">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition />
@@ -41,7 +37,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Margin="5" Style="{StaticResource DialogBorderStyle}">
+        <Border Margin="5" Classes="DialogBorder">
             <dnlibdlgs:CreateTypeSigArrayControl Margin="5" />
         </Border>
 
@@ -53,11 +49,11 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Label Grid.Column="0" Content="{Binding NumberOfTypesLeftString}" Visibility="{Binding IsFiniteCount, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <Button Grid.Column="1" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Add}" Style="{StaticResource DialogButton}" Margin="0,0,5,0" Command="{Binding AddCommand}" />
-            <Button Grid.Column="2" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Delete}" Style="{StaticResource DialogButton}" Margin="0,0,5,0" Command="{Binding TypeSigCollection.RemoveSelectedCommand}" />
-            <Button Grid.Column="3" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding HasError, Converter={StaticResource NegateBooleanConverter}}" IsDefault="True" Style="{StaticResource DialogButton}" Margin="0,0,5,0" Click="okButton_Click" />
-            <Button Grid.Column="4" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Style="{StaticResource DialogButton}" />
+            <Label Grid.Column="0" Content="{Binding NumberOfTypesLeftString}" IsVisible="{Binding IsFiniteCount}" />
+            <Button Grid.Column="1" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Add}" Classes="DialogButton" Margin="0,0,5,0" Command="{Binding AddCommand}" />
+            <Button Grid.Column="2" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Delete}" Classes="DialogButton" Margin="0,0,5,0" Command="{Binding TypeSigCollection.RemoveSelectedCommand}" />
+            <Button Grid.Column="3" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_OK}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="DialogButton" Margin="0,0,5,0" Click="okButton_Click" />
+            <Button Grid.Column="4" Content="{x:Static p:dnSpy_AsmEditor_Resources.Button_Cancel}" IsCancel="True" Classes="DialogButton" />
         </Grid>
     </Grid>
 </winlocal:WindowBase>

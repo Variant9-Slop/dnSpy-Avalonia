@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using dnSpy.AsmEditor.ViewHelpers;
 
 namespace dnSpy.AsmEditor.DnlibDialogs {
@@ -27,7 +27,7 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
 				if (DataContext is DeclSecuritiesVM data) {
-					var ownerWindow = Window.GetWindow(this);
+					var ownerWindow = this.FindLogicalAncestorOfType<Window>();
 					data.EditObject = new EditDeclSecurity(ownerWindow);
 				}
 			};

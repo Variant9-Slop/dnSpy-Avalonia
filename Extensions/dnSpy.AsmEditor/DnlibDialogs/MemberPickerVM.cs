@@ -20,10 +20,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Data;
 using System.Windows.Input;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.Properties;
@@ -145,8 +143,8 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 		}
 		bool tooManyResults;
 
-		public ICollectionView SearchResultsCollectionView => searchResultsCollectionView;
-		readonly ListCollectionView searchResultsCollectionView;
+		public SortedFilteredCollection<ISearchResult> SearchResultsCollectionView => searchResultsCollectionView;
+		readonly SortedFilteredCollection<ISearchResult> searchResultsCollectionView;
 
 		public ObservableCollection<ISearchResult> SearchResults { get; }
 
@@ -230,8 +228,7 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 			this.filter = filter;
 			delayedSearch = new DelayedAction(DEFAULT_DELAY_SEARCH_MS, DelayStartSearch);
 			SearchResults = new ObservableCollection<ISearchResult>();
-			searchResultsCollectionView = (ListCollectionView)CollectionViewSource.GetDefaultView(SearchResults);
-			searchResultsCollectionView.CustomSort = new SearchResult_Comparer();
+			searchResultsCollectionView = new SortedFilteredCollection<ISearchResult>(SearchResults, new SearchResult_Comparer());
 
 			foreach (var file in assemblies)
 				documentTreeView.DocumentService.ForceAdd(file, false, null);
