@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using System;
+using Avalonia.Controls;
 
 namespace dnSpy.AsmEditor.MethodBody {
 	sealed partial class SwitchOperandControl : UserControl {
@@ -29,7 +29,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			DataContextChanged += SwitchOperandControl_DataContextChanged;
 		}
 
-		void SwitchOperandControl_DataContextChanged(object? sender, DependencyPropertyChangedEventArgs e) {
+		void SwitchOperandControl_DataContextChanged(object? sender, EventArgs e) {
 			var data = DataContext as SwitchOperandVM;
 			if (data is null)
 				return;

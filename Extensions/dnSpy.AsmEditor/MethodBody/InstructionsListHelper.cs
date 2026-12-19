@@ -24,16 +24,17 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
 using dnlib.DotNet;
 using dnlib.DotNet.Emit;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.DnlibDialogs;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.ViewHelpers;
+using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Search;
@@ -50,12 +51,12 @@ namespace dnSpy.AsmEditor.MethodBody {
 		protected override string RemovePluralMessage => dnSpy_AsmEditor_Resources.Instr_Command5;
 		protected override string RemoveAllMessage => dnSpy_AsmEditor_Resources.Instr_Command6;
 
-		public InstructionsListHelper(ListView listView, Window ownerWindow)
+		public InstructionsListHelper(DsTableView listView, Window? ownerWindow)
 			: base(listView) {
 			cilBodyVM = null!;
 		}
 
-		protected override InstructionVM[] GetSelectedItems() => listBox.SelectedItems.Cast<InstructionVM>().ToArray();
+		protected override InstructionVM[] GetSelectedItems() => listBox.SelectedItems!.Cast<InstructionVM>().ToArray();
 
 		protected override void OnDataContextChangedInternal(object dataContext) {
 			cilBodyVM = ((MethodBodyVM)dataContext).CilBodyVM;
@@ -70,7 +71,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				Command = cilBodyVM.ReplaceInstructionWithNopCommand,
 				Icon = null,
 				InputGestureText = "res:ShortCutKeyN",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.N,
 			});
 			Add(new ContextMenuHandler {
@@ -79,7 +80,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				Command = cilBodyVM.ReplaceInstructionWithMultipleNopsCommand,
 				Icon = null,
 				InputGestureText = "res:ShortCutKeyR",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.R,
 			});
 			Add(new ContextMenuHandler {
@@ -88,7 +89,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				Command = cilBodyVM.InvertBranchCommand,
 				Icon = DsImages.Branch,
 				InputGestureText = "res:ShortCutKeyI",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.I,
 			});
 			Add(new ContextMenuHandler {
@@ -97,14 +98,14 @@ namespace dnSpy.AsmEditor.MethodBody {
 				Command = cilBodyVM.ConvertBranchToUnconditionalBranchCommand,
 				Icon = null,
 				InputGestureText = "res:ShortCutKeyB",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.B,
 			});
 			Add(new ContextMenuHandler {
 				Header = "res:RemoveAndAddPopsCommand",
 				Command = cilBodyVM.RemoveInstructionAndAddPopsCommand,
 				InputGestureText = "res:ShortCutKeyP",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.P,
 			});
 			AddSeparator();
@@ -112,14 +113,14 @@ namespace dnSpy.AsmEditor.MethodBody {
 				Header = "res:SimplifyAllInstructionsCommand",
 				Command = cilBodyVM.SimplifyAllInstructionsCommand,
 				InputGestureText = "res:ShortCutKeyS",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.S,
 			});
 			Add(new ContextMenuHandler {
 				Header = "res:OptimizeAllInstructionsCommand",
 				Command = cilBodyVM.OptimizeAllInstructionsCommand,
 				InputGestureText = "res:ShortCutKeyO",
-				Modifiers = ModifierKeys.None,
+				Modifiers = KeyModifiers.None,
 				Key = Key.O,
 			});
 			AddSeparator();
@@ -129,7 +130,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				HeaderPlural = "res:CopyMetaDataTokens",
 				Command = new RelayCommand(a => CopyOperandMDTokens((InstructionVM[])a!), a => CopyOperandMDTokensCanExecute((InstructionVM[])a!)),
 				InputGestureText = "res:ShortCutKeyCtrlM",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.M,
 			});
 			Add(new ContextMenuHandler {
@@ -137,7 +138,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				HeaderPlural = "res:CopyRVAsCommand",
 				Command = new RelayCommand(a => CopyInstructionRVA((InstructionVM[])a!), a => CopyInstructionRVACanExecute((InstructionVM[])a!)),
 				InputGestureText = "res:ShortCutKeyCtrlR",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.R,
 			});
 			Add(new ContextMenuHandler {
@@ -145,7 +146,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				HeaderPlural = "res:CopyFileOffsetsCommand",
 				Command = new RelayCommand(a => CopyInstructionFileOffset((InstructionVM[])a!), a => CopyInstructionFileOffsetCanExecute((InstructionVM[])a!)),
 				InputGestureText = "res:ShortCutKeyCtrlF",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.F,
 			});
 		}
@@ -165,7 +166,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var text = sb.ToString();
 			if (text.Length > 0) {
 				try {
-					Clipboard.SetText(text);
+					DsClipboard.SetText(text);
 				}
 				catch (ExternalException) { }
 			}
@@ -195,7 +196,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var text = sb.ToString();
 			if (text.Length > 0) {
 				try {
-					Clipboard.SetText(text);
+					DsClipboard.SetText(text);
 				}
 				catch (ExternalException) { }
 			}
@@ -324,7 +325,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				output.WriteLine();
 
 			try {
-				Clipboard.SetText(output.ToString());
+				DsClipboard.SetText(output.ToString());
 			}
 			catch (ExternalException) { }
 		}
@@ -343,7 +344,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 
 		void ShowMenu(object? parameter, InstructionOperandVM opvm, MenuCommandFlags flags) {
 			var ctxMenu = new ContextMenu();
-			ctxMenu.SetResourceReference(DsImage.BackgroundBrushProperty, "ContextMenuRectangleFill");
+			ctxMenu.Bind(DsImage.BackgroundBrushProperty, ctxMenu.GetResourceObservable("ContextMenuRectangleFill"));
 
 			MenuItem menuItem;
 			if ((flags & (MenuCommandFlags.TypeDef | MenuCommandFlags.TypeRef)) != 0) {
@@ -394,12 +395,12 @@ namespace dnSpy.AsmEditor.MethodBody {
 			}
 
 			ctxMenu.Placement = PlacementMode.Bottom;
-			ctxMenu.PlacementTarget = parameter as UIElement;
-			ctxMenu.IsOpen = true;
+			ctxMenu.PlacementTarget = parameter as Control;
+			ctxMenu.Open(parameter as Control);
 		}
 
 		void AddFieldDef(InstructionOperandVM opvm) {
-			var picker = new DnlibTypePicker(Window.GetWindow(listBox));
+			var picker = new DnlibTypePicker(listBox.FindLogicalAncestorOfType<Window>());
 			var op = opvm.Other as IField ?? (object?)cilBodyVM.TypeSigCreatorOptions.OwnerType;
 			if (picker.GetDnlibType(dnSpy_AsmEditor_Resources.Pick_Field, new FlagsDocumentTreeNodeFilter(VisibleMembersFlags.FieldDef), op, cilBodyVM.OwnerModule) is IField field)
 				opvm.Other = field;
@@ -415,7 +416,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 		}
 
 		void AddMethodDef(InstructionOperandVM opvm) {
-			var picker = new DnlibTypePicker(Window.GetWindow(listBox));
+			var picker = new DnlibTypePicker(listBox.FindLogicalAncestorOfType<Window>());
 			var op = opvm.Other as IMethod ?? (object?)cilBodyVM.TypeSigCreatorOptions.OwnerType;
 			if (picker.GetDnlibType(dnSpy_AsmEditor_Resources.Pick_Method, new FlagsDocumentTreeNodeFilter(VisibleMembersFlags.MethodDef), op, cilBodyVM.OwnerModule) is IMethod method)
 				opvm.Other = method;
@@ -438,7 +439,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 		void AddMemberRef(InstructionOperandVM opvm, MemberRef? mr, bool isField) {
 			var opts = mr is null ? new MemberRefOptions() : new MemberRefOptions(mr);
 			MemberRefVM? vm = new MemberRefVM(opts, cilBodyVM.TypeSigCreatorOptions, isField);
-			var creator = new EditMemberRef(Window.GetWindow(listBox));
+			var creator = new EditMemberRef(listBox.FindLogicalAncestorOfType<Window>());
 			var title = isField ? dnSpy_AsmEditor_Resources.EditFieldMemberRef : dnSpy_AsmEditor_Resources.EditMethodMemberRef;
 			vm = creator.Edit(title, vm);
 			if (vm is null)
@@ -451,7 +452,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var ms = opvm.Other as MethodSpec;
 			var opts = ms is null ? new MethodSpecOptions() : new MethodSpecOptions(ms);
 			MethodSpecVM? vm = new MethodSpecVM(opts, cilBodyVM.TypeSigCreatorOptions);
-			var creator = new EditMethodSpec(Window.GetWindow(listBox));
+			var creator = new EditMethodSpec(listBox.FindLogicalAncestorOfType<Window>());
 			vm = creator.Edit(dnSpy_AsmEditor_Resources.EditMethodSpec, vm);
 			if (vm is null)
 				return;
@@ -460,14 +461,14 @@ namespace dnSpy.AsmEditor.MethodBody {
 		}
 
 		void AddType(InstructionOperandVM opvm) {
-			var picker = new DnlibTypePicker(Window.GetWindow(listBox));
+			var picker = new DnlibTypePicker(listBox.FindLogicalAncestorOfType<Window>());
 			var op = opvm.Other as ITypeDefOrRef ?? (object?)cilBodyVM.TypeSigCreatorOptions.OwnerType;
 			if (picker.GetDnlibType(dnSpy_AsmEditor_Resources.Pick_Type, new FlagsDocumentTreeNodeFilter(VisibleMembersFlags.TypeDef), op, cilBodyVM.OwnerModule) is ITypeDefOrRef type)
 				opvm.Other = type;
 		}
 
 		void AddTypeSpec(InstructionOperandVM opvm) {
-			var creator = new TypeSigCreator(Window.GetWindow(listBox));
+			var creator = new TypeSigCreator(listBox.FindLogicalAncestorOfType<Window>());
 			var opts = cilBodyVM.TypeSigCreatorOptions.Clone(dnSpy_AsmEditor_Resources.CreateTypeSpec);
 			var newSig = creator.Create(opts, (opvm.Other as ITypeDefOrRef).ToTypeSig(), out bool canceled);
 			if (canceled)
@@ -477,7 +478,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 		}
 
 		void EditMethodSig(InstructionOperandVM opvm) {
-			var creator = new CreateMethodPropertySig(Window.GetWindow(listBox));
+			var creator = new CreateMethodPropertySig(listBox.FindLogicalAncestorOfType<Window>());
 			var opts = new MethodSigCreatorOptions(cilBodyVM.TypeSigCreatorOptions.Clone(dnSpy_AsmEditor_Resources.CreateMethodSig));
 			opts.CanHaveSentinel = true;
 			var sig = (MethodSig?)creator.Create(opts, opvm.Other as MethodSig);
@@ -489,7 +490,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var data = new SwitchOperandVM(cilBodyVM.InstructionsListVM, opvm.Other as InstructionVM[]);
 			var win = new SwitchOperandDlg();
 			win.DataContext = data;
-			win.Owner = Window.GetWindow(listBox) ?? Application.Current.MainWindow;
+			win.DialogOwner = listBox.FindLogicalAncestorOfType<Window>();
 			if (win.ShowDialog() != true)
 				return;
 
@@ -538,7 +539,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var instrs = items.ToArray();
 			if (instrs.Length == 0)
 				return;
-			listBox.SelectedItems.Clear();
+			listBox.SelectedItems!.Clear();
 			foreach (var instr in instrs)
 				listBox.SelectedItems.Add(instr);
 

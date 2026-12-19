@@ -17,13 +17,16 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
+using System;
+using Avalonia.Controls;
 
 namespace dnSpy.AsmEditor.MethodBody {
 	// There's a long delay before the Click event is triggered if the button contains a
 	// TextBlock with many Inlines. The solution is to create a new button sub class and override
 	// the OnClick() method.
 	sealed class FastClickButton : Button {
+		protected override Type StyleKeyOverride => typeof(Button);
+
 		protected override void OnClick() {
 			var cmd = Command;
 			if (cmd is not null) {

@@ -21,11 +21,12 @@ using System;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.ViewHelpers;
+using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Text;
 
 namespace dnSpy.AsmEditor.MethodBody {
@@ -40,10 +41,10 @@ namespace dnSpy.AsmEditor.MethodBody {
 		protected override string RemovePluralMessage => dnSpy_AsmEditor_Resources.Local_Command5;
 		protected override string RemoveAllMessage => dnSpy_AsmEditor_Resources.Local_Command6;
 
-		public LocalsListHelper(ListView listView, Window ownerWindow)
+		public LocalsListHelper(DsTableView listView, Window? ownerWindow)
 			: base(listView) => typeSigCreator = new TypeSigCreator(ownerWindow);
 
-		protected override LocalVM[] GetSelectedItems() => listBox.SelectedItems.Cast<LocalVM>().ToArray();
+		protected override LocalVM[] GetSelectedItems() => listBox.SelectedItems!.Cast<LocalVM>().ToArray();
 
 		protected override void OnDataContextChangedInternal(object dataContext) {
 			cilBodyVM = ((MethodBodyVM)dataContext).CilBodyVM;
@@ -88,7 +89,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				output.WriteLine();
 
 			try {
-				Clipboard.SetText(output.ToString());
+				DsClipboard.SetText(output.ToString());
 			}
 			catch (ExternalException) { }
 		}

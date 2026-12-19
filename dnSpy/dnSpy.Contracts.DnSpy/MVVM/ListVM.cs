@@ -18,6 +18,7 @@
 */
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -28,7 +29,7 @@ namespace dnSpy.Contracts.MVVM {
 	/// List of items
 	/// </summary>
 	/// <typeparam name="T"></typeparam>
-	public class ListVM<T> : INotifyPropertyChanged, IDataErrorInfo {
+	public class ListVM<T> : INotifyPropertyChanged, INotifyDataErrorInfo {
 		/// <summary>The list</summary>
 		protected ObservableCollection<T> list;
 		readonly Action<int, int>? onChanged;
@@ -162,17 +163,24 @@ namespace dnSpy.Contracts.MVVM {
 		public event PropertyChangedEventHandler? PropertyChanged;
 		void OnPropertyChanged(string propName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propName));
 
-		string IDataErrorInfo.Error { get { throw new NotImplementedException(); } }
-
-		string IDataErrorInfo.this[string columnName] {
-			get {
-				if (columnName == nameof(SelectedIndex)) {
-					if (DataErrorInfoDelegate is not null)
-						return DataErrorInfoDelegate(this);
-				}
-				return string.Empty;
-			}
+		// Bindings read the error again when SelectedIndex or SelectedItem changes; no other change is reported
+		event EventHandler<DataErrorsChangedEventArgs>? INotifyDataErrorInfo.ErrorsChanged {
+			add { }
+			remove { }
 		}
+
+		bool INotifyDataErrorInfo.HasErrors => !string.IsNullOrEmpty(GetError());
+
+		IEnumerable INotifyDataErrorInfo.GetErrors(string? propertyName) {
+			if (propertyName == nameof(SelectedIndex) || propertyName == nameof(SelectedItem)) {
+				var error = GetError();
+				if (!string.IsNullOrEmpty(error))
+					return new[] { error };
+			}
+			return Array.Empty<string>();
+		}
+
+		string? GetError() => DataErrorInfoDelegate?.Invoke(this);
 
 		/// <summary>
 		/// Can be set to validate the list

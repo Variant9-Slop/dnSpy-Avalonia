@@ -26,6 +26,7 @@ using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.UndoRedo;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Decompiler;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.Documents.Tabs;
@@ -105,7 +106,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var data = new MethodBodyVM(new MethodBodyOptions(methodNode.MethodDef), module, appService.DecompilerService, methodNode.MethodDef.DeclaringType, methodNode.MethodDef);
 			var win = new MethodBodyDlg();
 			win.DataContext = data;
-			win.Owner = appService.MainWindow;
+			win.DialogOwner = appService.MainWindow;
 			win.Title = $"{win.Title} - {methodNode.ToString()}";
 
 			if (data.IsCilBody && offsets is not null)
@@ -187,8 +188,8 @@ namespace dnSpy.AsmEditor.MethodBody {
 		}
 
 		event EventHandler? ICommand.CanExecuteChanged {
-			add => CommandManager.RequerySuggested += value;
-			remove => CommandManager.RequerySuggested -= value;
+			add => CommandRequery.Requested += value;
+			remove => CommandRequery.Requested -= value;
 		}
 
 		IList<MethodSourceStatement>? GetStatements() {

@@ -22,13 +22,14 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnlib.DotNet;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.Properties;
 using dnSpy.AsmEditor.ViewHelpers;
+using dnSpy.Contracts.App;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Text;
 
@@ -43,10 +44,10 @@ namespace dnSpy.AsmEditor.MethodBody {
 		protected override string RemovePluralMessage => dnSpy_AsmEditor_Resources.EH_Command5;
 		protected override string RemoveAllMessage => dnSpy_AsmEditor_Resources.EH_Command6;
 
-		public ExceptionHandlersListHelper(ListView listView, Window ownerWindow)
+		public ExceptionHandlersListHelper(DsTableView listView, Window? ownerWindow)
 			: base(listView) => typeSigCreator = new TypeSigCreator(ownerWindow);
 
-		protected override ExceptionHandlerVM[] GetSelectedItems() => listBox.SelectedItems.Cast<ExceptionHandlerVM>().ToArray();
+		protected override ExceptionHandlerVM[] GetSelectedItems() => listBox.SelectedItems!.Cast<ExceptionHandlerVM>().ToArray();
 
 		protected override void OnDataContextChangedInternal(object dataContext) {
 			coll = ((MethodBodyVM)dataContext).CilBodyVM.ExceptionHandlersListVM;
@@ -59,7 +60,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				HeaderPlural = "res:CopyMetaDataTokens",
 				Command = new RelayCommand(a => CopyCatchTypeMDTokens((ExceptionHandlerVM[])a!), a => CopyCatchTypeMDTokensCanExecute((ExceptionHandlerVM[])a!)),
 				InputGestureText = "res:ShortCutKeyCtrlM",
-				Modifiers = ModifierKeys.Control,
+				Modifiers = KeyModifiers.Control,
 				Key = Key.M,
 			});
 		}
@@ -83,7 +84,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			var text = sb.ToString();
 			if (text.Length > 0) {
 				try {
-					Clipboard.SetText(text);
+					DsClipboard.SetText(text);
 				}
 				catch (ExternalException) { }
 			}
@@ -132,7 +133,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				output.WriteLine();
 
 			try {
-				Clipboard.SetText(output.ToString());
+				DsClipboard.SetText(output.ToString());
 			}
 			catch (ExternalException) { }
 		}

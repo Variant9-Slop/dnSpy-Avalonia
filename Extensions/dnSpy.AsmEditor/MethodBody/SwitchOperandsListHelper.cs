@@ -19,7 +19,7 @@
 
 using System;
 using System.Linq;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.AsmEditor.Commands;
 using dnSpy.AsmEditor.Properties;
 
@@ -36,7 +36,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 			: base(listBox) {
 		}
 
-		protected override SwitchInstructionVM[] GetSelectedItems() => listBox.SelectedItems.Cast<SwitchInstructionVM>().ToArray();
+		protected override SwitchInstructionVM[] GetSelectedItems() => listBox.SelectedItems!.Cast<SwitchInstructionVM>().ToArray();
 
 		protected override void CopyItemsAsText(SwitchInstructionVM[] instrs) {
 			Array.Sort(instrs, (a, b) => a.Index.CompareTo(b.Index));

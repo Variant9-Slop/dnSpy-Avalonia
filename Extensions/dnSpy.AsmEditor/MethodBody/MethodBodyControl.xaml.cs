@@ -17,8 +17,10 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using System;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 
 namespace dnSpy.AsmEditor.MethodBody {
 	sealed partial class MethodBodyControl : UserControl {
@@ -48,12 +50,12 @@ namespace dnSpy.AsmEditor.MethodBody {
 				rvaTextBox.Focus();
 		}
 
-		void MethodBodyControl_DataContextChanged(object? sender, DependencyPropertyChangedEventArgs e) {
+		void MethodBodyControl_DataContextChanged(object? sender, EventArgs e) {
 			var data = DataContext as MethodBodyVM;
 			if (data is null)
 				return;
 
-			var ownerWindow = Window.GetWindow(this);
+			var ownerWindow = this.FindLogicalAncestorOfType<Window>();
 			localsListHelper = new LocalsListHelper(localsListView, ownerWindow);
 			instructionsListHelper = new InstructionsListHelper(instructionsListView, ownerWindow);
 			exceptionHandlersListHelper = new ExceptionHandlersListHelper(ehListView, ownerWindow);

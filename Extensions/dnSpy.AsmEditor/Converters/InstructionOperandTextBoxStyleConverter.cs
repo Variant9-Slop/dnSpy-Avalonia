@@ -18,15 +18,20 @@
 */
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
+using Avalonia.Controls;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.AsmEditor.Converters {
 	sealed class InstructionOperandTextBoxStyleConverter : IMultiValueConverter {
-		public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture) {
-			var elem = (FrameworkElement)values[0];
-			string rsrcName = (bool)values[1] ? "CilStringTextBoxStyle" : "CilNumberTextBoxStyle";
+		public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) {
+			var elem = (Control)values[0]!;
+			// No operand while the row is being recycled
+			if (values[1] is not bool stringIsSelected)
+				return BindingOperations.DoNothing;
+			string rsrcName = stringIsSelected ? "CilStringTextBoxStyle" : "CilNumberTextBoxStyle";
 			return elem.FindResource(rsrcName);
 		}
 

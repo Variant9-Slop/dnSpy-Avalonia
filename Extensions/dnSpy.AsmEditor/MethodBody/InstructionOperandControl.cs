@@ -18,95 +18,118 @@
 */
 
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
+using System.Linq;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
+using Avalonia.Styling;
 using dnSpy.AsmEditor.Converters;
+using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.AsmEditor.MethodBody {
 	sealed class InstructionOperandControl : ContentControl {
-		public static readonly DependencyProperty InstructionOperandVMProperty =
-			DependencyProperty.Register(nameof(InstructionOperandVM), typeof(InstructionOperandVM), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null, OnInstructionOperandVMChanged));
-		public static readonly DependencyProperty TextBoxStyleProperty =
-			DependencyProperty.Register(nameof(TextBoxStyle), typeof(Style), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty ComboBoxStyleProperty =
-			DependencyProperty.Register(nameof(ComboBoxStyle), typeof(Style), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty ComboBoxItemTemplateProperty =
-			DependencyProperty.Register(nameof(ComboBoxItemTemplate), typeof(DataTemplate), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty ComboBoxSelectionBoxItemTemplateProperty =
-			DependencyProperty.Register(nameof(ComboBoxSelectionBoxItemTemplate), typeof(DataTemplate), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty ButtonStyleProperty =
-			DependencyProperty.Register(nameof(ButtonStyle), typeof(Style), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null));
-		public static readonly DependencyProperty ButtonCommandProperty =
-			DependencyProperty.Register(nameof(ButtonCommand), typeof(ICommand), typeof(InstructionOperandControl),
-			new FrameworkPropertyMetadata(null));
+		public static readonly StyledProperty<InstructionOperandVM?> InstructionOperandVMProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, InstructionOperandVM?>(nameof(InstructionOperandVM));
+		public static readonly StyledProperty<ControlTheme?> TextBoxStyleProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, ControlTheme?>(nameof(TextBoxStyle));
+		public static readonly StyledProperty<ControlTheme?> ComboBoxStyleProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, ControlTheme?>(nameof(ComboBoxStyle));
+		public static readonly StyledProperty<IDataTemplate?> ComboBoxItemTemplateProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, IDataTemplate?>(nameof(ComboBoxItemTemplate));
+		public static readonly StyledProperty<IDataTemplate?> ComboBoxSelectionBoxItemTemplateProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, IDataTemplate?>(nameof(ComboBoxSelectionBoxItemTemplate));
+		public static readonly StyledProperty<ControlTheme?> ButtonStyleProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, ControlTheme?>(nameof(ButtonStyle));
+		public static readonly StyledProperty<ICommand?> ButtonCommandProperty =
+			AvaloniaProperty.Register<InstructionOperandControl, ICommand?>(nameof(ButtonCommand));
 
-		public InstructionOperandVM InstructionOperandVM {
-			get => (InstructionOperandVM)GetValue(InstructionOperandVMProperty);
+		public InstructionOperandVM? InstructionOperandVM {
+			get => GetValue(InstructionOperandVMProperty);
 			set => SetValue(InstructionOperandVMProperty, value);
 		}
 
-		public Style TextBoxStyle {
-			get => (Style)GetValue(TextBoxStyleProperty);
+		public ControlTheme? TextBoxStyle {
+			get => GetValue(TextBoxStyleProperty);
 			set => SetValue(TextBoxStyleProperty, value);
 		}
 
-		public Style ComboBoxStyle {
-			get => (Style)GetValue(ComboBoxStyleProperty);
+		public ControlTheme? ComboBoxStyle {
+			get => GetValue(ComboBoxStyleProperty);
 			set => SetValue(ComboBoxStyleProperty, value);
 		}
 
-		public DataTemplate ComboBoxItemTemplate {
-			get => (DataTemplate)GetValue(ComboBoxItemTemplateProperty);
+		public IDataTemplate? ComboBoxItemTemplate {
+			get => GetValue(ComboBoxItemTemplateProperty);
 			set => SetValue(ComboBoxItemTemplateProperty, value);
 		}
 
-		public DataTemplate ComboBoxSelectionBoxItemTemplate {
-			get => (DataTemplate)GetValue(ComboBoxSelectionBoxItemTemplateProperty);
+		public IDataTemplate? ComboBoxSelectionBoxItemTemplate {
+			get => GetValue(ComboBoxSelectionBoxItemTemplateProperty);
 			set => SetValue(ComboBoxSelectionBoxItemTemplateProperty, value);
 		}
 
-		public Style ButtonStyle {
-			get => (Style)GetValue(ButtonStyleProperty);
+		public ControlTheme? ButtonStyle {
+			get => GetValue(ButtonStyleProperty);
 			set => SetValue(ButtonStyleProperty, value);
 		}
 
-		public ICommand ButtonCommand {
-			get => (ICommand)GetValue(ButtonCommandProperty);
+		public ICommand? ButtonCommand {
+			get => GetValue(ButtonCommandProperty);
 			set => SetValue(ButtonCommandProperty, value);
 		}
 
-		static void OnInstructionOperandVMChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-			var self = (InstructionOperandControl)d;
-			self.OnInstructionOperandVMChanged((InstructionOperandVM)e.OldValue, (InstructionOperandVM)e.NewValue);
-		}
+		protected override Type StyleKeyOverride => typeof(ContentControl);
 
-		void OnInstructionOperandVMChanged(InstructionOperandVM oldValue, InstructionOperandVM newValue) {
+		static InstructionOperandControl() =>
+			InstructionOperandVMProperty.Changed.AddClassHandler<InstructionOperandControl>((self, e) =>
+				self.OnInstructionOperandVMChanged((InstructionOperandVM?)e.OldValue, (InstructionOperandVM?)e.NewValue));
+
+		void OnInstructionOperandVMChanged(InstructionOperandVM? oldValue, InstructionOperandVM? newValue) {
 			if (oldValue is not null)
 				oldValue.PropertyChanged -= instructionOperandVM_PropertyChanged;
 			if (newValue is not null) {
 				newValue.PropertyChanged += instructionOperandVM_PropertyChanged;
 				InitializeOperandType(newValue);
 			}
+			UpdateButtonErrors();
 		}
 
 		void instructionOperandVM_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
 			if (e.PropertyName == nameof(MethodBody.InstructionOperandVM.InstructionOperandType))
 				InitializeOperandType((InstructionOperandVM)sender!);
+			else if (e.PropertyName == nameof(MethodBody.InstructionOperandVM.Other))
+				UpdateButtonErrors();
+		}
+
+		// The bindings of the current editor. A replaced editor's bindings are disposed so that it doesn't stay referenced
+		// by this control and its view model bindings stop.
+		readonly List<IDisposable> editorBindings = new List<IDisposable>();
+
+		void ClearEditor() {
+			Content = null;
+			for (int i = editorBindings.Count - 1; i >= 0; i--)
+				editorBindings[i].Dispose();
+			editorBindings.Clear();
+		}
+
+		// A button's content isn't validated by its binding, so the operand's error is shown on the button here
+		void UpdateButtonErrors() {
+			if (Content is not FastClickButton button)
+				return;
+			var errors = (InstructionOperandVM as INotifyDataErrorInfo)?.GetErrors(nameof(MethodBody.InstructionOperandVM.Other)).Cast<object>().ToArray();
+			DataValidationErrors.SetErrors(button, errors?.Length > 0 ? errors : null);
 		}
 
 		void InitializeOperandType(InstructionOperandVM instructionOperandVM) {
 			switch (instructionOperandVM.InstructionOperandType) {
 			case InstructionOperandType.None:
-				Content = null;
+				ClearEditor();
 				break;
 
 			case InstructionOperandType.SByte:
@@ -121,18 +144,10 @@ namespace dnSpy.AsmEditor.MethodBody {
 				// again. Only solution seems to be to create a new textbox.
 				var textBox = Content as TextBox;
 				if (textBox is null) {
+					ClearEditor();
 					textBox = new TextBox();
-					var binding = new Binding(nameof(InstructionOperandVM) + "." + nameof(InstructionOperandVM.Text) + "." + nameof(InstructionOperandVM.Text.StringValue)) {
-						Source = this,
-						ValidatesOnDataErrors = true,
-						ValidatesOnExceptions = true,
-						UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
-					};
-					textBox.SetBinding(TextBox.TextProperty, binding);
-					binding = new Binding(nameof(TextBoxStyle)) {
-						Source = this,
-					};
-					textBox.SetBinding(TextBox.StyleProperty, binding);
+					editorBindings.Add(textBox.Bind(TextBox.TextProperty, CompiledBinding.Create<InstructionOperandControl, string?>(a => a.InstructionOperandVM!.Text!.StringValue, source: this)));
+					editorBindings.Add(textBox.Bind(ThemeProperty, this.GetObservable(TextBoxStyleProperty)));
 					Content = textBox;
 				}
 				break;
@@ -145,24 +160,11 @@ namespace dnSpy.AsmEditor.MethodBody {
 			case InstructionOperandType.SwitchTargets:
 				var button = Content as FastClickButton;
 				if (button is null) {
+					ClearEditor();
 					button = new FastClickButton();
-					var binding = new Binding(nameof(InstructionOperandVM) + "." + nameof(InstructionOperandVM.Other)) {
-						Source = this,
-						Mode = BindingMode.OneWay,
-						Converter = CilObjectConverter.Instance,
-						ValidatesOnDataErrors = true,
-						ValidatesOnExceptions = true,
-						UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
-					};
-					button.SetBinding(Button.ContentProperty, binding);
-					binding = new Binding(nameof(ButtonStyle)) {
-						Source = this,
-					};
-					button.SetBinding(Button.StyleProperty, binding);
-					binding = new Binding(nameof(ButtonCommand)) {
-						Source = this,
-					};
-					button.SetBinding(Button.CommandProperty, binding);
+					editorBindings.Add(button.Bind(ContentProperty, CompiledBinding.Create<InstructionOperandControl, object?>(a => a.InstructionOperandVM!.Other, source: this, converter: CilObjectConverter.Instance, mode: BindingMode.OneWay)));
+					editorBindings.Add(button.Bind(ThemeProperty, this.GetObservable(ButtonStyleProperty)));
+					editorBindings.Add(button.Bind(Button.CommandProperty, this.GetObservable(ButtonCommandProperty)));
 					button.CommandParameter = button;
 					Content = button;
 				}
@@ -173,32 +175,27 @@ namespace dnSpy.AsmEditor.MethodBody {
 			case InstructionOperandType.Parameter:
 				var comboBox = Content as ComboBox;
 				if (comboBox is null) {
+					ClearEditor();
 					comboBox = new ComboBox();
-					comboBox.ItemTemplate = (DataTemplate)GetValue(ComboBoxItemTemplateProperty);
-					ComboBoxAttachedProps.SetSelectionBoxItemTemplate(comboBox, (DataTemplate)GetValue(ComboBoxSelectionBoxItemTemplateProperty));
-					var binding = new Binding(nameof(InstructionOperandVM) + "." + nameof(InstructionOperandVM.OperandListVM) + "." + nameof(InstructionOperandVM.OperandListVM.Items)) {
-						Source = this,
+					comboBox.ItemTemplate = ComboBoxItemTemplate;
+					comboBox.SelectionBoxItemTemplate = ComboBoxSelectionBoxItemTemplate;
+					// The list is the combo box's data context so that a new operand (e.g. a recycled row) updates its items
+					// and selection together; otherwise the old selection, missing from the new items, is written back
+					editorBindings.Add(comboBox.Bind(DataContextProperty, CompiledBinding.Create<InstructionOperandControl, ListVM<object>?>(a => a.InstructionOperandVM!.OperandListVM, source: this)));
+					editorBindings.Add(comboBox.Bind(ItemsControl.ItemsSourceProperty, CompiledBinding.Create<ListVM<object>, IEnumerable?>(a => a.Items)));
+					// Avalonia's selection commit breaks if the items are replaced meanwhile (it then uses the old index with the
+					// new items), and a new branch target replaces them, so the selection is written after the commit. Only the
+					// current editor's selection is written, and only if it differs from the list's: the list's own changes
+					// raise SelectionChanged too.
+					var selectedItemBinding = comboBox.Bind(SelectingItemsControl.SelectedItemProperty, CompiledBinding.Create<ListVM<object>, object?>(a => a.SelectedItem, mode: BindingMode.TwoWay, updateSourceTrigger: UpdateSourceTrigger.Explicit));
+					editorBindings.Add(selectedItemBinding);
+					comboBox.SelectionChanged += (s, e) => {
+						if (Content == comboBox && comboBox.DataContext is ListVM<object> list && !Equals(list.SelectedItem, comboBox.SelectedItem))
+							selectedItemBinding.UpdateSource();
 					};
-					comboBox.SetBinding(ComboBox.ItemsSourceProperty, binding);
-					binding = new Binding(nameof(InstructionOperandVM) + "." + nameof(InstructionOperandVM.OperandListVM) + "." + nameof(InstructionOperandVM.OperandListVM.SelectedIndex)) {
-						Source = this,
-						ValidatesOnDataErrors = true,
-						ValidatesOnExceptions = true,
-						UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
-					};
-					comboBox.SetBinding(ComboBox.SelectedIndexProperty, binding);
-					binding = new Binding(nameof(ComboBoxStyle)) {
-						Source = this,
-					};
-					comboBox.SetBinding(ComboBox.StyleProperty, binding);
-					binding = new Binding(nameof(ComboBoxItemTemplate)) {
-						Source = this,
-					};
-					comboBox.SetBinding(ComboBox.ItemTemplateProperty, binding);
-					binding = new Binding(nameof(ComboBoxSelectionBoxItemTemplate)) {
-						Source = this,
-					};
-					comboBox.SetBinding(ComboBoxAttachedProps.SelectionBoxItemTemplateProperty, binding);
+					editorBindings.Add(comboBox.Bind(ThemeProperty, this.GetObservable(ComboBoxStyleProperty)));
+					editorBindings.Add(comboBox.Bind(ItemsControl.ItemTemplateProperty, this.GetObservable(ComboBoxItemTemplateProperty)));
+					editorBindings.Add(comboBox.Bind(ComboBox.SelectionBoxItemTemplateProperty, this.GetObservable(ComboBoxSelectionBoxItemTemplateProperty)));
 					Content = comboBox;
 				}
 				break;

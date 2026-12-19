@@ -23,7 +23,9 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Selection;
 using Avalonia.Input;
 using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
@@ -78,7 +80,10 @@ namespace dnSpy.AsmEditor.Commands {
 			this.listBox = listBox;
 			// Added before the context menu so it runs before the context menu's own handler, which opens the
 			// context menu that this handler sets
-			this.listBox.ContextRequested += (s, e) => ShowContextMenu(e, listBox, contextMenuHandlers, GetSelectedItems());
+			this.listBox.ContextRequested += (s, e) => {
+				contextMenuFocusedItem = listBox.IsKeyboardFocusWithin ? GetFocusedItem() : null;
+				ShowContextMenu(e, listBox, contextMenuHandlers, GetSelectedItems());
+			};
 			this.listBox.ContextMenu = new ContextMenu();
 			copiedDataId = Interlocked.Increment(ref classCopiedDataId);
 		}
@@ -136,7 +141,7 @@ namespace dnSpy.AsmEditor.Commands {
 				return;
 			Add(new ContextMenuHandler {
 				Header = "res:MoveUpCommand",
-				Command = coll.ItemMoveUpCommand,
+				Command = CreateMoveCommand(coll.ItemMoveUpCommand),
 				Icon = DsImages.MoveUp,
 				InputGestureText = "res:ShortCutKeyU",
 				Modifiers = KeyModifiers.None,
@@ -144,13 +149,42 @@ namespace dnSpy.AsmEditor.Commands {
 			});
 			Add(new ContextMenuHandler {
 				Header = "res:MoveDownCommand",
-				Command = coll.ItemMoveDownCommand,
+				Command = CreateMoveCommand(coll.ItemMoveDownCommand),
 				Icon = DsImages.DownloadNoColor,
 				InputGestureText = "res:ShortCutKeyD",
 				Modifiers = KeyModifiers.None,
 				Key = Key.D,
 			});
 		}
+
+		// A collection Move deselects the moved items and takes the focus from their containers (Avalonia's selection treats
+		// it as a remove and an add). From the context menu, the focus returns once the menu is closed.
+		ICommand CreateMoveCommand(ICommand moveCommand) => new RelayCommand(a => {
+			var items = (T[])a!;
+			var focusedItem = listBox.IsKeyboardFocusWithin ? GetFocusedItem() : contextMenuFocusedItem;
+			moveCommand.Execute(items);
+			using (listBox.Selection.BatchUpdate()) {
+				listBox.Selection.Clear();
+				foreach (var item in items)
+					listBox.Selection.Select(item.Index);
+			}
+			if (focusedItem is null)
+				return;
+			listBox.ScrollIntoView(focusedItem);
+			if (listBox.ContextMenu is { IsOpen: true } menu) {
+				EventHandler<Avalonia.Interactivity.RoutedEventArgs>? handler = null;
+				handler = (s, e) => {
+					menu.Closed -= handler;
+					listBox.ContainerFromItem(focusedItem)?.Focus();
+				};
+				menu.Closed += handler;
+			}
+			else
+				listBox.ContainerFromItem(focusedItem)?.Focus();
+		}, a => moveCommand.CanExecute(a));
+
+		T? GetFocusedItem() => (TopLevel.GetTopLevel(listBox)?.FocusManager?.GetFocusedElement() as StyledElement)?.DataContext as T;
+		T? contextMenuFocusedItem;
 
 		protected void AddRemoveItemHandlers() {
 			if (!coll.CanRemoveItems)

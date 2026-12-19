@@ -16,26 +16,14 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:theme="clr-namespace:Microsoft.Windows.Themes;assembly=PresentationFramework.Aero"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:mbody="clr-namespace:dnSpy.AsmEditor.MethodBody">
+<!--
+    The method body editor's look: its lists, cells and editors use the text editor's colours (the TE* resources) and the
+    Cil* colours. These are the editor's own themes, set with Theme="{StaticResource ...}" on the controls that use them.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Style x:Key="CilListBoxScrollViewerStyle"
-           TargetType="{x:Type ScrollViewer}"
-           BasedOn="{StaticResource {x:Type ScrollViewer}}">
-        <Setter Property="Focusable" Value="True"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-    </Style>
-    <Style x:Key="CilGridViewScrollViewerStyle"
-           BasedOn="{StaticResource {x:Static GridView.GridViewScrollViewerStyleKey}}"
-           TargetType="{x:Type ScrollViewer}">
-        <Setter Property="Focusable" Value="True"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-    </Style>
-    <Style x:Key="CilTextBoxBaseStyle"
-           TargetType="{x:Type TextBoxBase}"
-           BasedOn="{x:Null}">
+    <ControlTheme x:Key="CilTextBoxStyle" TargetType="TextBox">
         <Setter Property="Foreground" Value="{DynamicResource TEInheritedTextForeground}" />
         <Setter Property="Background" Value="{DynamicResource TETextInheritedTextBackground}" />
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedTextFontStyle}" />
@@ -43,76 +31,81 @@
         <Setter Property="FontFamily" Value="{DynamicResource TextEditorFontFamily}" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="KeyboardNavigation.TabNavigation" Value="None"/>
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="None" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="AllowDrop" Value="true" />
-        <Setter Property="ScrollViewer.PanningMode" Value="VerticalFirst"/>
-        <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
-        <Setter Property="TextBox.TextWrapping" Value="NoWrap" />
-        <Setter Property="CaretBrush" Value="{Binding RelativeSource={RelativeSource Self}, Path=Foreground}" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="CaretBrush" Value="{Binding $self.Foreground}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource CilTextBoxSelection}" />
         <Setter Property="Margin" Value="0" />
-        <Setter Property="Validation.ErrorTemplate">
-            <Setter.Value>
-                <ControlTemplate>
-                    <Border BorderBrush="{DynamicResource CilTextBoxErrorBorder}" BorderThickness="1">
-                        <AdornedElementPlaceholder x:Name="Placeholder" />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="ContextFlyout" Value="{DynamicResource TextBoxContextFlyout}" />
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type TextBoxBase}">
-                    <Border
-                        Name="border"
+            <ControlTemplate>
+                <Border Name="border"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        SnapsToDevicePixels="True">
-                        <ScrollViewer
-                            Name="PART_ContentHost"
-                            Focusable="false"
-                            HorizontalScrollBarVisibility="Hidden"
-                            VerticalScrollBarVisibility="Hidden" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Background" Value="{DynamicResource CilTextBoxDisabledBackground}" />
-                            <Setter Property="Foreground" Value="{DynamicResource CilTextBoxDisabledForeground}" />
-                            <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxDisabledBorder}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Value="{DynamicResource CilTextBoxMouseOverBorder}" Property="BorderBrush" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="border" Value="{DynamicResource CilTextBoxFocusedBorder}" Property="BorderBrush" />
-                        </Trigger>
-                        <Trigger Property="Validation.HasError" Value="true">
-                            <!-- OneTime is used to prevent a memory leak since ValidationError doesn't impl INotifyPropertyChanged and gets stored in a static: System.ComponentModel.ReflectTypeDescriptionProvider._propertyCache
-                                 It holds a reference to the DataContext -->
-                            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Mode=OneTime, Path=(Validation.Errors)[0].ErrorContent}"/>
-                            <Setter Property="Background" Value="{DynamicResource CilTextBoxErrorBackground}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource CilTextBoxErrorForeground}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxErrorBackground}" />
-                            <Setter TargetName="border" Value="{DynamicResource CilTextBoxErrorBackground}" Property="BorderBrush" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                    <ScrollViewer Name="PART_ScrollViewer"
+                                  Margin="{TemplateBinding Padding}"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Hidden">
+                        <TextPresenter Name="PART_TextPresenter"
+                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                       CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                       CaretBrush="{TemplateBinding CaretBrush}"
+                                       CaretIndex="{TemplateBinding CaretIndex}"
+                                       LineHeight="{TemplateBinding LineHeight}"
+                                       LetterSpacing="{TemplateBinding LetterSpacing}"
+                                       PasswordChar="{TemplateBinding PasswordChar}"
+                                       RevealPassword="{TemplateBinding RevealPassword}"
+                                       SelectionBrush="{TemplateBinding SelectionBrush}"
+                                       SelectionEnd="{TemplateBinding SelectionEnd}"
+                                       SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                       SelectionStart="{TemplateBinding SelectionStart}"
+                                       Text="{TemplateBinding Text, Mode=TwoWay}"
+                                       TextAlignment="{TemplateBinding TextAlignment}"
+                                       TextWrapping="{TemplateBinding TextWrapping}" />
+                        <ScrollViewer.Styles>
+                            <Style Selector="ScrollContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Cursor" Value="IBeam" />
+                            </Style>
+                        </ScrollViewer.Styles>
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilTextBoxStyle"
-           BasedOn="{StaticResource CilTextBoxBaseStyle}"
-           TargetType="{x:Type TextBox}">
-    </Style>
-    <Style x:Key="CilIndexTextBlockStyle"
-           BasedOn="{StaticResource {x:Type TextBlock}}"
-           TargetType="{x:Type TextBlock}">
+        <Style Selector="^:disabled">
+            <Setter Property="Background" Value="{DynamicResource CilTextBoxDisabledBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource CilTextBoxDisabledForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxDisabledBorder}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxMouseOverBorder}" />
+        </Style>
+        <Style Selector="^:focus /template/ Border#border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxFocusedBorder}" />
+        </Style>
+        <!-- An input error: error colours, an error border and the error as the tool tip -->
+        <Style Selector="^:error">
+            <Setter Property="Background" Value="{DynamicResource CilTextBoxErrorBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource CilTextBoxErrorForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxErrorBackground}" />
+            <Setter Property="ToolTip.Tip">
+                <Template>
+                    <ItemsControl ItemsSource="{Binding $parent[TextBox].(DataValidationErrors.Errors)}" />
+                </Template>
+            </Setter>
+            <Style Selector="^ /template/ Border#border">
+                <Setter Property="BorderBrush" Value="{DynamicResource CilTextBoxErrorBorder}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CilIndexTextBlockStyle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TEInheritedNumberForeground}" />
         <Setter Property="Background" Value="{DynamicResource TETextInheritedNumberBackground}" />
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedNumberFontStyle}" />
@@ -121,10 +114,8 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style x:Key="CilLabelTextBlockStyle"
-           BasedOn="{StaticResource {x:Type TextBlock}}"
-           TargetType="{x:Type TextBlock}">
+    </ControlTheme>
+    <ControlTheme x:Key="CilLabelTextBlockStyle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TEInheritedLabelForeground}" />
         <Setter Property="Background" Value="{DynamicResource TETextInheritedLabelBackground}" />
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedLabelFontStyle}" />
@@ -132,129 +123,124 @@
         <Setter Property="FontFamily" Value="{DynamicResource TextEditorFontFamily}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style x:Key="CilNumberTextBoxStyle"
-           BasedOn="{StaticResource CilTextBoxStyle}"
-           TargetType="{x:Type TextBox}">
+    </ControlTheme>
+    <ControlTheme x:Key="CilNumberTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CilTextBoxStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TEInheritedNumberForeground}" />
         <Setter Property="Background" Value="{DynamicResource TETextInheritedNumberBackground}" />
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedNumberFontStyle}" />
         <Setter Property="FontWeight" Value="{DynamicResource TEInheritedNumberFontWeight}" />
-    </Style>
-    <Style x:Key="CilStringTextBoxStyle"
-           BasedOn="{StaticResource CilTextBoxStyle}"
-           TargetType="{x:Type TextBox}">
+    </ControlTheme>
+    <ControlTheme x:Key="CilStringTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CilTextBoxStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TEInheritedStringForeground}" />
         <Setter Property="Background" Value="{DynamicResource TETextInheritedStringBackground}" />
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedStringFontStyle}" />
         <Setter Property="FontWeight" Value="{DynamicResource TEInheritedStringFontWeight}" />
-    </Style>
-    <Style x:Key="CilLocalTextBoxStyle"
-           BasedOn="{StaticResource CilTextBoxStyle}"
-           TargetType="{x:Type TextBox}">
+    </ControlTheme>
+    <ControlTheme x:Key="CilLocalTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource CilTextBoxStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TEInheritedLocalForeground}" />
         <Setter Property="Background" Value="{DynamicResource TETextInheritedLocalBackground}" />
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedLocalFontStyle}" />
         <Setter Property="FontWeight" Value="{DynamicResource TEInheritedLocalFontWeight}" />
-    </Style>
-    <Style x:Key="CilCheckBoxStyle"
-           TargetType="{x:Type CheckBox}">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}" />
+    </ControlTheme>
+    <ControlTheme x:Key="CilCheckBoxStyle" TargetType="CheckBox">
+        <Setter Property="FocusAdorner" Value="{DynamicResource FocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource CilCheckBoxText}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="0,1,0,0" />
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type CheckBox}">
-                    <Grid x:Name="templateRoot">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid
-                            SnapsToDevicePixels="True"
-                            Width="16"
-                            Height="16"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center">
-                            <Border
-                                x:Name="checkBoxBorder"
+            <ControlTemplate>
+                <Grid Name="templateRoot" ColumnDefinitions="Auto,Auto,*">
+                    <Grid Width="16"
+                          Height="16"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center">
+                        <Border Name="checkBoxBorder"
                                 BorderThickness="1"
                                 Background="{DynamicResource CilCheckBoxBackground}"
                                 BorderBrush="{DynamicResource CilCheckBoxBorder}" />
-                            <Grid x:Name="markGrid">
-                                <Path
-                                    x:Name="optionMark"
-                                    Stretch="Uniform"
-                                    Margin="3,1,2,2"
-                                    Fill="{DynamicResource CilCheckBoxGlyph}"
-                                    Data="M6.22,11.02C6.22,11.02 2.5,7.24 2.5,7.24 2.5,7.24 4.05,5.71 4.05,5.71 4.05,5.71 5.97,7.65 5.97,7.65 5.97,7.65 10.52,1.38 10.52,1.38 10.52,1.38 13.19,1.38 13.19,1.38 13.19,1.38 6.22,11.02 6.22,11.02 6.22,11.02 6.22,11.02 6.22,11.02z"
-                                    Visibility="Collapsed"
-                                    Width="9"
-                                    Height="8"
-                                    />
-                                <Rectangle
-                                    x:Name="indeterminateMark"
-                                    Margin="3"
-                                    Fill="{DynamicResource CilCheckBoxGlyph}"
-                                    Visibility="Hidden" />
-                            </Grid>
+                        <Grid Name="markGrid">
+                            <Path Name="optionMark"
+                                  Stretch="Uniform"
+                                  Margin="3,1,2,2"
+                                  Width="9"
+                                  Height="8"
+                                  Fill="{DynamicResource CilCheckBoxGlyph}"
+                                  Data="M6.22,11.02C6.22,11.02 2.5,7.24 2.5,7.24 2.5,7.24 4.05,5.71 4.05,5.71 4.05,5.71 5.97,7.65 5.97,7.65 5.97,7.65 10.52,1.38 10.52,1.38 10.52,1.38 13.19,1.38 13.19,1.38 13.19,1.38 6.22,11.02 6.22,11.02 6.22,11.02 6.22,11.02 6.22,11.02z"
+                                  IsVisible="False" />
+                            <Rectangle Name="indeterminateMark"
+                                       Margin="3"
+                                       Fill="{DynamicResource CilCheckBoxGlyph}"
+                                       IsVisible="False" />
                         </Grid>
-                        <Border x:Name="paddingBorder" Grid.Column="1" Background="Transparent" Width="6" Visibility="Collapsed" />
-                        <ContentPresenter
-                            x:Name="contentPresenter"
-                            RecognizesAccessKey="True"
-                            Grid.Column="2"
-                            Margin="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            Focusable="False" />
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="HasContent" Value="True">
-                            <Setter Property="Padding" Value="0,1,0,0" />
-                            <Setter TargetName="paddingBorder" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="true">
-                            <Setter TargetName="optionMark" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                        <Trigger Value="{x:Null}" Property="IsChecked">
-                            <Setter TargetName="indeterminateMark" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBackgroundDisabled}" Property="Background" />
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBorderDisabled}" Property="BorderBrush" />
-                            <Setter TargetName="optionMark" Value="{DynamicResource CilCheckBoxGlyphDisabled}" Property="Fill" />
-                            <Setter Value="{DynamicResource CilCheckBoxTextDisabled}" Property="Foreground" />
-                        </Trigger>
-                        <Trigger Property="IsFocused" Value="True">
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBackgroundFocused}" Property="Background" />
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBorderFocused}" Property="BorderBrush" />
-                            <Setter TargetName="optionMark" Value="{DynamicResource CilCheckBoxGlyphFocused}" Property="Fill" />
-                            <Setter Value="{DynamicResource CilCheckBoxTextFocused}" Property="Foreground" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBackgroundHover}" Property="Background" />
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBorderHover}" Property="BorderBrush" />
-                            <Setter TargetName="optionMark" Value="{DynamicResource CilCheckBoxGlyphHover}" Property="Fill" />
-                            <Setter Value="{DynamicResource CilCheckBoxTextHover}" Property="Foreground" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBackgroundPressed}" Property="Background" />
-                            <Setter TargetName="checkBoxBorder" Value="{DynamicResource CilCheckBoxBorderPressed}" Property="BorderBrush" />
-                            <Setter TargetName="optionMark" Value="{DynamicResource CilCheckBoxGlyphPressed}" Property="Fill" />
-                            <Setter Value="{DynamicResource CilCheckBoxTextPressed}" Property="Foreground" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
+                    <Border Name="paddingBorder"
+                            Grid.Column="1"
+                            Background="Transparent"
+                            Width="6"
+                            IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Grid.Column="2"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                      RecognizesAccessKey="True"
+                                      Focusable="False" />
+                </Grid>
+            </ControlTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilButtonStyle"
-           TargetType="{x:Type Button}">
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Style Selector="^:checked /template/ Path#optionMark">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:indeterminate /template/ Rectangle#indeterminateMark">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource CilCheckBoxTextDisabled}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CilCheckBoxBackgroundDisabled}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CilCheckBoxBorderDisabled}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CilCheckBoxGlyphDisabled}" />
+            </Style>
+        </Style>
+        <Style Selector="^:focus">
+            <Setter Property="Foreground" Value="{DynamicResource CilCheckBoxTextFocused}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CilCheckBoxBackgroundFocused}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CilCheckBoxBorderFocused}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CilCheckBoxGlyphFocused}" />
+            </Style>
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource CilCheckBoxTextHover}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CilCheckBoxBackgroundHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CilCheckBoxBorderHover}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CilCheckBoxGlyphHover}" />
+            </Style>
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Foreground" Value="{DynamicResource CilCheckBoxTextPressed}" />
+            <Style Selector="^ /template/ Border#checkBoxBorder">
+                <Setter Property="Background" Value="{DynamicResource CilCheckBoxBackgroundPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CilCheckBoxBorderPressed}" />
+            </Style>
+            <Style Selector="^ /template/ Path#optionMark">
+                <Setter Property="Fill" Value="{DynamicResource CilCheckBoxGlyphPressed}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CilButtonStyle" TargetType="Button">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="Background" Value="{DynamicResource CilButton}" />
         <Setter Property="Foreground" Value="{DynamicResource CilButtonText}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorder}" />
@@ -264,296 +250,194 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Validation.ErrorTemplate">
-            <Setter.Value>
-                <ControlTemplate>
-                    <Border BorderBrush="{DynamicResource CilButtonErrorBorder}" BorderThickness="1">
-                        <AdornedElementPlaceholder />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ButtonBase}">
-                    <Border
+            <ControlTemplate>
+                <Border Name="border"
                         BorderThickness="{TemplateBinding BorderThickness}"
                         Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        SnapsToDevicePixels="True">
-                        <ContentPresenter
-                            RecognizesAccessKey="True"
-                            Margin="{TemplateBinding Padding}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            Focusable="False">
-                        </ContentPresenter>
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
+                        BorderBrush="{TemplateBinding BorderBrush}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      RecognizesAccessKey="True"
+                                      Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Focusable="False" />
+                </Border>
+            </ControlTemplate>
         </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="Background" Value="{DynamicResource CilButtonFocused}" />
-                <Setter Property="Foreground" Value="{DynamicResource CilButtonFocusedText}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorderFocused}" />
-            </Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource CilButtonHover}" />
-                <Setter Property="Foreground" Value="{DynamicResource CilButtonHoverText}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorderHover}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource CilButtonPressed}" />
-                <Setter Property="Foreground" Value="{DynamicResource CilButtonPressedText}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorderPressed}" />
-            </Trigger>
-            <Trigger Property="Validation.HasError" Value="true">
-                <!-- OneTime is used to prevent a memory leak since ValidationError doesn't impl INotifyPropertyChanged and gets stored in a static: System.ComponentModel.ReflectTypeDescriptionProvider._propertyCache
-                     It holds a reference to the DataContext -->
-                <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Mode=OneTime, Path=(Validation.Errors)[0].ErrorContent}"/>
-                <Setter Property="Background" Value="{DynamicResource CilButtonErrorBackground}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource CilButtonErrorBackground}" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="CilListBoxItemStyle"
-           TargetType="{x:Type ListBoxItem}">
-        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Style Selector="^:focus">
+            <Setter Property="Background" Value="{DynamicResource CilButtonFocused}" />
+            <Setter Property="Foreground" Value="{DynamicResource CilButtonFocusedText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorderFocused}" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{DynamicResource CilButtonHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource CilButtonHoverText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorderHover}" />
+        </Style>
+        <Style Selector="^:pressed">
+            <Setter Property="Background" Value="{DynamicResource CilButtonPressed}" />
+            <Setter Property="Foreground" Value="{DynamicResource CilButtonPressedText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilButtonBorderPressed}" />
+        </Style>
+        <!-- An input error: error background, an error border and the error as the tool tip -->
+        <Style Selector="^:error">
+            <Setter Property="Background" Value="{DynamicResource CilButtonErrorBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilButtonErrorBackground}" />
+            <Setter Property="ToolTip.Tip">
+                <Template>
+                    <ItemsControl ItemsSource="{Binding $parent[Button].(DataValidationErrors.Errors)}" />
+                </Template>
+            </Setter>
+            <Style Selector="^ /template/ Border#border">
+                <Setter Property="BorderBrush" Value="{DynamicResource CilButtonErrorBorder}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+    <!-- List box items. A selected item has another colour while its list box doesn't have the keyboard focus (the
+         template's active class). -->
+    <ControlTheme x:Key="CilListBoxItemStyle" TargetType="ListBoxItem">
         <Setter Property="Padding" Value="4,1" />
-        <Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
-        <Setter Property="VerticalContentAlignment" Value="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                    <Border x:Name="Bd" 
-                        BorderBrush="{TemplateBinding BorderBrush}" 
-                        BorderThickness="{TemplateBinding BorderThickness}" 
-                        Background="{TemplateBinding Background}" 
-                        Padding="{TemplateBinding Padding}" 
-                        SnapsToDevicePixels="true">
-                        <ContentPresenter 
-                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Classes.active="{Binding $parent[ListBox].IsKeyboardFocusWithin}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Background="{TemplateBinding Background}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#Bd">
+            <Setter Property="Background" Value="{DynamicResource CilListBoxItem.MouseOver.Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilListBoxItem.MouseOver.Border}" />
+        </Style>
+        <Style Selector="^:selected /template/ Border#Bd">
+            <Setter Property="Background" Value="{DynamicResource CilListBoxItem.SelectedInactive.Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilListBoxItem.SelectedInactive.Border}" />
+        </Style>
+        <Style Selector="^:selected /template/ Border#Bd.active">
+            <Setter Property="Background" Value="{DynamicResource CilListBoxItem.SelectedActive.Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilListBoxItem.SelectedActive.Border}" />
+        </Style>
+        <Style Selector="^:disabled /template/ Border#Bd">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CilListBoxStyle" TargetType="ListBox">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource TEInheritedTextBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CilListBoxBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource TEInheritedTextForeground}" />
+        <Setter Property="FontFamily" Value="{DynamicResource TextEditorFontFamily}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="1">
+                    <ScrollViewer Name="PART_ScrollViewer"
+                                  Padding="{TemplateBinding Padding}"
+                                  Focusable="False"
+                                  AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
+                                  HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                                  VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:disabled /template/ Border#Bd">
+            <Setter Property="Background" Value="{DynamicResource SystemColorsControl}" />
+        </Style>
+    </ControlTheme>
+    <!-- The tables: the standard table look with the editor's background; the rows alternate between two colours -->
+    <ControlTheme x:Key="CilListViewStyle" TargetType="TableView" BasedOn="{StaticResource {x:Type TableView}}">
+        <Setter Property="Background" Value="{DynamicResource TEInheritedTextBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewBorder}" />
+    </ControlTheme>
+    <ControlTheme x:Key="CilListViewItemStyle" TargetType="TableViewRow">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Rectangle StrokeThickness="1" Stroke="{DynamicResource CilGridViewListViewItemFocusVisualStroke}" />
+            </FocusAdornerTemplate>
+        </Setter>
+        <Setter Property="Background" Value="{DynamicResource CilListViewItem0}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Margin" Value="0,0,0,1" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Classes.active="{Binding $parent[TableView].IsKeyboardFocusWithin}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        Background="{TemplateBinding Background}">
+                    <Border Name="InnerBorder" BorderThickness="1">
+                        <TableViewCellsPresenter Name="PART_CellsPresenter"
+                                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
-                    <ControlTemplate.Triggers>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CilListBoxItem.MouseOver.Background}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource CilListBoxItem.MouseOver.Border}" />
-                        </MultiTrigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="Selector.IsSelectionActive" Value="False" />
-                                <Condition Property="IsSelected" Value="True" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CilListBoxItem.SelectedInactive.Background}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource CilListBoxItem.SelectedInactive.Border}" />
-                        </MultiTrigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="Selector.IsSelectionActive" Value="True" />
-                                <Condition Property="IsSelected" Value="True" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CilListBoxItem.SelectedActive.Background}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource CilListBoxItem.SelectedActive.Border}" />
-                        </MultiTrigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource SystemColorsGrayText}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
+                </Border>
+            </ControlTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilListBoxStyle"
-           TargetType="{x:Type ListBox}">
-        <Setter Property="FocusVisualStyle"
-                Value="{x:Null}" />
-        <Setter Property="Background"
-                Value="{DynamicResource TEInheritedTextBackground}"/>
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource CilListBoxBorder}"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="Foreground"
-                Value="{DynamicResource TEInheritedTextForeground}"/>
-        <Setter Property="FontFamily"
-                Value="{DynamicResource TextEditorFontFamily}" />
-        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
-                Value="Auto"/>
-        <Setter Property="ScrollViewer.VerticalScrollBarVisibility"
-                Value="Auto"/>
-        <Setter Property="ScrollViewer.CanContentScroll"
-                Value="true"/>
-        <Setter Property="ScrollViewer.PanningMode"
-                Value="Both"/>
-        <Setter Property="Stylus.IsFlicksEnabled"
-                Value="False"/>
-        <Setter Property="VerticalContentAlignment"
-                Value="Center"/>
+        <Style Selector="^:nth-child(2n)">
+            <Setter Property="Background" Value="{DynamicResource CilListViewItem1}" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Background" Value="{DynamicResource CilGridViewListItemHoverFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewItemContainerMouseOverHoverBorder}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="Background" Value="{DynamicResource CilGridViewListItemSelectedInactiveFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewItemContainerSelectedInactiveBorder}" />
+        </Style>
+        <Style Selector="^:selected /template/ Border#Bd.active">
+            <Setter Property="Background" Value="{DynamicResource CilGridViewListItemSelectedFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewItemContainerSelectedBorder}" />
+        </Style>
+        <Style Selector="^:selected:pointerover">
+            <Setter Property="Background" Value="{DynamicResource CilGridViewListItemSelectedHoverFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewItemContainerSelectedMouseOverBorder}" />
+            <Style Selector="^ /template/ Border#Bd">
+                <Setter Property="Background" Value="{DynamicResource CilGridViewListItemSelectedHoverFill}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewItemContainerSelectedMouseOverBorder}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+    <!-- Covers the whole combo box and opens its drop-down; it draws nothing -->
+    <ControlTheme x:Key="CilToolBarComboBoxTransparentButtonStyle" TargetType="ToggleButton">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ClickMode" Value="Press" />
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ListBox}">
-                    <Border Name="Bd"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            SnapsToDevicePixels="true"
-                            Padding="1">
-                        <ScrollViewer Padding="{TemplateBinding Padding}"
-                                      Style="{StaticResource CilListBoxScrollViewerStyle}">
-                            <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                        </ScrollViewer>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled"
-                                 Value="false">
-                            <Setter TargetName="Bd"
-                                    Property="Background"
-                                    Value="{DynamicResource SystemColorsControl}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
+            <ControlTemplate>
+                <Grid Background="Transparent" />
+            </ControlTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilListViewStyle"
-           TargetType="{x:Type ListView}"
-           BasedOn="{StaticResource {x:Type ListView}}">
-        <Setter Property="Background" Value="{DynamicResource TEInheritedTextBackground}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CilGridViewBorder}"/>
-        <Setter Property="AlternationCount" Value="2"/>
-    </Style>
-    <Style x:Key="CilListViewItemFocusVisual">
-        <Setter Property="Control.Template">
-            <Setter.Value>
-                <ControlTemplate>
-                    <Rectangle StrokeThickness="1"
-                               RadiusX="0"
-                               RadiusY="0"
-                               Stroke="{DynamicResource CilGridViewListViewItemFocusVisualStroke}"/>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="CilListViewItemStyle"
-           TargetType="{x:Type ListViewItem}">
-        <Setter Property="FocusVisualStyle"
-                Value="{StaticResource CilListViewItemFocusVisual}"/>
-        <Setter Property="Background"
-                Value="{DynamicResource CilListViewItem0}"/>
-        <Setter Property="BorderBrush"
-                Value="Transparent"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="Margin"
-                Value="0,0,0,1"/>
-        <Setter Property="Padding"
-                Value="5,2,5,2"/>
-        <Setter Property="VerticalContentAlignment"
-                Value="Stretch"/>
-        <Setter Property="HorizontalContentAlignment"
-                Value="Stretch"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ListViewItem}">
-                    <Border BorderThickness="{TemplateBinding BorderThickness}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            Background="{TemplateBinding Background}"
-                            SnapsToDevicePixels="true">
-                        <Border Name="InnerBorder"
-                                BorderThickness="1">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition MaxHeight="11"/>
-                                    <RowDefinition/>
-                                </Grid.RowDefinitions>
-                                <GridViewRowPresenter Grid.RowSpan="2"
-                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                      SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                            </Grid>
-                        </Border>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                            <Setter Property="Background" Value="{DynamicResource CilListViewItem1}"/>
-                        </Trigger>
-                        <Trigger Property="IsMouseOver"
-                                 Value="true">
-                            <Setter Property="Background"
-                                    Value="{DynamicResource CilGridViewListItemHoverFill}"/>
-                            <Setter Property="BorderBrush"
-                                    Value="{DynamicResource CilGridViewItemContainerMouseOverHoverBorder}"/>
-                        </Trigger>
-                        <Trigger Property="IsSelected"
-                                 Value="true">
-                            <Setter Property="Background"
-                                    Value="{DynamicResource CilGridViewListItemSelectedFill}"/>
-                            <Setter Property="BorderBrush"
-                                    Value="{DynamicResource CilGridViewItemContainerSelectedBorder}"/>
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsSelected"
-                                           Value="true"/>
-                                <Condition Property="Selector.IsSelectionActive"
-                                           Value="false"/>
-                            </MultiTrigger.Conditions>
-                            <Setter Property="Background"
-                                    Value="{DynamicResource CilGridViewListItemSelectedInactiveFill}"/>
-                            <Setter Property="BorderBrush"
-                                    Value="{DynamicResource CilGridViewItemContainerSelectedInactiveBorder}"/>
-                        </MultiTrigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsSelected"
-                                           Value="true"/>
-                                <Condition Property="IsMouseOver"
-                                           Value="true"/>
-                            </MultiTrigger.Conditions>
-                            <Setter Property="Background"
-                                    Value="{DynamicResource CilGridViewListItemSelectedHoverFill}"/>
-                            <Setter Property="BorderBrush"
-                                    Value="{DynamicResource CilGridViewItemContainerSelectedMouseOverBorder}"/>
-                        </MultiTrigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="CilToolBarComboBoxTransparentButtonStyle"
-           TargetType="{x:Type ToggleButton}">
-        <Setter Property="MinWidth"
-                Value="0"/>
-        <Setter Property="MinHeight"
-                Value="0"/>
-        <Setter Property="Width"
-                Value="Auto"/>
-        <Setter Property="Background"
-                Value="Transparent"/>
-        <Setter Property="Focusable"
-                Value="false"/>
-        <Setter Property="ClickMode"
-                Value="Press"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ToggleButton}">
-                    <Grid Background="Transparent" />
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="CilComboBoxItemStyle"
-           TargetType="{x:Type ComboBoxItem}">
+    </ControlTheme>
+    <ControlTheme x:Key="CilComboBoxItemStyle" TargetType="ComboBoxItem">
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Background" Value="Transparent" />
@@ -561,225 +445,132 @@
         <Setter Property="FontStyle" Value="{DynamicResource TEInheritedTextFontStyle}" />
         <Setter Property="FontWeight" Value="{DynamicResource TEInheritedTextFontWeight}" />
         <Setter Property="Margin" Value="2,0" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <!-- The same padding as the list box items (CilListBoxItemStyle) -->
+        <Setter Property="Padding" Value="4,1" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
-                    <Border
-                        x:Name="Bd"
+            <ControlTemplate>
+                <Border Name="Bd"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}"
-                        Padding="{TemplateBinding Padding}"
-                        SnapsToDevicePixels="True">
-                        <ContentPresenter
-                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Bd" Value="{DynamicResource CilComboBoxListItemBackgroundHover}" Property="Background" />
-                            <Setter TargetName="Bd" Value="{DynamicResource CilComboBoxListItemBorderHover}" Property="BorderBrush" />
-                            <Setter TargetName="Bd" Value="{DynamicResource CilComboBoxListItemTextHover}" Property="TextElement.Foreground" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Border>
+            </ControlTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilComboBoxStyle"
-           BasedOn="{StaticResource {x:Type ComboBox}}"
-           TargetType="{x:Type ComboBox}">
-        <Setter Property="ItemContainerStyle"
-                Value="{StaticResource CilComboBoxItemStyle}"/>
-        <Setter Property="Foreground"
-                Value="{DynamicResource TEInheritedTextForeground}"/>
-        <Setter Property="Background"
-                Value="{DynamicResource TETextInheritedTextBackground}"/>
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource TETextInheritedTextBackground}"/>
-        <Setter Property="FontStyle"
-                Value="{DynamicResource TEInheritedTextFontStyle}" />
-        <Setter Property="FontWeight"
-                Value="{DynamicResource TEInheritedTextFontWeight}" />
-        <Setter Property="FontFamily"
-                Value="{DynamicResource TextEditorFontFamily}" />
-        <Setter Property="FocusVisualStyle"
-                Value="{x:Null}"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="Margin"
-                Value="1,0"/>
-        <Setter Property="Padding"
-                Value="0"/>
-        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
-                Value="Auto"/>
-        <Setter Property="ScrollViewer.VerticalScrollBarVisibility"
-                Value="Auto"/>
-        <Setter Property="ScrollViewer.CanContentScroll"
-                Value="true"/>
-        <Setter Property="ScrollViewer.PanningMode"
-                Value="Both"/>
-        <Setter Property="Stylus.IsFlicksEnabled"
-                Value="False"/>
-        <Setter Property="HorizontalAlignment"
-                Value="Stretch"/>
-        <Setter Property="VerticalAlignment"
-                Value="Stretch"/>
-        <Setter Property="MinHeight"
-                Value="18"/>
-        <Setter Property="Validation.ErrorTemplate">
-            <Setter.Value>
-                <ControlTemplate>
-                    <Border BorderBrush="{DynamicResource CilComboBoxErrorBorder}" BorderThickness="1">
-                        <AdornedElementPlaceholder />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Style Selector="^:pointerover /template/ Border#Bd, ^:focus /template/ Border#Bd">
+            <Setter Property="Background" Value="{DynamicResource CilComboBoxListItemBackgroundHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxListItemBorderHover}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource CilComboBoxListItemTextHover}" />
+        </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CilComboBoxStyle" TargetType="ComboBox">
+        <Setter Property="ItemContainerTheme" Value="{StaticResource CilComboBoxItemStyle}" />
+        <Setter Property="Foreground" Value="{DynamicResource TEInheritedTextForeground}" />
+        <Setter Property="Background" Value="{DynamicResource TETextInheritedTextBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TETextInheritedTextBackground}" />
+        <Setter Property="FontStyle" Value="{DynamicResource TEInheritedTextFontStyle}" />
+        <Setter Property="FontWeight" Value="{DynamicResource TEInheritedTextFontWeight}" />
+        <Setter Property="FontFamily" Value="{DynamicResource TextEditorFontFamily}" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Margin" Value="1,0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="18" />
         <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ComboBox}">
-                    <Grid SnapsToDevicePixels="true">
-                        <Grid Grid.IsSharedSizeScope="true">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Border x:Name="Bg" Background="{TemplateBinding Background}"/>
-                            <Border Margin="1">
-                                <ContentPresenter x:Name="ContentSite"
-                                                  Content="{TemplateBinding SelectionBoxItem}"
-                                                  ContentTemplate="{TemplateBinding mbody:ComboBoxAttachedProps.SelectionBoxItemTemplate}"
-                                                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                                  Margin="{TemplateBinding Padding}"
-                                                  VerticalAlignment="Center"
-                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                            </Border>
-                            <Border Name="Border"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"/>
-                            <ToggleButton Style="{StaticResource CilToolBarComboBoxTransparentButtonStyle}"
-                                          IsChecked="{Binding Path=IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}"/>
-                        </Grid>
-                        <Popup Name="PART_Popup"
-                               AllowsTransparency="true"
-                               Placement="Bottom"
-                               IsOpen="{Binding Path=IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent}}"
-                               Focusable="false"
-                               PopupAnimation="{DynamicResource {x:Static SystemParameters.ComboBoxPopupAnimationKey}}">
-                            <theme:SystemDropShadowChrome Name="Shdw"
-                                                          Color="Transparent"
-                                                          MinWidth="{TemplateBinding ActualWidth}"
-                                                          MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                <Border x:Name="DropDownBorder"
-                                        Background="{TemplateBinding Background}"
-                                        Margin="0 1 0 0"
-                                        BorderThickness="1"
-                                        BorderBrush="{DynamicResource CilComboBoxListBorder}">
-                                    <ScrollViewer Name="DropDownScrollViewer">
-                                      <Grid RenderOptions.ClearTypeHint="Enabled"
-                                            Background="{DynamicResource CilComboBoxListBackground}">
-                                        <Canvas Height="0" Width="0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                            <Rectangle
-                                                Name="OpaqueRect"
-                                                Height="{Binding ElementName=DropDownBorder,Path=ActualHeight}"
-                                                Width="{Binding ElementName=DropDownBorder,Path=ActualWidth}"
-                                                Fill="{Binding ElementName=DropDownBorder,Path=Background}" />
-                                        </Canvas>
-                                        <ItemsPresenter Name="ItemsPresenter" KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                      </Grid>
-                                    </ScrollViewer>
-                                </Border>
-                            </theme:SystemDropShadowChrome>
-                        </Popup>
+            <ControlTemplate>
+                <Grid>
+                    <Grid>
+                        <Border Name="Bg" Background="{TemplateBinding Background}" />
+                        <Border Margin="1">
+                            <ContentPresenter Name="ContentSite"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <Border Name="Border"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                BorderBrush="{TemplateBinding BorderBrush}" />
+                        <ToggleButton Theme="{StaticResource CilToolBarComboBoxTransparentButtonStyle}"
+                                      IsChecked="{TemplateBinding IsDropDownOpen, Mode=TwoWay}" />
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="ComboBox.IsDropDownOpen" Value="True">
-                            <Setter TargetName="Border"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource CilComboBoxBorderPressed}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource CilComboBoxBorderHover}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocusWithin"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource CilComboBoxBorderFocused}" />
-                        </Trigger>
-                        <Trigger SourceName="PART_Popup"
-                                 Property="Popup.HasDropShadow"
-                                 Value="true">
-                            <Setter TargetName="Shdw"
-                                    Property="Margin"
-                                    Value="0,0,5,5"/>
-                            <Setter TargetName="Shdw"
-                                    Property="SnapsToDevicePixels"
-                                    Value="true"/>
-                            <Setter TargetName="Shdw"
-                                    Property="Color"
-                                    Value="{DynamicResource ControlShadow}"/>
-                        </Trigger>
-                        <Trigger SourceName="DropDownScrollViewer"
-                                 Property="ScrollViewer.CanContentScroll"
-                                 Value="false" >
-                            <Setter TargetName="OpaqueRect"
-                                    Property="Canvas.Top"
-                                    Value="{Binding ElementName=DropDownScrollViewer, Path=VerticalOffset}" />
-                            <Setter TargetName="OpaqueRect"
-                                    Property="Canvas.Left"
-                                    Value="{Binding ElementName=DropDownScrollViewer, Path=HorizontalOffset}" />
-                        </Trigger>
-                        <Trigger Property="HasItems"
-                                 Value="false">
-                            <Setter TargetName="DropDownBorder"
-                                    Property="MinHeight"
-                                    Value="95"/>
-                        </Trigger>
-                        <Trigger Property="Validation.HasError" Value="true">
-                            <!-- OneTime is used to prevent a memory leak since ValidationError doesn't impl INotifyPropertyChanged and gets stored in a static: System.ComponentModel.ReflectTypeDescriptionProvider._propertyCache
-                                 It holds a reference to the DataContext -->
-                            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Mode=OneTime, Path=(Validation.Errors)[0].ErrorContent}"/>
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource CilComboBoxErrorBackground}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxErrorBackground}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
+                    <Popup Name="PART_Popup"
+                           Placement="Bottom"
+                           MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                           MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                           IsLightDismissEnabled="True"
+                           IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                           PlacementTarget="{TemplateBinding}"
+                           VerticalOffset="1"
+                           InheritsTransform="True">
+                        <Border Name="DropDownBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource CilComboBoxListBorder}">
+                            <ScrollViewer Name="DropDownScrollViewer"
+                                          HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                                          VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+                                          IsScrollChainingEnabled="False">
+                                <Grid Background="{DynamicResource CilComboBoxListBackground}">
+                                    <ItemsPresenter Name="PART_ItemsPresenter"
+                                                    ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </ControlTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilComboBoxVirtualizationStyle"
-           BasedOn="{StaticResource CilComboBoxStyle}"
-           TargetType="{x:Type ComboBox}">
+        <Style Selector="^:dropdownopen /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxBorderPressed}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxBorderHover}" />
+        </Style>
+        <Style Selector="^:focus-within /template/ Border#Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxBorderFocused}" />
+        </Style>
+        <Style Selector="^:empty /template/ Border#DropDownBorder">
+            <Setter Property="MinHeight" Value="95" />
+        </Style>
+        <!-- An invalid selection: error background, an error border and the error as the tool tip -->
+        <Style Selector="^:error">
+            <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxErrorBackground}" />
+            <Setter Property="ToolTip.Tip">
+                <Template>
+                    <ItemsControl ItemsSource="{Binding $parent[ComboBox].(DataValidationErrors.Errors)}" />
+                </Template>
+            </Setter>
+            <Style Selector="^ /template/ Border#Bg">
+                <Setter Property="Background" Value="{DynamicResource CilComboBoxErrorBackground}" />
+            </Style>
+            <Style Selector="^ /template/ Border#Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource CilComboBoxErrorBorder}" />
+            </Style>
+        </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CilComboBoxVirtualizationStyle" TargetType="ComboBox" BasedOn="{StaticResource CilComboBoxStyle}">
         <!-- We need virtualization or it will take too long to open the combo box if it contains all instructions. -->
         <Setter Property="ItemsPanel">
-            <Setter.Value>
-                <ItemsPanelTemplate>
-                    <VirtualizingStackPanel />
-                </ItemsPanelTemplate>
-            </Setter.Value>
+            <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
         </Setter>
-    </Style>
-    <Style x:Key="CilCatchHandlerTypeComboBoxStyle"
-           BasedOn="{StaticResource CilComboBoxStyle}"
-           TargetType="{x:Type ComboBox}">
-    </Style>
-    <Style x:Key="CilOpCodeComboBoxStyle"
-           BasedOn="{StaticResource CilComboBoxStyle}"
-           TargetType="{x:Type ComboBox}">
-    </Style>
-    <Style x:Key="CilOperandComboBoxStyle"
-           BasedOn="{StaticResource CilComboBoxVirtualizationStyle}"
-           TargetType="{x:Type ComboBox}">
-    </Style>
-    <Style x:Key="CilEHComboBoxStyle"
-           BasedOn="{StaticResource CilComboBoxVirtualizationStyle}"
-           TargetType="{x:Type ComboBox}">
-    </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CilCatchHandlerTypeComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource CilComboBoxStyle}" />
+    <ControlTheme x:Key="CilOpCodeComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource CilComboBoxStyle}" />
+    <ControlTheme x:Key="CilOperandComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource CilComboBoxVirtualizationStyle}" />
+    <ControlTheme x:Key="CilEHComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource CilComboBoxVirtualizationStyle}" />
 
 </ResourceDictionary>
