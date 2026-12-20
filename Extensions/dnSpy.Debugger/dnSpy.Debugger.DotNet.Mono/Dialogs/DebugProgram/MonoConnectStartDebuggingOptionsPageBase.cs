@@ -18,6 +18,7 @@
 */
 
 using System;
+using System.Collections;
 using System.ComponentModel;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.DotNet.Mono;
@@ -25,7 +26,7 @@ using dnSpy.Contracts.Debugger.StartDebugging.Dialog;
 using dnSpy.Contracts.MVVM;
 
 namespace dnSpy.Debugger.DotNet.Mono.Dialogs.DebugProgram {
-	abstract class MonoConnectStartDebuggingOptionsPageBase : StartDebuggingOptionsPage, IDataErrorInfo {
+	abstract class MonoConnectStartDebuggingOptionsPageBase : StartDebuggingOptionsPage, INotifyDataErrorInfo {
 		public sealed override object? UIObject => this;
 
 		public string? Address {
@@ -108,8 +109,20 @@ namespace dnSpy.Debugger.DotNet.Mono.Dialogs.DebugProgram {
 			return options;
 		}
 
-		string IDataErrorInfo.Error => throw new NotImplementedException();
-		string IDataErrorInfo.this[string columnName] => Verify(columnName);
+		// Bindings read the error again when PropertyChanged is raised for the bound property; no other change is reported
+		event EventHandler<DataErrorsChangedEventArgs>? INotifyDataErrorInfo.ErrorsChanged {
+			add { }
+			remove { }
+		}
+
+		bool INotifyDataErrorInfo.HasErrors => !IsValid;
+
+		IEnumerable INotifyDataErrorInfo.GetErrors(string? propertyName) {
+			if (string.IsNullOrEmpty(propertyName))
+				return Array.Empty<string>();
+			var error = Verify(propertyName);
+			return string.IsNullOrEmpty(error) ? Array.Empty<string>() : new[] { error };
+		}
 
 		public override bool SupportsDebugEngine(Guid engineGuid, out double order) {
 			order = 0;

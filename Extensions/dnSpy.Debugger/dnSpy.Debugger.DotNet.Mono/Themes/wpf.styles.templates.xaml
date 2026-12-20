@@ -16,13 +16,14 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:p="clr-namespace:dnSpy.Debugger.DotNet.Mono.Properties"
-                    xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-                    xmlns:dbgprog="clr-namespace:dnSpy.Debugger.DotNet.Mono.Dialogs.DebugProgram">
+                    xmlns:p="using:dnSpy.Debugger.DotNet.Mono.Properties"
+                    xmlns:img="using:dnSpy.Contracts.Images"
+                    xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+                    xmlns:dbgprog="using:dnSpy.Debugger.DotNet.Mono.Dialogs.DebugProgram">
 
-    <DataTemplate DataType="{x:Type dbgprog:MonoStartDebuggingOptionsPage}">
+    <DataTemplate x:Key="{x:Type dbgprog:MonoStartDebuggingOptionsPage}" x:DataType="dbgprog:MonoStartDebuggingOptionsPage">
         <Grid Grid.Row="0" Margin="0 0 0 0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -39,34 +40,34 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Assembly}" Target="{Binding ElementName=exeTextBox}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="exeTextBox" Text="{Binding Filename, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Grid.Row="0" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding PickFilenameCommand}" />
+            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Assembly}" Target="{Binding #exeTextBox}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="exeTextBox" Text="{Binding Filename}" />
+            <Button Grid.Row="0" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding PickFilenameCommand}" />
 
-            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Args}" Target="{Binding ElementName=argsTextBox}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="argsTextBox" Text="{Binding CommandLine, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Args}" Target="{Binding #argsTextBox}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="argsTextBox" Text="{Binding CommandLine}" />
 
-            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_WorkingDir}" Target="{Binding ElementName=cwdTextBox}" />
-            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="cwdTextBox" Text="{Binding WorkingDirectory, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Grid.Row="2" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding PickWorkingDirectoryCommand}" />
+            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_WorkingDir}" Target="{Binding #cwdTextBox}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="cwdTextBox" Text="{Binding WorkingDirectory}" />
+            <Button Grid.Row="2" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding PickWorkingDirectoryCommand}" />
 
-            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Environment}" Target="{Binding ElementName=envTextBox}" />
+            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Environment}" Target="{Binding #envTextBox}" />
             <TextBox Grid.Row="3" Grid.Column="1" Margin="5 5 0 0" Name="envTextBox" Text="{Binding EnvironmentString, Mode=OneWay}" IsReadOnly="True" />
-            <Button Grid.Row="3" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding EditEnvironmentCommand}" />
+            <Button Grid.Row="3" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding EditEnvironmentCommand}" />
 
-            <Label Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" Content="_mono.exe" Target="{Binding ElementName=monoExeTextBox}" />
-            <TextBox Grid.Row="4" Grid.Column="1" Margin="5 5 0 0" Name="monoExeTextBox" Text="{Binding MonoExePath, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Grid.Row="4" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding PickMonoExePathCommand}" />
+            <Label Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" Content="_mono.exe" Target="{Binding #monoExeTextBox}" />
+            <TextBox Grid.Row="4" Grid.Column="1" Margin="5 5 0 0" Name="monoExeTextBox" Text="{Binding MonoExePath}" />
+            <Button Grid.Row="4" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding PickMonoExePathCommand}" />
 
-            <Label Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding ElementName=portTextBox}" />
-            <TextBox Grid.Row="5" Grid.Column="1" Margin="5 5 0 0" Name="portTextBox" Text="{Binding ConnectionPort.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding #portTextBox}" />
+            <TextBox Grid.Row="5" Grid.Column="1" Margin="5 5 0 0" Name="portTextBox" Text="{Binding ConnectionPort.StringValue}" />
 
-            <Label Grid.Row="6" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_BreakAt}" Target="{Binding ElementName=breakComboBox}" />
-            <ComboBox Grid.Row="6" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="breakComboBox" DisplayMemberPath="Name" ItemsSource="{Binding BreakProcessKindVM.Items}" SelectedIndex="{Binding BreakProcessKindVM.SelectedIndex}" VerticalContentAlignment="Center" />
+            <Label Grid.Row="6" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_BreakAt}" Target="{Binding #breakComboBox}" />
+            <ComboBox Grid.Row="6" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="breakComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding BreakProcessKindVM.Items}" SelectedIndex="{Binding BreakProcessKindVM.SelectedIndex}" VerticalContentAlignment="Center" />
         </Grid>
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type dbgprog:MonoConnectStartDebuggingOptionsPage}">
+    <DataTemplate x:Key="{x:Type dbgprog:MonoConnectStartDebuggingOptionsPage}" x:DataType="dbgprog:MonoConnectStartDebuggingOptionsPage">
         <Grid Grid.Row="0" Margin="0 0 0 0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -80,20 +81,20 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_IP_Address}" Target="{Binding ElementName=ipAddressTextBox}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="ipAddressTextBox" Text="{Binding Address, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_IP_Address}" Target="{Binding #ipAddressTextBox}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="ipAddressTextBox" Text="{Binding Address}" />
 
-            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding ElementName=ipPortTextBox}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="ipPortTextBox" Text="{Binding ConnectionPort.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding #ipPortTextBox}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="ipPortTextBox" Text="{Binding ConnectionPort.StringValue}" />
 
             <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="5 5 0 0" IsChecked="{Binding ProcessIsSuspended}" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ProcessIsSuspended}" />
 
-            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_BreakAt}" Target="{Binding ElementName=breakComboBox}" />
-            <ComboBox Grid.Row="3" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="breakComboBox" DisplayMemberPath="Name" ItemsSource="{Binding BreakProcessKindVM.Items}" SelectedIndex="{Binding BreakProcessKindVM.SelectedIndex}" VerticalContentAlignment="Center" />
+            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_BreakAt}" Target="{Binding #breakComboBox}" />
+            <ComboBox Grid.Row="3" Grid.Column="1" Margin="5 5 0 0" HorizontalAlignment="Stretch" Name="breakComboBox" DisplayMemberBinding="{Binding Name, x:DataType=mvvm:EnumVM}" ItemsSource="{Binding BreakProcessKindVM.Items}" SelectedIndex="{Binding BreakProcessKindVM.SelectedIndex}" VerticalContentAlignment="Center" />
         </Grid>
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type dbgprog:UnityStartDebuggingOptionsPage}">
+    <DataTemplate x:Key="{x:Type dbgprog:UnityStartDebuggingOptionsPage}" x:DataType="dbgprog:UnityStartDebuggingOptionsPage">
         <Grid Grid.Row="0" Margin="0 0 0 0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -112,26 +113,26 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Executable}" Target="{Binding ElementName=exeTextBox}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="exeTextBox" Text="{Binding Filename, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Grid.Row="0" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding PickFilenameCommand}" />
+            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Executable}" Target="{Binding #exeTextBox}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="exeTextBox" Text="{Binding Filename}" />
+            <Button Grid.Row="0" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding PickFilenameCommand}" />
 
-            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Args}" Target="{Binding ElementName=argsTextBox}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="argsTextBox" Text="{Binding CommandLine, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Args}" Target="{Binding #argsTextBox}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="argsTextBox" Text="{Binding CommandLine}" />
 
-            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_WorkingDir}" Target="{Binding ElementName=cwdTextBox}" />
-            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="cwdTextBox" Text="{Binding WorkingDirectory, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
-            <Button Grid.Row="2" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding PickWorkingDirectoryCommand}" />
+            <Label Grid.Row="2" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_WorkingDir}" Target="{Binding #cwdTextBox}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Margin="5 5 0 0" Name="cwdTextBox" Text="{Binding WorkingDirectory}" />
+            <Button Grid.Row="2" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding PickWorkingDirectoryCommand}" />
 
-            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Environment}" Target="{Binding ElementName=envTextBox}" />
+            <Label Grid.Row="3" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_Environment}" Target="{Binding #envTextBox}" />
             <TextBox Grid.Row="3" Grid.Column="1" Margin="5 5 0 0" Name="envTextBox" Text="{Binding EnvironmentString, Mode=OneWay}" IsReadOnly="True" />
-            <Button Grid.Row="3" Grid.Column="2" Margin="5 5 0 0" Style="{StaticResource EllipsisButton}" Command="{Binding EditEnvironmentCommand}" />
+            <Button Grid.Row="3" Grid.Column="2" Margin="5 5 0 0" Classes="EllipsisButton" Command="{Binding EditEnvironmentCommand}" />
 
-            <Label Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding ElementName=portTextBox}" />
-            <TextBox Grid.Row="4" Grid.Column="1" Margin="5 5 0 0" Name="portTextBox" Text="{Binding ConnectionPort.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="4" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding #portTextBox}" />
+            <TextBox Grid.Row="4" Grid.Column="1" Margin="5 5 0 0" Name="portTextBox" Text="{Binding ConnectionPort.StringValue}" />
 
-            <Label Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionTimeoutInSeconds}" Target="{Binding ElementName=connectionTimeoutTextBox}" />
-            <TextBox Grid.Row="5" Grid.Column="1" Margin="5 5 0 0" Name="connectionTimeoutTextBox" Text="{Binding ConnectionTimeout.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="5" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionTimeoutInSeconds}" Target="{Binding #connectionTimeoutTextBox}" />
+            <TextBox Grid.Row="5" Grid.Column="1" Margin="5 5 0 0" Name="connectionTimeoutTextBox" Text="{Binding ConnectionTimeout.StringValue}" />
 
             <StackPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="5 5 0 0">
                 <img:DsImage ImageReference="{x:Static img:DsImages.StatusWarning}"/>
@@ -143,11 +144,11 @@
                 <TextBlock Margin="5 0 0 0" Text="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.ConnectToUnity_UseAttachToUnityProcessDlgBoxMessage}" />
             </StackPanel>
 
-            <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Margin="5 5 0 0"><Hyperlink Command="{Binding DebuggingUnityGamesCommand}"><Run Text="{Binding DebuggingUnityGamesText, Mode=OneWay}" /></Hyperlink></TextBlock>
+            <HyperlinkButton Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Margin="5 5 0 0" Command="{Binding DebuggingUnityGamesCommand}" CommandParameter="{Binding $self}"><TextBlock Text="{Binding DebuggingUnityGamesText, Mode=OneWay}" /></HyperlinkButton>
         </Grid>
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type dbgprog:UnityConnectStartDebuggingOptionsPage}">
+    <DataTemplate x:Key="{x:Type dbgprog:UnityConnectStartDebuggingOptionsPage}" x:DataType="dbgprog:UnityConnectStartDebuggingOptionsPage">
         <Grid Grid.Row="0" Margin="0 0 0 0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -161,18 +162,18 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_IP_Address}" Target="{Binding ElementName=ipAddressTextBox}" />
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="ipAddressTextBox" Text="{Binding Address, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="0" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_IP_Address}" Target="{Binding #ipAddressTextBox}" />
+            <TextBox Grid.Row="0" Grid.Column="1" Margin="5 5 0 0" Name="ipAddressTextBox" Text="{Binding Address}" />
 
-            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding ElementName=ipPortTextBox}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="ipPortTextBox" Text="{Binding ConnectionPort.StringValue, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Grid.Column="0" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.DbgAsm_ConnectionPort}" Target="{Binding #ipPortTextBox}" />
+            <TextBox Grid.Row="1" Grid.Column="1" Margin="5 5 0 0" Name="ipPortTextBox" Text="{Binding ConnectionPort.StringValue}" />
 
             <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="5 5 0 0">
                 <img:DsImage ImageReference="{x:Static img:DsImages.StatusInformation}"/>
                 <TextBlock Margin="5 0 0 0" Text="{x:Static p:dnSpy_Debugger_DotNet_Mono_Resources.ConnectToUnity_UseAttachToUnityProcessDlgBoxMessage}" />
             </StackPanel>
 
-            <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Margin="5 5 0 0"><Hyperlink Command="{Binding DebuggingUnityGamesCommand}"><Run Text="{Binding DebuggingUnityGamesText, Mode=OneWay}" /></Hyperlink></TextBlock>
+            <HyperlinkButton Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" Margin="5 5 0 0" Command="{Binding DebuggingUnityGamesCommand}" CommandParameter="{Binding $self}"><TextBlock Text="{Binding DebuggingUnityGamesText, Mode=OneWay}" /></HyperlinkButton>
         </Grid>
     </DataTemplate>
 

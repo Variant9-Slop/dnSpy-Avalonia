@@ -18,11 +18,10 @@
 */
 
 using System;
-using System.ComponentModel;
-using dnSpy.Contracts.Controls;
+using Avalonia.Controls;
 
 namespace dnSpy.Debugger.DotNet.Metadata {
-	sealed partial class ModuleLoaderDlg : WindowBase {
+	sealed partial class ModuleLoaderDlg : Contracts.Controls.WindowBase {
 		public ModuleLoaderDlg() {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
@@ -40,7 +39,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			base.OnClosed(e);
 		}
 
-		protected override void OnClosing(CancelEventArgs e) {
+		protected override void OnClosing(WindowClosingEventArgs e) {
 			base.OnClosing(e);
 
 			var data = DataContext as ModuleLoaderVM;
@@ -56,8 +55,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 
 		void OnCompleted() {
 			var data = DataContext as ModuleLoaderVM;
-			DialogResult = data is not null && !data.WasCanceled;
-			Close();
+			Close(data is not null && !data.WasCanceled);
 		}
 	}
 }

@@ -19,22 +19,20 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Threading;
-using dnSpy.Contracts.App;
+using Avalonia.Threading;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.UI {
 	[Export(typeof(UIDispatcher))]
 	sealed class UIDispatcher {
 		Dispatcher Dispatcher { get; }
 
-		[ImportingConstructor]
-		UIDispatcher(IAppWindow appWindow) => Dispatcher = appWindow.MainWindow.Dispatcher;
+		UIDispatcher() => Dispatcher = Dispatcher.UIThread;
 
 		public void VerifyAccess() => Dispatcher.VerifyAccess();
 		public bool CheckAccess() => Dispatcher.CheckAccess();
 
 		public void UI(Action callback) =>
 			// Use Send so the windows are updated as fast as possible when adding new items
-			Dispatcher.BeginInvoke(DispatcherPriority.Send, callback);
+			Dispatcher.Post(callback, DispatcherPriority.Send);
 	}
 }

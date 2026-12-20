@@ -37,7 +37,7 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			using (vm) {
 				var win = new ModuleLoaderDlg();
 				win.DataContext = vm ?? throw new ArgumentNullException(nameof(vm));
-				win.Owner = appWindow.MainWindow;
+				win.DialogOwner = appWindow.MainWindow;
 				win.ShowDialog();
 			}
 		}

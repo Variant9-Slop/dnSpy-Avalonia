@@ -18,6 +18,7 @@
 */
 
 using System;
+using System.Collections;
 using System.ComponentModel;
 using System.IO;
 using System.Windows.Input;
@@ -29,7 +30,7 @@ using dnSpy.Contracts.MVVM;
 using dnSpy.Debugger.DotNet.CorDebug.Properties;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
-	abstract class DotNetCommonStartDebuggingOptionsPage : StartDebuggingOptionsPage, IDataErrorInfo {
+	abstract class DotNetCommonStartDebuggingOptionsPage : StartDebuggingOptionsPage, INotifyDataErrorInfo {
 		public override object? UIObject => this;
 
 		public string Filename {
@@ -183,8 +184,20 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 			return options;
 		}
 
-		string IDataErrorInfo.Error => throw new NotImplementedException();
-		string IDataErrorInfo.this[string columnName] => Verify(columnName);
+		// Bindings read the error again when PropertyChanged is raised for the bound property; no other change is reported
+		event EventHandler<DataErrorsChangedEventArgs>? INotifyDataErrorInfo.ErrorsChanged {
+			add { }
+			remove { }
+		}
+
+		bool INotifyDataErrorInfo.HasErrors => !IsValid;
+
+		IEnumerable INotifyDataErrorInfo.GetErrors(string? propertyName) {
+			if (string.IsNullOrEmpty(propertyName))
+				return Array.Empty<string>();
+			var error = Verify(propertyName);
+			return string.IsNullOrEmpty(error) ? Array.Empty<string>() : new[] { error };
+		}
 
 		protected static string VerifyFilename(string filename) {
 			if (!File.Exists(filename)) {

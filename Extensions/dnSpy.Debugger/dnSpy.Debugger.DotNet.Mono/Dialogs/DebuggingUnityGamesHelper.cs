@@ -17,18 +17,23 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Diagnostics;
+using System;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Debugger.DotNet.Mono.Properties;
 
 namespace dnSpy.Debugger.DotNet.Mono.Dialogs {
 	static class DebuggingUnityGamesHelper {
 		public const string DebuggingUnityGamesUrl = "https://github.com/dnSpyEx/dnSpy/wiki/Debugging-Unity-Games";
 		public static string DebuggingUnityGamesText => dnSpy_Debugger_DotNet_Mono_Resources.DebuggingUnityGamesText;
-		public static void OpenDebuggingUnityGames() => OpenWebPage(DebuggingUnityGamesUrl);
+		public static void OpenDebuggingUnityGames(Visual? visual) => _ = OpenWebPageAsync(DebuggingUnityGamesUrl, visual);
 
-		static void OpenWebPage(string url) {
+		static async Task OpenWebPageAsync(string url, Visual? visual) {
 			try {
-				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+				var launcher = TopLevel.GetTopLevel(visual)?.Launcher;
+				if (launcher is not null)
+					await launcher.LaunchUriAsync(new Uri(url));
 			}
 			catch {
 			}
