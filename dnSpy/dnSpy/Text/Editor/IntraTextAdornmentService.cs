@@ -21,11 +21,11 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
+using dnSpy.Controls;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Formatting;
@@ -164,11 +164,11 @@ namespace dnSpy.Text.Editor {
 				TagSpan = tagSpan;
 			}
 
-			public void Initialize() {
+			public void Initialize(Control parent) {
 				if (TopUIElement is null)
 					TopUIElement = new ZoomingUIElement(UserUIElement);
 				TopUIElement.Initialize();
-				TopUIElement.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+				MeasureHelper.MeasureAsChildOf(TopUIElement, parent);
 			}
 		}
 
@@ -202,7 +202,7 @@ namespace dnSpy.Text.Editor {
 						if (bounds is null)
 							continue;
 
-						adornmentInfo.Initialize();
+						adornmentInfo.Initialize(wpfTextView.VisualElement);
 						UpdateAdornmentUIState(line, adornmentInfo, bounds.Value);
 					}
 				}
@@ -228,7 +228,7 @@ namespace dnSpy.Text.Editor {
 						wpfTextView.Selection.SelectionChanged += Selection_SelectionChanged;
 					}
 
-					adornmentInfo.Initialize();
+					adornmentInfo.Initialize(wpfTextView.VisualElement);
 					UpdateAdornmentUIState(line, adornmentInfo, bounds.Value);
 					bool added = AddAdornment(adornmentInfo, line);
 					if (!added)

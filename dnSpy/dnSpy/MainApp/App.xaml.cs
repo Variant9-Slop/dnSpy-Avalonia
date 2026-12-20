@@ -147,6 +147,16 @@ namespace dnSpy.MainApp {
 		public override void Initialize() {
 			AvaloniaXamlLoader.Load(this);
 			ResourceDictionaryLoader.AddResourceFile(Styles, Resources.MergedDictionaries, DataTemplates, new Uri("avares://dnSpy/Themes/styles.templates.xaml"));
+			ComboBox.IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>(ComboBox_IsDropDownOpenChanged);
+		}
+
+		// Drop-downs may be a third of the screen high (Avalonia's default is 200)
+		static void ComboBox_IsDropDownOpenChanged(ComboBox comboBox, AvaloniaPropertyChangedEventArgs e) {
+			if (e.NewValue is not true || comboBox.IsSet(ComboBox.MaxDropDownHeightProperty))
+				return;
+			var screen = TopLevel.GetTopLevel(comboBox)?.Screens?.ScreenFromVisual(comboBox);
+			if (screen is not null)
+				comboBox.SetCurrentValue(ComboBox.MaxDropDownHeightProperty, screen.Bounds.Height / screen.Scaling / 3);
 		}
 
 		ExportProvider InitializeMEF(bool readSettings, bool useCache) {

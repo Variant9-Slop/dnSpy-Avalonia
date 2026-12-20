@@ -21,11 +21,11 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using Avalonia;
 using Avalonia.Controls;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Editor;
+using dnSpy.Controls;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Tagging;
@@ -209,7 +209,8 @@ namespace dnSpy.Documents.Tabs.DocViewer {
 						uiElem = info.CreateElement();
 						cachedUIElements.Add(index, uiElem);
 						Debug2.Assert(uiElem is not null);
-						uiElem?.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+						if (uiElem is not null)
+							MeasureHelper.MeasureAsChildOf(uiElem, (textView as IAvaloniaTextView)?.VisualElement);
 					}
 					if (uiElem is null)
 						continue;

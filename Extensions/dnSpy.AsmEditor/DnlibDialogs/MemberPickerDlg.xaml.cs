@@ -24,6 +24,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.AsmEditor.ViewHelpers;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.TreeView;
@@ -62,7 +63,8 @@ namespace dnSpy.AsmEditor.DnlibDialogs {
 
 		protected override void OnOpened(EventArgs e) {
 			base.OnOpened(e);
-			searchTextBox.Focus();
+			// After the tree view's queued focus of the selected node
+			Dispatcher.UIThread.Post(() => searchTextBox.Focus(), DispatcherPriority.Loaded);
 		}
 
 		void MemberPickerVM_PropertyChanged(object? sender, PropertyChangedEventArgs e) {

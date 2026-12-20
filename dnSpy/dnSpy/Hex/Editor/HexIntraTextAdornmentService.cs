@@ -21,13 +21,13 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Formatting;
 using dnSpy.Contracts.Hex.Tagging;
+using dnSpy.Controls;
 using VST = Microsoft.VisualStudio.Text;
 using VSTE = Microsoft.VisualStudio.Text.Editor;
 using VSTF = Microsoft.VisualStudio.Text.Formatting;
@@ -198,11 +198,11 @@ namespace dnSpy.Hex.Editor {
 				HexTextTagSpan = textTagSpan;
 			}
 
-			public void Initialize() {
+			public void Initialize(Control parent) {
 				if (TopUIElement is null)
 					TopUIElement = new ZoomingUIElement(UserUIElement);
 				TopUIElement.Initialize();
-				TopUIElement.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+				MeasureHelper.MeasureAsChildOf(TopUIElement, parent);
 			}
 		}
 
@@ -236,7 +236,7 @@ namespace dnSpy.Hex.Editor {
 						if (bounds is null)
 							continue;
 
-						adornmentInfo.Initialize();
+						adornmentInfo.Initialize(wpfHexView.VisualElement);
 						UpdateAdornmentUIState(line, adornmentInfo, bounds.Value);
 					}
 				}
@@ -262,7 +262,7 @@ namespace dnSpy.Hex.Editor {
 						wpfHexView.Selection.SelectionChanged += Selection_SelectionChanged;
 					}
 
-					adornmentInfo.Initialize();
+					adornmentInfo.Initialize(wpfHexView.VisualElement);
 					UpdateAdornmentUIState(line, adornmentInfo, bounds.Value);
 					bool added = AddAdornment(adornmentInfo, line);
 					if (!added)
