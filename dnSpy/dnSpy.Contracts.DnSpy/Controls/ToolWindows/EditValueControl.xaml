@@ -16,8 +16,11 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
+<!-- The background makes all of the control hit-testable, so a click that starts an edit works anywhere in it, also
+     where it shows no text (eg. an empty value) -->
 <UserControl x:Class="dnSpy.Contracts.Controls.ToolWindows.EditValueControl"
              x:ClassModifier="public"
              xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
 </UserControl>
