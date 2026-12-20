@@ -18,20 +18,29 @@
 -->
 <UserControl x:Class="dnSpy.Debugger.Evaluation.UI.VariablesWindowControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:dnSpy.Debugger.Evaluation.UI"
-             xmlns:ctrls="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
-             xmlns:tv="clr-namespace:ICSharpCode.TreeView;assembly=ICSharpCode.TreeView"
-             xmlns:uiwpf="clr-namespace:dnSpy.Debugger.UI.Wpf">
+             xmlns:col="using:Avalonia.Collections"
+             xmlns:local="using:dnSpy.Debugger.Evaluation.UI"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls.ToolWindows"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:p="using:dnSpy.Debugger.Properties"
+             xmlns:tv="using:ICSharpCode.TreeView"
+             xmlns:vm="using:dnSpy.Debugger.Evaluation.ViewModel"
+             xmlns:uiwpf="using:dnSpy.Debugger.UI.Wpf">
     <UserControl.Resources>
         <local:VariablesWindowColumnConverter x:Key="variablesWindowColumnConverter" />
-        <tv:SharpGridView x:Key="GridView" AllowsColumnReorder="False">
-            <GridViewColumn Header="{x:Static p:dnSpy_Debugger_Resources.Column_Name}" Width="400">
-                <GridViewColumn.CellTemplate>
-                    <DataTemplate>
+        <local:VariablesWindowNodeConverter x:Key="variablesWindowNodeConverter" />
+        <!-- The cell templates draw the grid lines at the column edges, outside the cell's padding, across its full height -->
+        <ControlTheme x:Key="VariablesWindowCellTheme" TargetType="TableViewCell" BasedOn="{StaticResource {x:Type TableViewCell}}">
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="ClipToBounds" Value="False" />
+        </ControlTheme>
+        <!-- The tree's columns -->
+        <col:AvaloniaList x:Key="GridView" x:TypeArguments="TableViewColumn">
+            <TableViewColumn Header="{x:Static p:dnSpy_Debugger_Resources.Column_Name}" Width="400" CellTheme="{StaticResource VariablesWindowCellTheme}">
+                <TableViewColumn.CellTemplate>
+                    <DataTemplate x:DataType="tv:SharpTreeNode">
                         <Border BorderBrush="{DynamicResource EnvironmentCommandBarMenuSeparator}"
                                 BorderThickness="0 0 1 1"
                                 Margin="-8 0">
@@ -40,66 +49,66 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <tv:SharpTreeNodeView Grid.Column="0" Style="{StaticResource SharpTreeNodeView_GridView}" />
-                                <ctrls:EditValueControl Grid.Column="1" EditableValue="{Binding Data.NameEditableValue}" EditValueProvider="{Binding Data.NameEditValueProvider}">
+                                <tv:SharpTreeNodeView Grid.Column="0" Classes="GridView" />
+                                <ctrls:EditValueControl Grid.Column="1" DataContext="{Binding Converter={StaticResource variablesWindowNodeConverter}}" x:DataType="vm:ValueNode" EditableValue="{Binding NameEditableValue}" EditValueProvider="{Binding NameEditValueProvider}">
                                     <ctrls:EditValueControl.ReadOnlyContent>
                                         <!-- There's no tooltip here since it's rarely needed -->
-                                        <uiwpf:SmartTextBlock ContentInfo="{Binding Data.NameObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}}" />
+                                        <uiwpf:SmartTextBlock ContentInfo="{Binding NameObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}}" />
                                     </ctrls:EditValueControl.ReadOnlyContent>
                                 </ctrls:EditValueControl>
                             </Grid>
                         </Border>
                     </DataTemplate>
-                </GridViewColumn.CellTemplate>
-            </GridViewColumn>
-            <GridViewColumn Header="{x:Static p:dnSpy_Debugger_Resources.Column_Value}" Width="400">
-                <GridViewColumn.CellTemplate>
-                    <DataTemplate>
+                </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+            <TableViewColumn Header="{x:Static p:dnSpy_Debugger_Resources.Column_Value}" Width="400" CellTheme="{StaticResource VariablesWindowCellTheme}">
+                <TableViewColumn.CellTemplate>
+                    <DataTemplate x:DataType="tv:SharpTreeNode">
                         <Border BorderBrush="{DynamicResource EnvironmentCommandBarMenuSeparator}"
                                 BorderThickness="0 0 1 1"
-                                Margin="-8 0">
+                                Margin="-8 0"
+                                DataContext="{Binding Converter={StaticResource variablesWindowNodeConverter}}"
+                                x:DataType="vm:ValueNode">
                             <Grid Margin="8 0 4 0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <ctrls:EditValueControl Grid.Column="0" EditableValue="{Binding Data.ValueEditableValue}" EditValueProvider="{Binding Data.ValueEditValueProvider}">
+                                <ctrls:EditValueControl Grid.Column="0" EditableValue="{Binding ValueEditableValue}" EditValueProvider="{Binding ValueEditValueProvider}">
                                     <ctrls:EditValueControl.ReadOnlyContent>
-                                        <uiwpf:SmartTextBlock ContentInfo="{Binding Data.ValueObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}}">
-                                            <uiwpf:SmartTextBlock.ToolTip>
-                                                <uiwpf:SmartTextBlock ContentInfo="{Binding Data.ValueObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}, ConverterParameter=ToolTip}" />
-                                            </uiwpf:SmartTextBlock.ToolTip>
+                                        <uiwpf:SmartTextBlock ContentInfo="{Binding ValueObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}}">
+                                            <ToolTip.Tip>
+                                                <uiwpf:SmartTextBlock ContentInfo="{Binding ValueObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}, ConverterParameter=ToolTip}" />
+                                            </ToolTip.Tip>
                                         </uiwpf:SmartTextBlock>
                                     </ctrls:EditValueControl.ReadOnlyContent>
                                 </ctrls:EditValueControl>
-                                <Button Grid.Column="1" Padding="0" BorderThickness="0" Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding Data.RefreshExpressionCommand}" ToolTip="{Binding Data.RefreshExpressionToolTip}" Visibility="{Binding Data.IsInvalid, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Button Grid.Column="1" Padding="0" BorderThickness="0" Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding RefreshExpressionCommand}" ToolTip.Tip="{Binding RefreshExpressionToolTip}" IsVisible="{Binding IsInvalid}">
                                     <img:DsImage ImageReference="{x:Static img:DsImages.Refresh}" />
                                 </Button>
                             </Grid>
                         </Border>
                     </DataTemplate>
-                </GridViewColumn.CellTemplate>
-            </GridViewColumn>
-            <GridViewColumn Header="{x:Static p:dnSpy_Debugger_Resources.Column_Type}" Width="200">
-                <GridViewColumn.CellTemplate>
-                    <DataTemplate>
+                </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+            <TableViewColumn Header="{x:Static p:dnSpy_Debugger_Resources.Column_Type}" Width="200" CellTheme="{StaticResource VariablesWindowCellTheme}">
+                <TableViewColumn.CellTemplate>
+                    <DataTemplate x:DataType="tv:SharpTreeNode">
                         <Border BorderBrush="{DynamicResource EnvironmentCommandBarMenuSeparator}"
                                 BorderThickness="0 0 1 1"
-                                Margin="-8 0">
-                            <uiwpf:SmartTextBlock Margin="6 0" ContentInfo="{Binding Data.TypeObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}}">
-                                <uiwpf:SmartTextBlock.ToolTip>
-                                    <uiwpf:SmartTextBlock ContentInfo="{Binding Data.TypeObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}, ConverterParameter=ToolTip}" />
-                                </uiwpf:SmartTextBlock.ToolTip>
+                                Margin="-8 0"
+                                DataContext="{Binding Converter={StaticResource variablesWindowNodeConverter}}"
+                                x:DataType="vm:ValueNode">
+                            <uiwpf:SmartTextBlock Margin="6 0" ContentInfo="{Binding TypeObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}}">
+                                <ToolTip.Tip>
+                                    <uiwpf:SmartTextBlock ContentInfo="{Binding TypeObject, Mode=OneWay, Converter={StaticResource variablesWindowColumnConverter}, ConverterParameter=ToolTip}" />
+                                </ToolTip.Tip>
                             </uiwpf:SmartTextBlock>
                         </Border>
                     </DataTemplate>
-                </GridViewColumn.CellTemplate>
-            </GridViewColumn>
-        </tv:SharpGridView>
+                </TableViewColumn.CellTemplate>
+            </TableViewColumn>
+        </col:AvaloniaList>
     </UserControl.Resources>
-    <ContentPresenter Name="treeViewContentPresenter">
-        <ContentPresenter.Resources>
-            <Style x:Key="{x:Static GridView.GridViewScrollViewerStyleKey}" BasedOn="{StaticResource DbgTableGridViewScrollViewerStyle}" TargetType="{x:Type ScrollViewer}" />
-        </ContentPresenter.Resources>
-    </ContentPresenter>
+    <ContentPresenter Name="treeViewContentPresenter" />
 </UserControl>

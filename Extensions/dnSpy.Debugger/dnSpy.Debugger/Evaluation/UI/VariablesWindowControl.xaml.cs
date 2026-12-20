@@ -20,13 +20,15 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Collections;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.TreeView;
 using dnSpy.Debugger.Evaluation.ViewModel;
+using ICSharpCode.TreeView;
 
 namespace dnSpy.Debugger.Evaluation.UI {
 	sealed partial class VariablesWindowControl : UserControl {
@@ -38,54 +40,36 @@ namespace dnSpy.Debugger.Evaluation.UI {
 			Loader(Lazy<VariablesWindowOperations> variablesWindowOperations) => VariablesWindowControl.variablesWindowOperations = variablesWindowOperations;
 		}
 
-		public ListView? ListView => treeViewContentPresenter.Content as ListView;
+		public SharpGridView? ListView => treeViewContentPresenter.Content as SharpGridView;
 		public VariablesWindowControl() => InitializeComponent();
-		public void SetTreeView(ITreeView treeView, VariablesWindowKind windowKind) {
-			var listView = (ListView?)treeView?.UIObject;
+		public void SetTreeView(ITreeView treeView) {
+			var listView = (SharpGridView?)treeView?.UIObject;
 			if (treeViewContentPresenter.Content == listView)
 				return;
-			if (treeViewContentPresenter.Content is UIElement oldElem)
-				oldElem.PreviewTextInput -= TreeView_PreviewTextInput;
+			if (treeViewContentPresenter.Content is InputElement oldElem)
+				oldElem.RemoveHandler(TextInputEvent, TreeView_PreviewTextInput);
 			if (listView is not null)
-				listView.PreviewTextInput += TreeView_PreviewTextInput;
+				listView.AddHandler(TextInputEvent, TreeView_PreviewTextInput, RoutingStrategies.Tunnel);
 			treeViewContentPresenter.Content = listView;
+			((VariablesWindowNodeConverter)this.FindResource("variablesWindowNodeConverter")!).TreeView = treeView;
 			if (listView is not null) {
-				AutomationPeerMemoryLeakWorkaround.SetEmptyCount(listView, GetEmptyCount(windowKind));
-				var gridView = (GridView)FindResource("GridView");
-				listView.View = gridView;
+				var columns = (AvaloniaList<TableViewColumn>)this.FindResource("GridView")!;
+				listView.Columns = columns;
 			}
 		}
 
-		static int GetEmptyCount(VariablesWindowKind windowKind) {
-			switch (windowKind) {
-			case VariablesWindowKind.Watch:
-				// The edit text box is always present when the window is open
-				return 1;
-
-			case VariablesWindowKind.None:
-			case VariablesWindowKind.Locals:
-			case VariablesWindowKind.Autos:
-			case VariablesWindowKind.StaticFields:
-				return 0;
-
-			default:
-				Debug.Fail($"Unknown vars window kind: {windowKind}");
-				return 0;
-			}
-		}
-
-		void TreeView_PreviewTextInput(object? sender, TextCompositionEventArgs e) {
+		void TreeView_PreviewTextInput(object? sender, TextInputEventArgs e) {
 			Debug2.Assert(variablesWindowOperations is not null);
 			if (variablesWindowOperations is null)
 				return;
-			if (!(treeViewContentPresenter.Content is ListView listView) || listView.SelectedItems.Count != 1)
+			if (!(treeViewContentPresenter.Content is SharpGridView listView) || listView.SelectedItems!.Count != 1)
 				return;
 			if (!(listView.DataContext is IVariablesWindowVM vm))
 				return;
-			if (!(e.OriginalSource is ListViewItem))
+			if (!(e.Source is TableViewRow))
 				return;
 			var text = e.Text;
-			if (text.Length == 0 || (text.Length == 1 && (text[0] == '\u001B' || text[0] == '\b')))
+			if (text is null || text.Length == 0 || (text.Length == 1 && (text[0] == '\u001B' || text[0] == '\b')))
 				return;
 			if (variablesWindowOperations.Value.CanEdit(vm.VM)) {
 				e.Handled = true;

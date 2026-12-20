@@ -13,7 +13,7 @@ namespace ICSharpCode.TreeView
 {
 	/// <summary>
 	/// Shows a node's row: indent, expander, check box, icon and text. Its data context is the
-	/// <see cref="SharpTreeNode"/>, which it inherits from its <see cref="SharpTreeViewItem"/>.
+	/// <see cref="SharpTreeNode"/>, which it inherits from its row (<see cref="ISharpTreeViewItem"/>).
 	/// </summary>
 	public class SharpTreeNodeView : TemplatedControl
 	{
@@ -36,7 +36,7 @@ namespace ICSharpCode.TreeView
 			get { return DataContext as SharpTreeNode; }
 		}
 
-		public SharpTreeViewItem ParentItem { get; private set; }
+		public ISharpTreeViewItem ParentItem { get; private set; }
 
 		public static readonly StyledProperty<Control> CellEditorProperty =
 			AvaloniaProperty.Register<SharpTreeNodeView, Control>(nameof(CellEditor));
@@ -46,7 +46,7 @@ namespace ICSharpCode.TreeView
 			set { SetValue(CellEditorProperty, value); }
 		}
 
-		public SharpTreeView ParentTreeView
+		public ISharpTreeView ParentTreeView
 		{
 			get { return ParentItem?.ParentTreeView; }
 		}
@@ -71,9 +71,9 @@ namespace ICSharpCode.TreeView
 		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
 		{
 			base.OnAttachedToVisualTree(e);
-			ParentItem = this.FindAncestorOfType<SharpTreeViewItem>();
+			ParentItem = this.FindAncestorOfType<ISharpTreeViewItem>();
 			if (ParentItem != null)
-				ParentItem.NodeView = this;
+				ParentItem.Helper.NodeView = this;
 		}
 
 		SharpTreeNode subscribedNode;
@@ -102,7 +102,7 @@ namespace ICSharpCode.TreeView
 				var treeView = ParentTreeView;
 				if (treeView != null && treeView.ShowLines && Node != null) {
 					foreach (var child in Node.VisibleDescendantsAndSelf()) {
-						var container = treeView.ContainerFromItem(child) as SharpTreeViewItem;
+						var container = treeView.Helper.ListBox.ContainerFromItem(child) as ISharpTreeViewItem;
 						if (container != null && container.NodeView != null && container.NodeView.LinesRenderer != null) {
 							container.NodeView.LinesRenderer.InvalidateVisual();
 						}
@@ -110,7 +110,7 @@ namespace ICSharpCode.TreeView
 				}
 			} else if (e.PropertyName == "IsExpanded") {
 				if (node.IsExpanded)
-					ParentTreeView?.HandleExpanding(node);
+					ParentTreeView?.Helper.HandleExpanding(node);
 			}
 		}
 

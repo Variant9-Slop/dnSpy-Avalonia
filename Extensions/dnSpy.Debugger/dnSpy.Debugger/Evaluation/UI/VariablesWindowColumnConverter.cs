@@ -19,7 +19,7 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Debugger.Evaluation.ViewModel;
 using dnSpy.Debugger.Evaluation.ViewModel.Impl;
@@ -28,7 +28,7 @@ using Microsoft.VisualStudio.Text;
 
 namespace dnSpy.Debugger.Evaluation.UI {
 	sealed class VariablesWindowColumnConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
 			var obj = value as FormatterObject<ValueNode>;
 			if (obj is null)
 				return null;
@@ -64,6 +64,6 @@ namespace dnSpy.Debugger.Evaluation.UI {
 			return nodeCtx.TextBlockContentInfoFactory.Create(nodeCtx.UIVersion, nodeCtx.ClassificationFormatMap, context, nodeCtx.WindowContentType, flags, opacity);
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

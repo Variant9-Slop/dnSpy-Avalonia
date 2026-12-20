@@ -260,6 +260,54 @@
         </Style>
     </ControlTheme>
 
+    <!-- A row of a tree with columns (SharpGridView, eg. the locals window): its cells, with the tree's colours -->
+    <ControlTheme x:Key="{x:Type shtv:SharpGridViewItem}"
+                  TargetType="shtv:SharpGridViewItem">
+        <Setter Property="Background"
+                Value="Transparent" />
+        <Setter Property="VerticalContentAlignment"
+                Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment"
+                Value="Stretch" />
+        <Setter Property="FocusAdorner"
+                Value="{x:Null}" />
+        <!-- The icons are drawn for the tree's background -->
+        <Setter Property="img:DsImage.BackgroundBrush"
+                Value="{Binding $parent[shtv:SharpGridView].Background}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Bd"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <TableViewCellsPresenter Name="PART_CellsPresenter"
+                                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^:selected /template/ Border#Bd">
+            <Setter Property="Background"
+                    Value="{DynamicResource TreeViewItemSelectedBackground}" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource TreeViewItemSelectedForeground}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#Bd">
+            <Setter Property="Background"
+                    Value="{DynamicResource TreeViewItemMouseOverTextBackground}" />
+        </Style>
+        <Style Selector="^:pointerover">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource TreeViewItemMouseOverForeground}" />
+        </Style>
+        <Style Selector="^:disabled">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource SystemColorsGrayText}" />
+        </Style>
+    </ControlTheme>
+
     <ControlTheme x:Key="{x:Type shtv:SharpTreeNodeView}"
                   TargetType="shtv:SharpTreeNodeView"
                   x:DataType="shtv:SharpTreeNode">
@@ -336,6 +384,47 @@
         <Style Selector="^ /template/ ContentControl#icon.cut">
             <Setter Property="Opacity"
                     Value="0.5" />
+        </Style>
+        <!-- In a tree with columns (eg. the locals window): the template above without the text and its tool tip -->
+        <Style Selector="^.GridView">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Panel Name="spacer" />
+                            <ToggleButton Name="expander"
+                                          Theme="{StaticResource ExpandCollapseToggleStyle}"
+                                          IsChecked="{Binding IsExpanded}"
+                                          Classes.shown="{Binding ShowExpander}"
+                                          VerticalAlignment="Center" />
+                            <Border Name="checkBoxContainer"
+                                    Width="16"
+                                    Margin="0 0 3 0"
+                                    IsVisible="{Binding IsCheckable}">
+                                <CheckBox IsChecked="{Binding IsChecked}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                            </Border>
+                            <ContentControl Name="icon"
+                                            Content="{Binding Icon, Priority=Template}"
+                                            Classes.expanded="{Binding IsExpanded}"
+                                            Classes.cut="{Binding IsCut}"
+                                            IsVisible="{Binding ShowIcon}"
+                                            Width="16"
+                                            Height="16"
+                                            Margin="0 0 5 1"
+                                            VerticalAlignment="Center"
+                                            Focusable="False">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate x:DataType="img:ImageReference">
+                                        <img:DsImage ImageReference="{Binding}" />
+                                    </DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </StackPanel>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
         </Style>
     </ControlTheme>
 

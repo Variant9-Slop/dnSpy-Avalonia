@@ -43,7 +43,9 @@ namespace dnSpy.TreeView {
 		public Guid Guid { get; }
 
 		public TemplatedControl UIObject => sharpTreeView;
-		readonly SharpTreeView sharpTreeView;
+		// A SharpTreeView, or a SharpGridView if it's a grid view; sharpTree is the same control
+		readonly ListBox sharpTreeView;
+		readonly ISharpTreeView sharpTree;
 
 		object? IStackedContentChild.UIObject => sharpTreeView;
 
@@ -55,7 +57,7 @@ namespace dnSpy.TreeView {
 		}
 
 		public TreeNodeData[] SelectedItems => Convert(sharpTreeView.SelectedItems!);
-		public TreeNodeData[] TopLevelSelection => Convert(sharpTreeView.GetTopLevelSelection());
+		public TreeNodeData[] TopLevelSelection => Convert(sharpTree.GetTopLevelSelection());
 
 		readonly ITreeViewServiceImpl treeViewService;
 		readonly ITreeViewListener? treeViewListener;
@@ -72,28 +74,31 @@ namespace dnSpy.TreeView {
 			classificationFormatMap = classificationFormatMapService.GetClassificationFormatMap(AppearanceCategoryConstants.UIMisc);
 			classificationFormatMap.ClassificationFormatMappingChanged += ClassificationFormatMap_ClassificationFormatMappingChanged;
 			foregroundBrushResourceKey = options.ForegroundBrushResourceKey ?? "TreeViewForeground";
-			sharpTreeView = new SharpTreeView();
+			// The grid gets its columns from the window that shows it; only the tree shows a drop preview.
+			if (options.IsGridView) {
+				var sharpGridView = new SharpGridView();
+				sharpTreeView = sharpGridView;
+				sharpTree = sharpGridView;
+			}
+			else {
+				var treeView = new SharpTreeView();
+				treeView.AllowDropOrder = options.AllowDrop;
+				treeView.GetPreviewInsideTextBackground = () => themeService.Theme.GetColor(ColorType.SystemColorsHighlight).Background;
+				treeView.GetPreviewInsideForeground = () => themeService.Theme.GetColor(ColorType.SystemColorsHighlightText).Foreground;
+				sharpTreeView = treeView;
+				sharpTree = treeView;
+			}
 			sharpTreeView.SelectionChanged += SharpTreeView_SelectionChanged;
-			sharpTreeView.CanDragAndDrop = options.CanDragAndDrop;
+			sharpTree.CanDragAndDrop = options.CanDragAndDrop;
 			DragDrop.SetAllowDrop(sharpTreeView, options.AllowDrop);
-			sharpTreeView.AllowDropOrder = options.AllowDrop;
 			sharpTreeView.SelectionMode = options.SelectionMode;
 			sharpTreeView.BorderThickness = new Thickness(0);
-			sharpTreeView.ShowRoot = false;
-			sharpTreeView.ShowLines = false;
-
-			// Otherwise the implicit SharpTreeView and SharpTreeViewItem themes are used
-			if (options.IsGridView) {
-				sharpTreeView.Bind(ItemsControl.ItemContainerThemeProperty, sharpTreeView.GetResourceObservable("GridViewItemContainerStyleKey"));
-				sharpTreeView.Bind(StyledElement.ThemeProperty, sharpTreeView.GetResourceObservable("SharpTreeViewGridViewStyle"));
-			}
-
-			sharpTreeView.GetPreviewInsideTextBackground = () => themeService.Theme.GetColor(ColorType.SystemColorsHighlight).Background;
-			sharpTreeView.GetPreviewInsideForeground = () => themeService.Theme.GetColor(ColorType.SystemColorsHighlightText).Foreground;
+			sharpTree.ShowRoot = false;
+			sharpTree.ShowLines = false;
 
 			// Add the root at the end since Create() requires some stuff to have been initialized
 			root = Create(options.RootNode ?? new TreeNodeDataImpl(new Guid(DocumentTreeViewConstants.ROOT_NODE_GUID)));
-			sharpTreeView.Root = root.Node;
+			sharpTree.Root = root.Node;
 		}
 
 		void ClassificationFormatMap_ClassificationFormatMappingChanged(object? sender, EventArgs e) => RefreshAllNodes();
@@ -214,7 +219,7 @@ namespace dnSpy.TreeView {
 				sharpTreeView.SelectedItems!.Clear();
 			var nodes = items.Where(a => a is not null).Select(a => (TreeNodeImpl)a.TreeNode).ToArray();
 			if (nodes.Length > 0) {
-				sharpTreeView.FocusNode(nodes[0].Node);
+				sharpTree.FocusNode(nodes[0].Node);
 				sharpTreeView.SelectedItem = nodes[0].Node;
 			}
 			// SelectedItems would list an already selected node twice, so only the others are added
@@ -239,14 +244,14 @@ namespace dnSpy.TreeView {
 
 		void Focus2() {
 			if (sharpTreeView.SelectedItem is SharpTreeNode node)
-				sharpTreeView.FocusNode(node);
+				sharpTree.FocusNode(node);
 			else
 				sharpTreeView.Focus();
 		}
 
 		public void ScrollIntoView() {
 			if (sharpTreeView.SelectedItem is SharpTreeNode node)
-				sharpTreeView.ScrollIntoView(node);
+				sharpTree.ScrollIntoView(node);
 		}
 
 		public void RefreshAllNodes() {

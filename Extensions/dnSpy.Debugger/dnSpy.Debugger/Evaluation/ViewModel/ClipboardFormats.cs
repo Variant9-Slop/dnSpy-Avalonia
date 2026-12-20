@@ -17,8 +17,11 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using Avalonia.Input;
+
 namespace dnSpy.Debugger.Evaluation.ViewModel {
 	static class ClipboardFormats {
-		public const string VARIABLES_WINDOW_EXPRESSIONS = "dnSpy-Debugger-VariablesWindowExpressions";
+		// The expressions, separated by '\0'
+		public static readonly DataFormat<string> VARIABLES_WINDOW_EXPRESSIONS = DataFormat.CreateStringApplicationFormat("dnSpy-Debugger-VariablesWindowExpressions");
 	}
 }

@@ -25,7 +25,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Evaluation;
@@ -121,10 +121,12 @@ namespace dnSpy.Debugger.Evaluation.ViewModel.Impl {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					var dataObj = new DataObject();
+					var dataObj = new DataTransferItem();
 					dataObj.SetText(s);
-					dataObj.SetData(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS, expressions.ToArray());
-					Clipboard.SetDataObject(dataObj);
+					dataObj.Set(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS, string.Join("\0", expressions));
+					var data = new DataTransfer();
+					data.Add(dataObj);
+					DsClipboard.SetData(data);
 				}
 				catch (ExternalException) { }
 			}
@@ -150,9 +152,7 @@ namespace dnSpy.Debugger.Evaluation.ViewModel.Impl {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					var dataObj = new DataObject();
-					dataObj.SetText(s);
-					Clipboard.SetDataObject(dataObj);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}
@@ -179,7 +179,7 @@ namespace dnSpy.Debugger.Evaluation.ViewModel.Impl {
 			var s = output.ToString();
 			if (count != 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}
@@ -187,7 +187,7 @@ namespace dnSpy.Debugger.Evaluation.ViewModel.Impl {
 
 		static bool HasClipboardExpressions() {
 			try {
-				return Clipboard.ContainsText() || Clipboard.ContainsData(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS);
+				return DsClipboard.ContainsText() || DsClipboard.ContainsData(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS);
 			}
 			catch (ExternalException) { }
 			return false;
@@ -195,7 +195,7 @@ namespace dnSpy.Debugger.Evaluation.ViewModel.Impl {
 
 		static string[]? GetClipboardExpressions() {
 			try {
-				return Clipboard.GetData(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS) as string[];
+				return DsClipboard.GetData(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS)?.GetValue(ClipboardFormats.VARIABLES_WINDOW_EXPRESSIONS)?.Split('\0', StringSplitOptions.RemoveEmptyEntries);
 			}
 			catch (ExternalException) { }
 			return null;
@@ -203,7 +203,7 @@ namespace dnSpy.Debugger.Evaluation.ViewModel.Impl {
 
 		static string? GetClipboardText() {
 			try {
-				return Clipboard.GetText();
+				return DsClipboard.GetText();
 			}
 			catch (ExternalException) { }
 			return null;

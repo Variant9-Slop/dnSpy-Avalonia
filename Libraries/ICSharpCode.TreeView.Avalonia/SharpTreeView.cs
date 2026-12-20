@@ -19,7 +19,27 @@ using Avalonia.VisualTree;
 
 namespace ICSharpCode.TreeView
 {
-	public class SharpTreeView : ListBox
+	/// <summary>
+	/// A control that shows the nodes of a <see cref="SharpTreeNode"/> tree as rows: <see cref="SharpTreeView"/>, or
+	/// <see cref="SharpGridView"/>, which shows them in columns.
+	/// </summary>
+	public interface ISharpTreeView
+	{
+		SharpTreeNode Root { get; set; }
+		bool ShowRoot { get; set; }
+		bool ShowRootExpander { get; }
+		bool ShowLines { get; set; }
+		bool CanDragAndDrop { get; set; }
+		bool IsTextSearchCaseSensitive { get; }
+		void FocusNode(SharpTreeNode node);
+		void ScrollIntoView(SharpTreeNode node);
+		IEnumerable<SharpTreeNode> GetTopLevelSelection();
+
+		internal SharpTreeViewHelper Helper { get; }
+		internal void UpdateSelection(int index, bool select, bool rangeModifier, bool toggleModifier);
+	}
+
+	public class SharpTreeView : ListBox, ISharpTreeView
 	{
 		static SharpTreeView()
 		{
@@ -38,6 +58,7 @@ namespace ICSharpCode.TreeView
 
 		public SharpTreeView()
 		{
+			helper = new SharpTreeViewHelper(this, this);
 			GetPreviewInsideTextBackground = () => FindBrush(PreviewInsideTextBackgroundKey);
 			GetPreviewInsideForeground = () => FindBrush(PreviewInsideForegroundKey);
 		}
@@ -126,83 +147,18 @@ namespace ICSharpCode.TreeView
 			if (change.Property == RootProperty ||
 			    change.Property == ShowRootProperty ||
 			    change.Property == ShowRootExpanderProperty) {
-				Reload();
+				helper.Reload();
 			}
 		}
 
-		TreeFlattener flattener;
-		bool updatesLocked;
+		readonly SharpTreeViewHelper helper;
 
-		public IDisposable LockUpdates() => new UpdateLock(this);
+		SharpTreeViewHelper ISharpTreeView.Helper => helper;
 
-		class UpdateLock : IDisposable
-		{
-			SharpTreeView instance;
+		void ISharpTreeView.UpdateSelection(int index, bool select, bool rangeModifier, bool toggleModifier) =>
+			UpdateSelection(index, select, rangeModifier, toggleModifier);
 
-			public UpdateLock(SharpTreeView instance)
-			{
-				this.instance = instance;
-				this.instance.updatesLocked = true;
-			}
-
-			public void Dispose() => instance.updatesLocked = false;
-		}
-
-		void Reload()
-		{
-			if (flattener != null) {
-				flattener.Stop();
-				flattener.CollectionChanged -= flattener_CollectionChanging;
-				flattener.CollectionChanged -= flattener_CollectionChanged;
-			}
-			if (Root != null) {
-				if (!(ShowRoot && ShowRootExpander)) {
-					Root.IsExpanded = true;
-				}
-				flattener = new TreeFlattener(Root, ShowRoot);
-				// The first handler sees the selection before the list processes the change, the second one after.
-				flattener.CollectionChanged += flattener_CollectionChanging;
-				this.ItemsSource = flattener;
-				flattener.CollectionChanged += flattener_CollectionChanged;
-			}
-		}
-
-		bool hiddenNodesWereSelected;
-		bool hadKeyboardFocusWithin;
-
-		void flattener_CollectionChanging(object sender, NotifyCollectionChangedEventArgs e)
-		{
-			hiddenNodesWereSelected = false;
-			if (e.Action == NotifyCollectionChangedAction.Remove && ItemCount > 0) {
-				foreach (SharpTreeNode node in e.OldItems) {
-					if (node.IsSelected) {
-						hiddenNodesWereSelected = true;
-						break;
-					}
-				}
-				hadKeyboardFocusWithin = IsKeyboardFocusWithin;
-			}
-		}
-
-		void flattener_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
-		{
-			// Hidden nodes have left the selection; if none remain selected, select the node above them
-			if (hiddenNodesWereSelected) {
-				hiddenNodesWereSelected = false;
-				if (!updatesLocked)
-					UpdateFocusedNode(Math.Max(0, e.OldStartingIndex - 1), hadKeyboardFocusWithin);
-			}
-		}
-
-		void UpdateFocusedNode(int topSelectedIndex, bool focus)
-		{
-			if (updatesLocked) return;
-			if (SelectedItem == null && topSelectedIndex < ItemCount) {
-				SelectedIndex = topSelectedIndex;
-				if (SelectedItem != null && focus)
-					FocusNode((SharpTreeNode)SelectedItem);
-			}
-		}
+		public IDisposable LockUpdates() => helper.LockUpdates();
 
 		protected override Control CreateContainerForItemOverride(object item, int index, object recycleKey)
 		{
@@ -233,337 +189,39 @@ namespace ICSharpCode.TreeView
 			base.ClearContainerForItemOverride(container);
 		}
 
-		bool doNotScrollOnExpanding;
-
-		/// <summary>
-		/// Handles the node expanding event in the tree view.
-		/// This method gets called only if the node is in the visible region (a SharpTreeNodeView exists).
-		/// </summary>
-		internal void HandleExpanding(SharpTreeNode node)
+		protected override void OnKeyDown(KeyEventArgs e)
 		{
-			if (doNotScrollOnExpanding)
-				return;
-			SharpTreeNode lastVisibleChild = node;
-			while (true) {
-				SharpTreeNode tmp = lastVisibleChild.Children.LastOrDefault(c => c.IsVisible);
-				if (tmp != null) {
-					lastVisibleChild = tmp;
-				} else {
-					break;
-				}
-			}
-			if (lastVisibleChild != node) {
-				Debug.Assert(flattener != null);
-				if (flattener == null)
-					return;
-				// The children are laid out by the time the Loaded priority runs, so the number of
-				// rows that fit on a page is known.
-				Dispatcher.UIThread.Post(() => {
-					if (flattener == null)
-						return;
-					var itemsPerPage = GetFullyVisibleRange(out _, out _);
-					int nodeIndex = flattener.IndexOf(node);
-					int lastVisibleChildIndex = flattener.IndexOf(lastVisibleChild);
-					if (itemsPerPage > 0 && nodeIndex >= 0 && lastVisibleChildIndex >= 0) {
-						int lastIndex = Math.Min(lastVisibleChildIndex, nodeIndex + itemsPerPage - 1);
-						base.ScrollIntoView(lastIndex);
-						base.ScrollIntoView(nodeIndex);
-					}
-				}, DispatcherPriority.Loaded);
-			}
+			helper.OnKeyDown(e);
+			if (!e.Handled)
+				base.OnKeyDown(e);
+		}
+
+		protected override bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) =>
+			helper.ShouldTriggerSelection(selectable, eventArgs) && base.ShouldTriggerSelection(selectable, eventArgs);
+
+		protected override bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) =>
+			helper.ShouldTriggerSelection(selectable, eventArgs) && base.ShouldTriggerSelection(selectable, eventArgs);
+
+		protected override void OnTextInput(TextInputEventArgs e)
+		{
+			helper.OnTextInput(e);
+			// The base class would only run its own prefix search, also for text typed into controls inside a row.
 		}
 
 		ScrollViewer ScrollViewer => Scroll as ScrollViewer;
 
 		/// <summary>
-		/// Gets the number of rows that are completely inside the viewport and the indexes of the first and last one.
-		/// </summary>
-		int GetFullyVisibleRange(out int first, out int last)
-		{
-			first = -1;
-			last = -1;
-			var sv = ScrollViewer;
-			if (sv == null)
-				return 0;
-			double viewportHeight = sv.Viewport.Height;
-			foreach (var container in GetRealizedContainers()) {
-				if (!container.IsVisible)
-					continue;
-				int index = IndexFromContainer(container);
-				if (index < 0)
-					continue;
-				var pos = container.TranslatePoint(new Point(), sv);
-				if (pos == null)
-					continue;
-				double top = pos.Value.Y;
-				double bottom = top + container.Bounds.Height;
-				const double epsilon = 0.5;
-				if (top >= -epsilon && bottom <= viewportHeight + epsilon) {
-					if (first < 0 || index < first)
-						first = index;
-					if (index > last)
-						last = index;
-				}
-			}
-			return first < 0 ? 0 : last - first + 1;
-		}
-
-		protected override void OnKeyDown(KeyEventArgs e)
-		{
-			SharpTreeViewItem container = e.Source as SharpTreeViewItem;
-			if (container != null && container.Node != null) switch (e.Key) {
-				case Key.Left:
-					if (ItemsControlFromItemContainer(container) == this) {
-						if (container.Node.IsExpanded) {
-							container.Node.IsExpanded = false;
-						} else if (container.Node.Parent != null) {
-							NavigateTo(flattener?.IndexOf(container.Node.Parent) ?? -1, e.KeyModifiers);
-						}
-						e.Handled = true;
-					}
-					break;
-				case Key.Right:
-					if (ItemsControlFromItemContainer(container) == this) {
-						if (!container.Node.IsExpanded && container.Node.ShowExpander) {
-							container.Node.IsExpanded = true;
-						} else if (container.Node.Children.Count > 0) {
-							// jump to first child:
-							int index = IndexFromContainer(container);
-							if (index >= 0)
-								NavigateTo(index + 1, e.KeyModifiers);
-						}
-						e.Handled = true;
-					}
-					break;
-				case Key.Enter:
-					if (e.KeyModifiers == KeyModifiers.None && this.SelectedItems.Count == 1 && this.SelectedItem == container.Node) {
-						e.Handled = true;
-						container.Node.ActivateItem(e);
-					}
-					break;
-				case Key.Space:
-					if (e.KeyModifiers == KeyModifiers.None && this.SelectedItems.Count == 1 && this.SelectedItem == container.Node) {
-						if (container.Node.IsCheckable) {
-							if (container.Node.IsChecked == null) // If partially selected, we want to select everything
-								container.Node.IsChecked = true;
-							else
-								container.Node.IsChecked = !container.Node.IsChecked;
-						} else {
-							container.Node.ActivateItem(e);
-						}
-						// The space key selects the (already selected) item if the node doesn't use it
-						e.Handled = true;
-					}
-					break;
-				case Key.Add:
-					if (ItemsControlFromItemContainer(container) == this) {
-						container.Node.IsExpanded = true;
-						e.Handled = true;
-					}
-					break;
-				case Key.Subtract:
-					if (ItemsControlFromItemContainer(container) == this) {
-						container.Node.IsExpanded = false;
-						e.Handled = true;
-					}
-					break;
-				case Key.Multiply:
-					if (ItemsControlFromItemContainer(container) == this) {
-						container.Node.IsExpanded = true;
-						ExpandRecursively(container.Node);
-						e.Handled = true;
-					}
-					break;
-				case Key.Back:
-					if (IsTextSearchEnabled) {
-						var instance = SharpTreeViewTextSearch.GetInstance(this);
-						if (instance != null) {
-							instance.RevertLastCharacter();
-							e.Handled = true;
-						}
-					}
-					break;
-			}
-			if (!e.Handled)
-				HandlePageKey(container, e);
-			if (!e.Handled)
-				base.OnKeyDown(e);
-		}
-
-		/// <summary>
-		/// Moves keyboard focus to the row at <paramref name="index"/> and updates the selection the way
-		/// keyboard navigation does: Shift extends it from the anchor, Ctrl+Shift adds that range, Ctrl leaves
-		/// it unchanged.
-		/// </summary>
-		void NavigateTo(int index, KeyModifiers modifiers)
-		{
-			if (index < 0 || index >= ItemCount)
-				return;
-			bool shift = (modifiers & KeyModifiers.Shift) != 0;
-			bool ctrl = (modifiers & KeyModifiers.Control) != 0;
-			if (!ctrl || shift) {
-				bool multi = SelectionMode.HasFlag(SelectionMode.Multiple);
-				// Ctrl+Shift adds the range to the selection
-				UpdateSelection(index, true, rangeModifier: shift && multi, toggleModifier: ctrl && shift);
-			}
-			base.ScrollIntoView(index);
-			ContainerFromIndex(index)?.Focus(NavigationMethod.Directional, modifiers);
-		}
-
-		/// <summary>
-		/// Handles PageUp and PageDown. Rows call it before the key reaches the scroll viewer, which would
-		/// only scroll.
-		/// </summary>
-		internal void HandlePageKey(SharpTreeViewItem container, KeyEventArgs e)
-		{
-			if (e.Key == Key.PageUp || e.Key == Key.PageDown) {
-				if (NavigateByPage(container, e.Key == Key.PageDown, e.KeyModifiers))
-					e.Handled = true;
-			}
-		}
-
-		/// <summary>
-		/// PageDown moves to the last row that is completely visible; on that row, it scrolls a page down
-		/// and moves to the new last row. PageUp does the same upwards.
-		/// </summary>
-		bool NavigateByPage(SharpTreeViewItem container, bool down, KeyModifiers modifiers)
-		{
-			if (ItemCount == 0)
-				return false;
-			int current = container != null && ItemsControlFromItemContainer(container) == this ? IndexFromContainer(container) : -1;
-			if (current >= 0)
-				base.ScrollIntoView(current);
-			int pageSize = GetFullyVisibleRange(out int first, out int last);
-			if (pageSize == 0)
-				return false;
-			int target;
-			if (current < 0)
-				target = down ? last : first;
-			else if (down)
-				target = current == last ? Math.Min(ItemCount - 1, current + pageSize) : last;
-			else
-				target = current == first ? Math.Max(0, current - pageSize) : first;
-			NavigateTo(target, modifiers);
-			return true;
-		}
-
-		protected override bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs)
-		{
-			// Enter is left to ActivateItem() and the application's key handlers.
-			if (eventArgs.Key == Key.Enter)
-				return false;
-			if (eventArgs.Key == Key.Space) {
-				// Alt+Space is the window's system menu
-				if ((eventArgs.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Control)) == KeyModifiers.Alt)
-					return false;
-				// Space on the only selected node is handled by OnKeyDown()
-				if (eventArgs.KeyModifiers == KeyModifiers.None && selectable is SharpTreeViewItem item &&
-				    SelectedItems.Count == 1 && SelectedItem == item.Node && item.Node != null)
-					return false;
-			}
-			return base.ShouldTriggerSelection(selectable, eventArgs);
-		}
-
-		protected override bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs)
-		{
-			// A left click on a selected row selects when the button is released, so that a multiple
-			// selection can be dragged (SharpTreeViewItem.OnPointerReleased).
-			if (selectable is SharpTreeViewItem { IsSelected: true } &&
-			    eventArgs.Pointer.Type == PointerType.Mouse &&
-			    eventArgs.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed)
-				return false;
-			return base.ShouldTriggerSelection(selectable, eventArgs);
-		}
-
-		/// <summary>
-		/// Selects a row clicked with the left button after the button was released.
-		/// </summary>
-		internal void SelectFromDeferredClick(SharpTreeViewItem item, PointerReleasedEventArgs e)
-		{
-			int index = IndexFromContainer(item);
-			if (index < 0)
-				return;
-			if (!new Rect(item.Bounds.Size).Contains(e.GetPosition(item)))
-				return;
-			item.Focus(NavigationMethod.Pointer, e.KeyModifiers);
-			UpdateSelection(index, true,
-				ItemSelectionEventTriggers.HasRangeSelectionModifier(item, e),
-				ItemSelectionEventTriggers.HasToggleSelectionModifier(item, e));
-		}
-
-		protected override void OnTextInput(TextInputEventArgs e)
-		{
-			if (!string.IsNullOrEmpty(e.Text) && IsTextSearchEnabled && (e.Source == this || ItemsControlFromItemContainer(e.Source as Control) == this)) {
-				var instance = SharpTreeViewTextSearch.GetInstance(this);
-				if (instance != null) {
-					instance.Search(e.Text);
-					e.Handled = true;
-				}
-			}
-			// The base class would only run its own prefix search, also for text typed into controls inside a row.
-		}
-
-		void ExpandRecursively(SharpTreeNode node)
-		{
-			if (node.CanExpandRecursively) {
-				node.IsExpanded = true;
-				foreach (SharpTreeNode child in node.Children) {
-					ExpandRecursively(child);
-				}
-			}
-		}
-
-		/// <summary>
 		/// Scrolls the specified node in view and sets keyboard focus on it.
 		/// </summary>
-		public void FocusNode(SharpTreeNode node)
-		{
-			if (node == null)
-				throw new ArgumentNullException("node");
-			ScrollIntoView(node);
-			if (!OnFocusItem(node)) {
-				// The container exists once the scroll has been laid out
-				Dispatcher.UIThread.Post(() => OnFocusItem(node), DispatcherPriority.Loaded);
-			}
-		}
+		public void FocusNode(SharpTreeNode node) => helper.FocusNode(node);
 
-		public void ScrollIntoView(SharpTreeNode node)
-		{
-			if (node == null)
-				throw new ArgumentNullException("node");
-			doNotScrollOnExpanding = true;
-			foreach (SharpTreeNode ancestor in node.Ancestors())
-				ancestor.IsExpanded = true;
-			doNotScrollOnExpanding = false;
-			base.ScrollIntoView(node);
-		}
-
-		bool OnFocusItem(SharpTreeNode node)
-		{
-			int index = flattener?.IndexOf(node) ?? -1;
-			var element = index < 0 ? null : ContainerFromIndex(index);
-			if (element != null) {
-				element.Focus();
-				return true;
-			}
-			return false;
-		}
+		public void ScrollIntoView(SharpTreeNode node) => helper.ScrollIntoView(node);
 
 		protected override AutomationPeer OnCreateAutomationPeer() => new SharpTreeViewAutomationPeer(this);
 
 		#region Track selection
 
-		protected virtual void OnSelectionChanged(SelectionChangedEventArgs e)
-		{
-			if (e.Source != this)
-				return;
-			foreach (SharpTreeNode node in e.RemovedItems) {
-				node.IsSelected = false;
-			}
-			foreach (SharpTreeNode node in e.AddedItems) {
-				node.IsSelected = true;
-			}
-		}
+		protected virtual void OnSelectionChanged(SelectionChangedEventArgs e) => helper.OnSelectionChanged(e);
 
 		#endregion
 
@@ -679,7 +337,7 @@ namespace ICSharpCode.TreeView
 
 			if (AllowDropOrder) {
 				if (node != null && node.IsExpanded && node.Children.Count > 0) {
-					var firstChildIndex = flattener?.IndexOf(node.Children[0]) ?? -1;
+					var firstChildIndex = helper.Flattener?.IndexOf(node.Children[0]) ?? -1;
 					var firstChildItem = firstChildIndex < 0 ? null : ContainerFromIndex(firstChildIndex) as SharpTreeViewItem;
 					if (firstChildItem != null)
 						TryAddDropTarget(result, firstChildItem, DropPlace.Before, e);
@@ -821,14 +479,14 @@ namespace ICSharpCode.TreeView
 				insertMarker.Margin = new Thickness(p.X, p.Y, 0, 0);
 
 				SharpTreeNodeView secondNodeView = null;
-				var index = flattener.IndexOf(item.Node);
+				var index = helper.Flattener.IndexOf(item.Node);
 
 				if (place == DropPlace.Before) {
 					if (index > 0) {
 						secondNodeView = (ContainerFromIndex(index - 1) as SharpTreeViewItem)?.NodeView;
 					}
 				}
-				else if (index + 1 < flattener.Count) {
+				else if (index + 1 < helper.Flattener.Count) {
 					secondNodeView = (ContainerFromIndex(index + 1) as SharpTreeViewItem)?.NodeView;
 				}
 
@@ -869,20 +527,456 @@ namespace ICSharpCode.TreeView
 		/// <summary>
 		/// Gets the selected items which do not have any of their ancestors selected.
 		/// </summary>
+		public IEnumerable<SharpTreeNode> GetTopLevelSelection() => helper.GetTopLevelSelection();
+
+		public void SetSelectedNodes(IEnumerable<SharpTreeNode> nodes) => helper.SetSelectedNodes(nodes);
+	}
+
+	/// <summary>
+	/// The behaviour that <see cref="SharpTreeView"/> and <see cref="SharpGridView"/> share: showing the tree's visible
+	/// nodes as rows, keeping the selection when nodes are hidden, the keyboard, deferred selection on click, and
+	/// type-ahead search.
+	/// </summary>
+	internal sealed class SharpTreeViewHelper
+	{
+		readonly ListBox listBox;
+		readonly ISharpTreeView tree;
+
+		public SharpTreeViewHelper(ListBox listBox, ISharpTreeView tree)
+		{
+			this.listBox = listBox;
+			this.tree = tree;
+		}
+
+		public ListBox ListBox => listBox;
+
+		TreeFlattener flattener;
+		bool updatesLocked;
+
+		public TreeFlattener Flattener => flattener;
+
+		public IDisposable LockUpdates() => new UpdateLock(this);
+
+		class UpdateLock : IDisposable
+		{
+			SharpTreeViewHelper instance;
+
+			public UpdateLock(SharpTreeViewHelper instance)
+			{
+				this.instance = instance;
+				this.instance.updatesLocked = true;
+			}
+
+			public void Dispose() => instance.updatesLocked = false;
+		}
+
+		public void Reload()
+		{
+			if (flattener != null) {
+				flattener.Stop();
+				flattener.CollectionChanged -= flattener_CollectionChanging;
+				flattener.CollectionChanged -= flattener_CollectionChanged;
+			}
+			var root = tree.Root;
+			if (root != null) {
+				if (!(tree.ShowRoot && tree.ShowRootExpander)) {
+					root.IsExpanded = true;
+				}
+				flattener = new TreeFlattener(root, tree.ShowRoot);
+				// The first handler sees the selection before the list processes the change, the second one after.
+				flattener.CollectionChanged += flattener_CollectionChanging;
+				listBox.ItemsSource = flattener;
+				flattener.CollectionChanged += flattener_CollectionChanged;
+			}
+		}
+
+		bool hiddenNodesWereSelected;
+		bool hadKeyboardFocusWithin;
+
+		void flattener_CollectionChanging(object sender, NotifyCollectionChangedEventArgs e)
+		{
+			hiddenNodesWereSelected = false;
+			if (e.Action == NotifyCollectionChangedAction.Remove && listBox.ItemCount > 0) {
+				foreach (SharpTreeNode node in e.OldItems) {
+					if (node.IsSelected) {
+						hiddenNodesWereSelected = true;
+						break;
+					}
+				}
+				hadKeyboardFocusWithin = listBox.IsKeyboardFocusWithin;
+			}
+		}
+
+		void flattener_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+		{
+			// Hidden nodes have left the selection; if none remain selected, select the node above them
+			if (hiddenNodesWereSelected) {
+				hiddenNodesWereSelected = false;
+				if (!updatesLocked)
+					UpdateFocusedNode(Math.Max(0, e.OldStartingIndex - 1), hadKeyboardFocusWithin);
+			}
+		}
+
+		void UpdateFocusedNode(int topSelectedIndex, bool focus)
+		{
+			if (updatesLocked) return;
+			if (listBox.SelectedItem == null && topSelectedIndex < listBox.ItemCount) {
+				listBox.SelectedIndex = topSelectedIndex;
+				if (listBox.SelectedItem != null && focus)
+					FocusNode((SharpTreeNode)listBox.SelectedItem);
+			}
+		}
+
+		bool doNotScrollOnExpanding;
+
+		/// <summary>
+		/// Handles the node expanding event in the tree view.
+		/// This method gets called only if the node is in the visible region (a SharpTreeNodeView exists).
+		/// </summary>
+		public void HandleExpanding(SharpTreeNode node)
+		{
+			if (doNotScrollOnExpanding)
+				return;
+			SharpTreeNode lastVisibleChild = node;
+			while (true) {
+				SharpTreeNode tmp = lastVisibleChild.Children.LastOrDefault(c => c.IsVisible);
+				if (tmp != null) {
+					lastVisibleChild = tmp;
+				} else {
+					break;
+				}
+			}
+			if (lastVisibleChild != node) {
+				Debug.Assert(flattener != null);
+				if (flattener == null)
+					return;
+				// The children are laid out by the time the Loaded priority runs, so the number of
+				// rows that fit on a page is known.
+				Dispatcher.UIThread.Post(() => {
+					if (flattener == null)
+						return;
+					var itemsPerPage = GetFullyVisibleRange(out _, out _);
+					int nodeIndex = flattener.IndexOf(node);
+					int lastVisibleChildIndex = flattener.IndexOf(lastVisibleChild);
+					if (itemsPerPage > 0 && nodeIndex >= 0 && lastVisibleChildIndex >= 0) {
+						int lastIndex = Math.Min(lastVisibleChildIndex, nodeIndex + itemsPerPage - 1);
+						listBox.ScrollIntoView(lastIndex);
+						listBox.ScrollIntoView(nodeIndex);
+					}
+				}, DispatcherPriority.Loaded);
+			}
+		}
+
+		ScrollViewer ScrollViewer => listBox.Scroll as ScrollViewer;
+
+		/// <summary>
+		/// Gets the number of rows that are completely inside the viewport and the indexes of the first and last one.
+		/// </summary>
+		int GetFullyVisibleRange(out int first, out int last)
+		{
+			first = -1;
+			last = -1;
+			var sv = ScrollViewer;
+			if (sv == null)
+				return 0;
+			double viewportHeight = sv.Viewport.Height;
+			// The rows are measured from the top of the viewport, the scroll viewer's content presenter (a SharpGridView's
+			// column headers are above it)
+			Visual viewport = sv.Presenter ?? (Visual)sv;
+			foreach (var container in listBox.GetRealizedContainers()) {
+				if (!container.IsVisible)
+					continue;
+				int index = listBox.IndexFromContainer(container);
+				if (index < 0)
+					continue;
+				var pos = container.TranslatePoint(new Point(), viewport);
+				if (pos == null)
+					continue;
+				double top = pos.Value.Y;
+				double bottom = top + container.Bounds.Height;
+				const double epsilon = 0.5;
+				if (top >= -epsilon && bottom <= viewportHeight + epsilon) {
+					if (first < 0 || index < first)
+						first = index;
+					if (index > last)
+						last = index;
+				}
+			}
+			return first < 0 ? 0 : last - first + 1;
+		}
+
+		/// <summary>
+		/// Handles the tree's keys. The control passes on the keys this leaves unhandled to its base class.
+		/// </summary>
+		public void OnKeyDown(KeyEventArgs e)
+		{
+			ISharpTreeViewItem container = e.Source as ISharpTreeViewItem;
+			if (container != null && container.Node != null) switch (e.Key) {
+				case Key.Left:
+					if (IsOwnContainer(container)) {
+						if (container.Node.IsExpanded) {
+							container.Node.IsExpanded = false;
+						} else if (container.Node.Parent != null) {
+							NavigateTo(flattener?.IndexOf(container.Node.Parent) ?? -1, e.KeyModifiers);
+						}
+						e.Handled = true;
+					}
+					break;
+				case Key.Right:
+					if (IsOwnContainer(container)) {
+						if (!container.Node.IsExpanded && container.Node.ShowExpander) {
+							container.Node.IsExpanded = true;
+						} else if (container.Node.Children.Count > 0) {
+							// jump to first child:
+							int index = listBox.IndexFromContainer((Control)container);
+							if (index >= 0)
+								NavigateTo(index + 1, e.KeyModifiers);
+						}
+						e.Handled = true;
+					}
+					break;
+				case Key.Enter:
+					if (e.KeyModifiers == KeyModifiers.None && listBox.SelectedItems.Count == 1 && listBox.SelectedItem == container.Node) {
+						e.Handled = true;
+						container.Node.ActivateItem(e);
+					}
+					break;
+				case Key.Space:
+					if (e.KeyModifiers == KeyModifiers.None && listBox.SelectedItems.Count == 1 && listBox.SelectedItem == container.Node) {
+						if (container.Node.IsCheckable) {
+							if (container.Node.IsChecked == null) // If partially selected, we want to select everything
+								container.Node.IsChecked = true;
+							else
+								container.Node.IsChecked = !container.Node.IsChecked;
+						} else {
+							container.Node.ActivateItem(e);
+						}
+						// The space key selects the (already selected) item if the node doesn't use it
+						e.Handled = true;
+					}
+					break;
+				case Key.Add:
+					if (IsOwnContainer(container)) {
+						container.Node.IsExpanded = true;
+						e.Handled = true;
+					}
+					break;
+				case Key.Subtract:
+					if (IsOwnContainer(container)) {
+						container.Node.IsExpanded = false;
+						e.Handled = true;
+					}
+					break;
+				case Key.Multiply:
+					if (IsOwnContainer(container)) {
+						container.Node.IsExpanded = true;
+						ExpandRecursively(container.Node);
+						e.Handled = true;
+					}
+					break;
+				case Key.Back:
+					if (listBox.IsTextSearchEnabled) {
+						var instance = SharpTreeViewTextSearch.GetInstance(listBox, tree);
+						if (instance != null) {
+							instance.RevertLastCharacter();
+							e.Handled = true;
+						}
+					}
+					break;
+			}
+			if (!e.Handled)
+				HandlePageKey(container, e);
+		}
+
+		bool IsOwnContainer(ISharpTreeViewItem container) => ItemsControl.ItemsControlFromItemContainer((Control)container) == listBox;
+
+		/// <summary>
+		/// Moves keyboard focus to the row at <paramref name="index"/> and updates the selection the way
+		/// keyboard navigation does: Shift extends it from the anchor, Ctrl+Shift adds that range, Ctrl leaves
+		/// it unchanged.
+		/// </summary>
+		void NavigateTo(int index, KeyModifiers modifiers)
+		{
+			if (index < 0 || index >= listBox.ItemCount)
+				return;
+			bool shift = (modifiers & KeyModifiers.Shift) != 0;
+			bool ctrl = (modifiers & KeyModifiers.Control) != 0;
+			if (!ctrl || shift) {
+				bool multi = listBox.SelectionMode.HasFlag(SelectionMode.Multiple);
+				// Ctrl+Shift adds the range to the selection
+				tree.UpdateSelection(index, true, rangeModifier: shift && multi, toggleModifier: ctrl && shift);
+			}
+			listBox.ScrollIntoView(index);
+			listBox.ContainerFromIndex(index)?.Focus(NavigationMethod.Directional, modifiers);
+		}
+
+		/// <summary>
+		/// Handles PageUp and PageDown. Rows call it before the key reaches the scroll viewer, which would
+		/// only scroll.
+		/// </summary>
+		public void HandlePageKey(ISharpTreeViewItem container, KeyEventArgs e)
+		{
+			if (e.Key == Key.PageUp || e.Key == Key.PageDown) {
+				if (NavigateByPage(container, e.Key == Key.PageDown, e.KeyModifiers))
+					e.Handled = true;
+			}
+		}
+
+		/// <summary>
+		/// PageDown moves to the last row that is completely visible; on that row, it scrolls a page down
+		/// and moves to the new last row. PageUp does the same upwards.
+		/// </summary>
+		bool NavigateByPage(ISharpTreeViewItem container, bool down, KeyModifiers modifiers)
+		{
+			if (listBox.ItemCount == 0)
+				return false;
+			int current = container != null && IsOwnContainer(container) ? listBox.IndexFromContainer((Control)container) : -1;
+			if (current >= 0)
+				listBox.ScrollIntoView(current);
+			int pageSize = GetFullyVisibleRange(out int first, out int last);
+			if (pageSize == 0)
+				return false;
+			int target;
+			if (current < 0)
+				target = down ? last : first;
+			else if (down)
+				target = current == last ? Math.Min(listBox.ItemCount - 1, current + pageSize) : last;
+			else
+				target = current == first ? Math.Max(0, current - pageSize) : first;
+			NavigateTo(target, modifiers);
+			return true;
+		}
+
+		/// <summary>
+		/// Returns false for the keys the tree handles itself; otherwise the base class decides.
+		/// </summary>
+		public bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs)
+		{
+			// Enter is left to ActivateItem() and the application's key handlers.
+			if (eventArgs.Key == Key.Enter)
+				return false;
+			if (eventArgs.Key == Key.Space) {
+				// Alt+Space is the window's system menu
+				if ((eventArgs.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Control)) == KeyModifiers.Alt)
+					return false;
+				// Space on the only selected node is handled by OnKeyDown()
+				if (eventArgs.KeyModifiers == KeyModifiers.None && selectable is ISharpTreeViewItem item &&
+				    listBox.SelectedItems.Count == 1 && listBox.SelectedItem == item.Node && item.Node != null)
+					return false;
+			}
+			return true;
+		}
+
+		/// <summary>
+		/// Returns false for clicks the tree handles itself; otherwise the base class decides.
+		/// </summary>
+		public bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs)
+		{
+			// A left click on a selected row selects when the button is released, so that a multiple
+			// selection can be dragged (SharpTreeViewItemHelper.OnPointerReleased).
+			if (selectable is ISharpTreeViewItem and ListBoxItem { IsSelected: true } &&
+			    eventArgs.Pointer.Type == PointerType.Mouse &&
+			    eventArgs.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed)
+				return false;
+			return true;
+		}
+
+		/// <summary>
+		/// Selects a row clicked with the left button after the button was released.
+		/// </summary>
+		public void SelectFromDeferredClick(ListBoxItem item, PointerReleasedEventArgs e)
+		{
+			int index = listBox.IndexFromContainer(item);
+			if (index < 0)
+				return;
+			if (!new Rect(item.Bounds.Size).Contains(e.GetPosition(item)))
+				return;
+			item.Focus(NavigationMethod.Pointer, e.KeyModifiers);
+			tree.UpdateSelection(index, true,
+				ItemSelectionEventTriggers.HasRangeSelectionModifier(item, e),
+				ItemSelectionEventTriggers.HasToggleSelectionModifier(item, e));
+		}
+
+		public void OnTextInput(TextInputEventArgs e)
+		{
+			if (!string.IsNullOrEmpty(e.Text) && listBox.IsTextSearchEnabled && (e.Source == listBox || ItemsControl.ItemsControlFromItemContainer(e.Source as Control) == listBox)) {
+				var instance = SharpTreeViewTextSearch.GetInstance(listBox, tree);
+				if (instance != null) {
+					instance.Search(e.Text);
+					e.Handled = true;
+				}
+			}
+		}
+
+		void ExpandRecursively(SharpTreeNode node)
+		{
+			if (node.CanExpandRecursively) {
+				node.IsExpanded = true;
+				foreach (SharpTreeNode child in node.Children) {
+					ExpandRecursively(child);
+				}
+			}
+		}
+
+		public void FocusNode(SharpTreeNode node)
+		{
+			if (node == null)
+				throw new ArgumentNullException("node");
+			ScrollIntoView(node);
+			if (!OnFocusItem(node)) {
+				// The container exists once the scroll has been laid out
+				Dispatcher.UIThread.Post(() => OnFocusItem(node), DispatcherPriority.Loaded);
+			}
+		}
+
+		public void ScrollIntoView(SharpTreeNode node)
+		{
+			if (node == null)
+				throw new ArgumentNullException("node");
+			doNotScrollOnExpanding = true;
+			foreach (SharpTreeNode ancestor in node.Ancestors())
+				ancestor.IsExpanded = true;
+			doNotScrollOnExpanding = false;
+			listBox.ScrollIntoView(node);
+		}
+
+		bool OnFocusItem(SharpTreeNode node)
+		{
+			int index = flattener?.IndexOf(node) ?? -1;
+			var element = index < 0 ? null : listBox.ContainerFromIndex(index);
+			if (element != null) {
+				element.Focus();
+				return true;
+			}
+			return false;
+		}
+
+		public void OnSelectionChanged(SelectionChangedEventArgs e)
+		{
+			if (e.Source != listBox)
+				return;
+			foreach (SharpTreeNode node in e.RemovedItems) {
+				node.IsSelected = false;
+			}
+			foreach (SharpTreeNode node in e.AddedItems) {
+				node.IsSelected = true;
+			}
+		}
+
 		public IEnumerable<SharpTreeNode> GetTopLevelSelection()
 		{
-			var selection = this.SelectedItems.OfType<SharpTreeNode>().ToHashSet();
+			var selection = listBox.SelectedItems.OfType<SharpTreeNode>().ToHashSet();
 			return selection.Where(item => item.Ancestors().All(a => !selection.Contains(a)));
 		}
 
 		public void SetSelectedNodes(IEnumerable<SharpTreeNode> nodes)
 		{
-			using (Selection.BatchUpdate()) {
-				Selection.Clear();
+			using (listBox.Selection.BatchUpdate()) {
+				listBox.Selection.Clear();
 				foreach (var node in nodes) {
 					int index = flattener?.IndexOf(node) ?? -1;
 					if (index >= 0)
-						Selection.Select(index);
+						listBox.Selection.Select(index);
 				}
 			}
 		}

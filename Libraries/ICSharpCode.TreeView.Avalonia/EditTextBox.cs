@@ -10,7 +10,7 @@ namespace ICSharpCode.TreeView
 {
 	public class EditTextBox : TextBox
 	{
-		public SharpTreeViewItem Item { get; set; }
+		public ISharpTreeViewItem Item { get; set; }
 
 		public SharpTreeNode Node {
 			get { return Item?.Node; }
@@ -79,7 +79,7 @@ namespace ICSharpCode.TreeView
 				if (Node != null) {
 					Node.IsEditing = false;
 					if (!Node.SaveEditText(Text)) {
-						Item.Focus();
+						(Item as InputElement)?.Focus();
 					}
 					Node.RaisePropertyChanged("Text");
 				}

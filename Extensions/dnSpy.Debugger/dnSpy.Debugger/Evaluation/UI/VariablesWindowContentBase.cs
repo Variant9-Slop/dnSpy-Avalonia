@@ -18,7 +18,8 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Utilities;
 
@@ -35,7 +36,7 @@ namespace dnSpy.Debugger.Evaluation.UI {
 	abstract class VariablesWindowContentBase : IVariablesWindowContent {
 		public object? UIObject => variablesWindowControl;
 		public IInputElement? FocusedElement => variablesWindowControl.ListView as IInputElement ?? variablesWindowControl;
-		public FrameworkElement? ZoomElement => variablesWindowControl;
+		public Control? ZoomElement => variablesWindowControl;
 		public IVariablesWindowVM VM => variablesWindowVM!;
 
 		internal VariablesWindowControl VariablesWindowControl => variablesWindowControl;
@@ -51,7 +52,7 @@ namespace dnSpy.Debugger.Evaluation.UI {
 			variablesWindowControl.DataContext = variablesWindowVM;
 		}
 
-		void VariablesWindowVM_TreeViewChanged(object? sender, EventArgs e) => variablesWindowControl.SetTreeView(variablesWindowVM!.TreeView, variablesWindowVM.VM.VariablesWindowKind);
+		void VariablesWindowVM_TreeViewChanged(object? sender, EventArgs e) => variablesWindowControl.SetTreeView(variablesWindowVM!.TreeView);
 
 		public void Focus() {
 			var listView = variablesWindowControl.ListView;

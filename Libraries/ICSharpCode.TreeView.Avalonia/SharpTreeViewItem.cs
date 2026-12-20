@@ -3,6 +3,7 @@
 
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
@@ -12,11 +13,22 @@ using Avalonia.VisualTree;
 
 namespace ICSharpCode.TreeView
 {
-	public class SharpTreeViewItem : ListBoxItem
+	/// <summary>
+	/// A row that shows a <see cref="SharpTreeNode"/>: a <see cref="SharpTreeViewItem"/>, or a
+	/// <see cref="SharpGridViewItem"/> in a <see cref="SharpGridView"/>. Its <see cref="SharpTreeNodeView"/> finds it
+	/// as a visual ancestor.
+	/// </summary>
+	public interface ISharpTreeViewItem
 	{
-		static readonly ClickHandler<Tuple<PointerEventArgs, SharpTreeNode>> doubleClickHandler
-			= new ClickHandler<Tuple<PointerEventArgs, SharpTreeNode>>();
+		SharpTreeNode Node { get; }
+		SharpTreeNodeView NodeView { get; }
+		ISharpTreeView ParentTreeView { get; }
 
+		internal SharpTreeViewItemHelper Helper { get; }
+	}
+
+	public class SharpTreeViewItem : ListBoxItem, ISharpTreeViewItem
+	{
 		static SharpTreeViewItem()
 		{
 			DragDrop.DragEnterEvent.AddClassHandler<SharpTreeViewItem>((x, e) => x.OnDragEnter(e));
@@ -25,16 +37,122 @@ namespace ICSharpCode.TreeView
 			DragDrop.DragLeaveEvent.AddClassHandler<SharpTreeViewItem>((x, e) => x.OnDragLeave(e));
 		}
 
+		public SharpTreeViewItem()
+		{
+			helper = new SharpTreeViewItemHelper(this, this);
+		}
+
+		readonly SharpTreeViewItemHelper helper;
+
+		SharpTreeViewItemHelper ISharpTreeViewItem.Helper => helper;
+
 		public SharpTreeNode Node
 		{
 			get { return DataContext as SharpTreeNode; }
 		}
 
+		public SharpTreeNodeView NodeView
+		{
+			get { return helper.NodeView; }
+		}
+		public SharpTreeView ParentTreeView { get; internal set; }
+
+		ISharpTreeView ISharpTreeViewItem.ParentTreeView => ParentTreeView;
+
+		protected override void OnKeyDown(KeyEventArgs e)
+		{
+			helper.OnKeyDown(e);
+			if (!e.Handled)
+				base.OnKeyDown(e);
+		}
+
+		protected override AutomationPeer OnCreateAutomationPeer() => new SharpTreeViewItemAutomationPeer(this);
+
+		#region Mouse
+
+		protected override void OnPointerPressed(PointerPressedEventArgs e)
+		{
+			if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) {
+				base.OnPointerPressed(e);
+				return;
+			}
+
+			helper.OnLeftButtonPressing();
+			base.OnPointerPressed(e);
+			helper.OnLeftButtonPressed(e);
+		}
+
+		protected override async void OnPointerMoved(PointerEventArgs e)
+		{
+			base.OnPointerMoved(e);
+			await helper.OnPointerMovedAsync(e);
+		}
+
+		protected override void OnPointerReleased(PointerReleasedEventArgs e)
+		{
+			base.OnPointerReleased(e);
+			helper.OnPointerReleased(e);
+		}
+
+		protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+		{
+			base.OnPointerCaptureLost(e);
+			helper.OnPointerCaptureLost();
+		}
+
+		#endregion
+
+		#region Drag and Drop
+
+		protected virtual void OnDragEnter(DragEventArgs e)
+		{
+			ParentTreeView?.HandleDragEnter(this, e);
+		}
+
+		protected virtual void OnDragOver(DragEventArgs e)
+		{
+			ParentTreeView?.HandleDragOver(this, e);
+		}
+
+		protected virtual void OnDrop(DragEventArgs e)
+		{
+			ParentTreeView?.HandleDrop(this, e);
+		}
+
+		protected virtual void OnDragLeave(DragEventArgs e)
+		{
+			ParentTreeView?.HandleDragLeave(this, e);
+		}
+
+		#endregion
+	}
+
+	/// <summary>
+	/// The behaviour that <see cref="SharpTreeViewItem"/> and <see cref="SharpGridViewItem"/> share: the node view, the
+	/// editing and page keys, clicks and double clicks, and starting a drag.
+	/// </summary>
+	internal sealed class SharpTreeViewItemHelper
+	{
+		static readonly ClickHandler<Tuple<PointerEventArgs, SharpTreeNode>> doubleClickHandler
+			= new ClickHandler<Tuple<PointerEventArgs, SharpTreeNode>>();
+
+		readonly ListBoxItem item;
+		readonly ISharpTreeViewItem row;
+
+		public SharpTreeViewItemHelper(ListBoxItem item, ISharpTreeViewItem row)
+		{
+			this.item = item;
+			this.row = row;
+		}
+
+		SharpTreeNode Node => row.Node;
+		ISharpTreeView ParentTreeView => row.ParentTreeView;
+
 		SharpTreeNodeView nodeView;
 		public SharpTreeNodeView NodeView
 		{
 			get { return nodeView; }
-			internal set
+			set
 			{
 				if (nodeView != value)
 				{
@@ -43,14 +161,17 @@ namespace ICSharpCode.TreeView
 				}
 			}
 		}
-		public SharpTreeView ParentTreeView { get; internal set; }
 
-		protected override void OnKeyDown(KeyEventArgs e)
+		/// <summary>
+		/// Handles the row's keys. The row passes on the keys this leaves unhandled to its base class.
+		/// </summary>
+		public void OnKeyDown(KeyEventArgs e)
 		{
 			switch (e.Key) {
 				case Key.F2:
 					if (Node != null) {
-						if (Node.IsEditable && ParentTreeView != null && ParentTreeView.SelectedItems.Count == 1 && ParentTreeView.SelectedItems[0] == Node) {
+						var selectedItems = ParentTreeView?.Helper.ListBox.SelectedItems;
+						if (Node.IsEditable && selectedItems != null && selectedItems.Count == 1 && selectedItems[0] == Node) {
 							Node.IsEditing = true;
 							e.Handled = true;
 						}
@@ -66,14 +187,10 @@ namespace ICSharpCode.TreeView
 					break;
 				case Key.PageUp:
 				case Key.PageDown:
-					ParentTreeView?.HandlePageKey(this, e);
+					ParentTreeView?.Helper.HandlePageKey(row, e);
 					break;
 			}
-			if (!e.Handled)
-				base.OnKeyDown(e);
 		}
-
-		protected override AutomationPeer OnCreateAutomationPeer() => new SharpTreeViewItemAutomationPeer(this);
 
 		#region Mouse
 
@@ -82,21 +199,24 @@ namespace ICSharpCode.TreeView
 		bool wasSelected;
 		bool wasDoubleClick;
 
-		protected override void OnPointerPressed(PointerPressedEventArgs e)
+		/// <summary>
+		/// Called when the left button is pressed, before the row's base class handles the press
+		/// </summary>
+		public void OnLeftButtonPressing()
 		{
-			if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) {
-				base.OnPointerPressed(e);
-				return;
-			}
+			// A selected row is selected again when the button is released (SharpTreeViewHelper.ShouldTriggerSelection)
+			wasSelected = item.IsSelected;
+		}
 
-			// A selected row is selected again when the button is released (SharpTreeView.ShouldTriggerSelection)
-			wasSelected = IsSelected;
-			base.OnPointerPressed(e);
-
+		/// <summary>
+		/// Called when the left button is pressed, after the row's base class handled the press
+		/// </summary>
+		public void OnLeftButtonPressed(PointerPressedEventArgs e)
+		{
 			if (ParentTreeView != null && ParentTreeView.CanDragAndDrop) {
 				startPoint = e.GetPosition(null);
 				dragTrigger = e;
-				e.Pointer.Capture(this);
+				e.Pointer.Capture(item);
 
 				if (e.ClickCount == 2)
 					wasDoubleClick = true;
@@ -105,13 +225,12 @@ namespace ICSharpCode.TreeView
 			doubleClickHandler.MouseDown(new Tuple<PointerEventArgs, SharpTreeNode>(e, Node));
 		}
 
-		protected override async void OnPointerMoved(PointerEventArgs e)
+		public async Task OnPointerMovedAsync(PointerEventArgs e)
 		{
-			base.OnPointerMoved(e);
-			if (dragTrigger == null || e.Pointer.Captured != this || ParentTreeView == null)
+			if (dragTrigger == null || e.Pointer.Captured != item || ParentTreeView == null)
 				return;
 			var currentPoint = e.GetPosition(null);
-			var dragSize = this.GetPlatformSettings()?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
+			var dragSize = item.GetPlatformSettings()?.GetTapSize(e.Pointer.Type) ?? new Size(4, 4);
 			if (Math.Abs(currentPoint.X - startPoint.X) >= dragSize.Width ||
 			    Math.Abs(currentPoint.Y - startPoint.Y) >= dragSize.Height) {
 
@@ -145,9 +264,11 @@ namespace ICSharpCode.TreeView
 				node.ActivateItem(e);
 		}
 
-		protected override void OnPointerReleased(PointerReleasedEventArgs e)
+		/// <summary>
+		/// Called when a button is released, after the row's base class handled the release
+		/// </summary>
+		public void OnPointerReleased(PointerReleasedEventArgs e)
 		{
-			base.OnPointerReleased(e);
 			if (e.InitialPressMouseButton != MouseButton.Left)
 				return;
 
@@ -168,21 +289,20 @@ namespace ICSharpCode.TreeView
 					doubleClickHandler.MouseUp(SingleClickAction, DoubleClickAction);
 			}
 
-			if (e.Pointer.Captured == this)
+			if (e.Pointer.Captured == item)
 				e.Pointer.Capture(null);
 			if (wasSelected) {
 				wasSelected = false;
 				// Make sure the TV doesn't steal focus when double clicking something that will
 				// trigger setting focus to eg. the text editor.
 				if (!ignoreDeferredSelection)
-					ParentTreeView?.SelectFromDeferredClick(this, e);
+					ParentTreeView?.Helper.SelectFromDeferredClick(item, e);
 			}
 			ignoreDeferredSelection = false;
 		}
 
-		protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+		public void OnPointerCaptureLost()
 		{
-			base.OnPointerCaptureLost(e);
 			dragTrigger = null;
 		}
 
@@ -198,30 +318,6 @@ namespace ICSharpCode.TreeView
 					Node.IsExpanded = !Node.IsExpanded;
 				}
 			}
-		}
-
-		#endregion
-
-		#region Drag and Drop
-
-		protected virtual void OnDragEnter(DragEventArgs e)
-		{
-			ParentTreeView?.HandleDragEnter(this, e);
-		}
-
-		protected virtual void OnDragOver(DragEventArgs e)
-		{
-			ParentTreeView?.HandleDragOver(this, e);
-		}
-
-		protected virtual void OnDrop(DragEventArgs e)
-		{
-			ParentTreeView?.HandleDrop(this, e);
-		}
-
-		protected virtual void OnDragLeave(DragEventArgs e)
-		{
-			ParentTreeView?.HandleDragLeave(this, e);
 		}
 
 		#endregion

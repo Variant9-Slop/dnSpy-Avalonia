@@ -12,7 +12,7 @@ namespace ICSharpCode.TreeView {
 	/// Fixes #67 - Moving to class member in tree view by typing in first character of member name selects parent assembly
 	/// </summary>
 	public class SharpTreeViewTextSearch {
-		static readonly ConditionalWeakTable<SharpTreeView, SharpTreeViewTextSearch> instances = new ConditionalWeakTable<SharpTreeView, SharpTreeViewTextSearch>();
+		static readonly ConditionalWeakTable<ListBox, SharpTreeViewTextSearch> instances = new ConditionalWeakTable<ListBox, SharpTreeViewTextSearch>();
 
 		DispatcherTimer timer;
 
@@ -21,16 +21,21 @@ namespace ICSharpCode.TreeView {
 		string matchPrefix;
 
 		readonly Stack<string> inputStack;
-		readonly SharpTreeView treeView;
+		// The same control seen as a list and as a tree: a SharpTreeView or a SharpGridView
+		readonly ListBox treeView;
+		readonly ISharpTreeView sharpTreeView;
 
-		SharpTreeViewTextSearch(SharpTreeView treeView) {
+		SharpTreeViewTextSearch(ListBox treeView, ISharpTreeView sharpTreeView) {
 			this.treeView = treeView ?? throw new ArgumentNullException(nameof(treeView));
+			this.sharpTreeView = sharpTreeView ?? throw new ArgumentNullException(nameof(sharpTreeView));
 			inputStack = new Stack<string>(8);
 			ClearState();
 		}
 
-		public static SharpTreeViewTextSearch GetInstance(SharpTreeView sharpTreeView) =>
-			instances.GetValue(sharpTreeView, tv => new SharpTreeViewTextSearch(tv));
+		public static SharpTreeViewTextSearch GetInstance(SharpTreeView sharpTreeView) => GetInstance(sharpTreeView, sharpTreeView);
+
+		internal static SharpTreeViewTextSearch GetInstance(ListBox treeView, ISharpTreeView sharpTreeView) =>
+			instances.GetValue(treeView, _ => new SharpTreeViewTextSearch(treeView, sharpTreeView));
 
 		public bool RevertLastCharacter() {
 			if (!isActive || inputStack.Count == 0)
@@ -48,7 +53,7 @@ namespace ICSharpCode.TreeView {
 			if (nextMatchIndex != -1) {
 				if (!isActive || nextMatchIndex != startIndex) {
 					treeView.SelectedItem = treeView.Items[nextMatchIndex];
-					treeView.FocusNode((SharpTreeNode)treeView.SelectedItem);
+					sharpTreeView.FocusNode((SharpTreeNode)treeView.SelectedItem);
 					lastMatchIndex = nextMatchIndex;
 				}
 
@@ -75,7 +80,7 @@ namespace ICSharpCode.TreeView {
 			int fallbackIndex = -1;
 			bool fallbackMatch = false;
 			int i = startIndex;
-			var comparisonType = treeView.IsTextSearchCaseSensitive
+			var comparisonType = sharpTreeView.IsTextSearchCaseSensitive
 				? StringComparison.Ordinal
 				: StringComparison.OrdinalIgnoreCase;
 			do {

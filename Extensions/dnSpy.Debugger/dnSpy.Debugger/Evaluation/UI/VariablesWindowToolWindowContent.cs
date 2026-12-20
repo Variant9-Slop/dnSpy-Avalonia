@@ -21,7 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.ToolWindows;
 using dnSpy.Contracts.ToolWindows.App;
@@ -105,7 +106,7 @@ namespace dnSpy.Debugger.Evaluation.UI {
 		public const AppToolWindowLocation DEFAULT_LOCATION = AppToolWindowLocation.DefaultHorizontal;
 
 		public override IInputElement? FocusedElement => variablesWindowContent.Value.FocusedElement;
-		public override FrameworkElement? ZoomElement => variablesWindowContent.Value.ZoomElement;
+		public override Control? ZoomElement => variablesWindowContent.Value.ZoomElement;
 		public override Guid Guid { get; }
 		public override string Title { get; }
 		public override object? UIObject => variablesWindowContent.Value.UIObject;

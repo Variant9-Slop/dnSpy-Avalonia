@@ -4,17 +4,19 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
+using Avalonia.Controls;
 
 namespace ICSharpCode.TreeView {
 	class SharpTreeViewItemAutomationPeer : ListItemAutomationPeer, IExpandCollapseProvider {
 		SharpTreeNode node;
 
-		internal SharpTreeViewItemAutomationPeer(SharpTreeViewItem owner) : base(owner) {
+		// The owner is a SharpTreeViewItem or a SharpGridViewItem
+		internal SharpTreeViewItemAutomationPeer(ListBoxItem owner) : base(owner) {
 			owner.PropertyChanged += Owner_PropertyChanged;
-			SetNode(owner.Node);
+			SetNode(((ISharpTreeViewItem)owner).Node);
 		}
 
-		SharpTreeViewItem SharpTreeViewItem => (SharpTreeViewItem)Owner;
+		ISharpTreeViewItem SharpTreeViewItem => (ISharpTreeViewItem)Owner;
 
 		protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.TreeItem;
 
