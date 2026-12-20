@@ -19,6 +19,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 
 namespace dnSpy.Debugger.UI.Wpf {
 	/// <summary>
@@ -26,6 +27,10 @@ namespace dnSpy.Debugger.UI.Wpf {
 	/// and we save CPU time.
 	/// </summary>
 	sealed class SmartTextBlock : ContentControl {
+		// The background makes all of the control hit-testable, so its tool tip shows anywhere over it, also where it shows
+		// no text
+		static SmartTextBlock() => BackgroundProperty.OverrideDefaultValue<SmartTextBlock>(Brushes.Transparent);
+
 		// A direct property: a styled property compares values with Equals() and would ignore a new instance
 		// that is equal to the old one but has a different opacity
 		public static readonly DirectProperty<SmartTextBlock, TextBlockContentInfo?> ContentInfoProperty =
