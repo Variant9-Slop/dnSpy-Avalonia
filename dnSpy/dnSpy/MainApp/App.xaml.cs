@@ -32,8 +32,11 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Decompiler;
@@ -148,6 +151,25 @@ namespace dnSpy.MainApp {
 			AvaloniaXamlLoader.Load(this);
 			ResourceDictionaryLoader.AddResourceFile(Styles, Resources.MergedDictionaries, DataTemplates, new Uri("avares://dnSpy/Themes/styles.templates.xaml"));
 			ComboBox.IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>(ComboBox_IsDropDownOpenChanged);
+			InputElement.KeyDownEvent.AddClassHandler<ComboBox>(ComboBox_PreviewKeyDown, RoutingStrategies.Tunnel);
+		}
+
+		// Enter doesn't open a closed combo box: it goes to the combo box's parents, so it presses the window's default
+		// button or runs a parent's key binding
+		static void ComboBox_PreviewKeyDown(ComboBox comboBox, KeyEventArgs e) {
+			if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || comboBox.IsDropDownOpen || comboBox.IsEditable)
+				return;
+			if (comboBox.GetVisualParent() is not Interactive parent)
+				return;
+			e.Handled = true;
+			parent.RaiseEvent(new KeyEventArgs {
+				RoutedEvent = InputElement.KeyDownEvent,
+				Key = e.Key,
+				KeyModifiers = e.KeyModifiers,
+				PhysicalKey = e.PhysicalKey,
+				KeySymbol = e.KeySymbol,
+				KeyDeviceType = e.KeyDeviceType,
+			});
 		}
 
 		// Drop-downs may be a third of the screen high (Avalonia's default is 200)
