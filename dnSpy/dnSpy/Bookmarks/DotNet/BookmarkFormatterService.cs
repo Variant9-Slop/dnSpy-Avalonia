@@ -47,7 +47,9 @@ namespace dnSpy.Bookmarks.DotNet {
 			uiDispatcher.UI(() => decompilerService.Value.DecompilerChanged += DecompilerService_DecompilerChanged);
 		}
 
-		void DecompilerService_DecompilerChanged(object? sender, EventArgs e) {
+		void DecompilerService_DecompilerChanged(object? sender, EventArgs e) => RefreshLocations();
+
+		void RefreshLocations() {
 			foreach (var bm in bookmarksService.Value.Bookmarks) {
 				if (bm.Location is IDotNetBookmarkLocation location)
 					location.Formatter?.RefreshLocation();
@@ -60,8 +62,9 @@ namespace dnSpy.Bookmarks.DotNet {
 		public override DotNetBookmarkLocationFormatter Create(DotNetTokenBookmarkLocationImpl location) =>
 			new DotNetTokenBookmarkLocationFormatterImpl(this, location);
 
+		// A location is formatted while its row is laid out, so a module that needs UI to load is loaded later
 		internal TDef? GetDefinition<TDef>(ModuleId module, uint token) where TDef : class {
-			var md = dbgMetadataService.Value.TryGetMetadata(module, DbgLoadModuleOptions.AutoLoaded);
+			var md = dbgMetadataService.Value.TryGetMetadataOrLoadLater(module, DbgLoadModuleOptions.AutoLoaded, RefreshLocations);
 			return md?.ResolveToken(token) as TDef;
 		}
 	}

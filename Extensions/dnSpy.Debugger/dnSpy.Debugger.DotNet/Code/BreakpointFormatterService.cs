@@ -46,7 +46,9 @@ namespace dnSpy.Debugger.DotNet.Code {
 			dbgDotNetDecompilerService.DecompilerChanged += DbgDotNetDecompilerService_DecompilerChanged;
 		}
 
-		void DbgDotNetDecompilerService_DecompilerChanged(object? sender, EventArgs e) {
+		void DbgDotNetDecompilerService_DecompilerChanged(object? sender, EventArgs e) => RefreshNames();
+
+		void RefreshNames() {
 			foreach (var bp in dbgCodeBreakpointsService.Value.Breakpoints) {
 				if (bp.IsHidden)
 					continue;
@@ -58,8 +60,9 @@ namespace dnSpy.Debugger.DotNet.Code {
 		public override DbgBreakpointLocationFormatterImpl Create(DbgDotNetCodeLocation location) =>
 			new DbgBreakpointLocationFormatterImpl(this, (DbgDotNetCodeLocationImpl)location);
 
+		// A location is formatted while its row is laid out, so a module that needs UI to load is loaded later
 		internal TDef? GetDefinition<TDef>(ModuleId module, uint token) where TDef : class {
-			var md = dbgMetadataService.Value.TryGetMetadata(module, DbgLoadModuleOptions.AutoLoaded);
+			var md = dbgMetadataService.Value.TryGetMetadataOrLoadLater(module, DbgLoadModuleOptions.AutoLoaded, RefreshNames);
 			return md?.ResolveToken(token) as TDef;
 		}
 	}

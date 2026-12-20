@@ -18,6 +18,7 @@
 */
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.IO;
 using dnlib.DotNet;
@@ -25,6 +26,7 @@ using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.DotNet.Metadata;
 using dnSpy.Contracts.Documents;
 using dnSpy.Contracts.Metadata;
+using dnSpy.Debugger.DotNet.UI;
 
 namespace dnSpy.Debugger.DotNet.Metadata {
 	[Export(typeof(DbgMetadataService))]
@@ -34,16 +36,20 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 		readonly DsDocumentProvider dsDocumentProvider;
 		readonly IDsDocumentService documentService;
 		readonly DebuggerSettings debuggerSettings;
+		readonly UIDispatcher uiDispatcher;
+		readonly Dictionary<ModuleId, Action> loadedLaterCallbacks;
 
 		bool UseMemoryModules => debuggerSettings.UseMemoryModules;
 
 		[ImportingConstructor]
-		DbgMetadataServiceImpl(DbgModuleIdProviderService dbgModuleIdProviderService, DbgInMemoryModuleService dbgInMemoryModuleService, DsDocumentProvider dsDocumentProvider, IDsDocumentService documentService, DebuggerSettings debuggerSettings) {
+		DbgMetadataServiceImpl(DbgModuleIdProviderService dbgModuleIdProviderService, DbgInMemoryModuleService dbgInMemoryModuleService, DsDocumentProvider dsDocumentProvider, IDsDocumentService documentService, DebuggerSettings debuggerSettings, UIDispatcher uiDispatcher) {
 			this.dbgModuleIdProviderService = dbgModuleIdProviderService;
 			this.dbgInMemoryModuleService = dbgInMemoryModuleService;
 			this.dsDocumentProvider = dsDocumentProvider;
 			this.documentService = documentService;
 			this.debuggerSettings = debuggerSettings;
+			this.uiDispatcher = uiDispatcher;
+			loadedLaterCallbacks = new Dictionary<ModuleId, Action>();
 		}
 
 		public override ModuleDef? TryGetMetadata(DbgModule module, DbgLoadModuleOptions options) {
@@ -123,6 +129,32 @@ namespace dnSpy.Debugger.DotNet.Metadata {
 			}
 
 			return documentService.TryGetOrCreate(DsDocumentInfo.CreateDocument(moduleFilename), isAutoLoaded)?.ModuleDef;
+		}
+
+		public override ModuleDef? TryGetMetadataOrLoadLater(ModuleId moduleId, DbgLoadModuleOptions options, Action loadedLater) {
+			if (loadedLater is null)
+				throw new ArgumentNullException(nameof(loadedLater));
+			// Only loading a dynamic module can show UI (the module loader dialog)
+			if (!moduleId.IsDynamic || !uiDispatcher.CheckAccess())
+				return TryGetMetadata(moduleId, options);
+			var module = dbgModuleIdProviderService.GetModule(moduleId);
+			if (module is null)
+				return TryGetMetadata(moduleId, options);
+			var mod = dbgInMemoryModuleService.FindModule(module);
+			if (mod is not null)
+				return mod;
+
+			if (loadedLaterCallbacks.TryGetValue(moduleId, out var callbacks))
+				loadedLaterCallbacks[moduleId] = callbacks + loadedLater;
+			else {
+				loadedLaterCallbacks.Add(moduleId, loadedLater);
+				uiDispatcher.UIBackground(() => {
+					loadedLaterCallbacks.Remove(moduleId, out var toCall);
+					if (TryGetMetadata(moduleId, options) is not null)
+						toCall?.Invoke();
+				});
+			}
+			return null;
 		}
 
 		static string? GetAssemblyFilename(string moduleFilename, string assemblyFullName, bool moduleNameOnly) {

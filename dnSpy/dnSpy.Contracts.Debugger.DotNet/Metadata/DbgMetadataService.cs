@@ -41,6 +41,18 @@ namespace dnSpy.Contracts.Debugger.DotNet.Metadata {
 		/// <param name="options">Load options</param>
 		/// <returns></returns>
 		public abstract ModuleDef? TryGetMetadata(ModuleId moduleId, DbgLoadModuleOptions options = DbgLoadModuleOptions.None);
+
+		/// <summary>
+		/// Same as <see cref="TryGetMetadata(ModuleId, DbgLoadModuleOptions)"/> but it never shows UI: on the UI thread, a
+		/// dynamic module that hasn't been loaded yet is loaded later (loading it can show a dialog), null is returned and
+		/// <paramref name="loadedLater"/> is called once it has been loaded. Use it where the caller can't wait for UI, eg.
+		/// when formatting text while it's laid out.
+		/// </summary>
+		/// <param name="moduleId">Module id</param>
+		/// <param name="options">Load options</param>
+		/// <param name="loadedLater">Called on the UI thread if the module is loaded later</param>
+		/// <returns></returns>
+		public abstract ModuleDef? TryGetMetadataOrLoadLater(ModuleId moduleId, DbgLoadModuleOptions options, Action loadedLater);
 	}
 
 	/// <summary>
