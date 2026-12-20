@@ -22,8 +22,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Debugger.Evaluation;
 using dnSpy.Contracts.Extension;
@@ -39,14 +38,14 @@ namespace dnSpy.Debugger.ToolWindows.CallStack {
 		[ImportingConstructor]
 		CallStackCommandsLoader(IWpfCommandService wpfCommandService, Lazy<ICallStackContent> callStackContent) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_CALLSTACK_LISTVIEW);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.Copy(), a => callStackContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.C);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.Copy(), a => callStackContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.Insert);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.SwitchToFrame(false), a => callStackContent.Value.Operations.CanSwitchToFrame), ModifierKeys.None, Key.Enter);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.SwitchToFrame(true), a => callStackContent.Value.Operations.CanSwitchToFrame), ModifierKeys.Control, Key.Enter);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.SwitchToFrame(true), a => callStackContent.Value.Operations.CanSwitchToFrame), ModifierKeys.Shift, Key.Enter);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.RunToCursor(), a => callStackContent.Value.Operations.CanRunToCursor), ModifierKeys.Control, Key.F10);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.AddBreakpoint(), a => callStackContent.Value.Operations.CanAddBreakpoint), ModifierKeys.None, Key.F9);
-			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.EnableBreakpoint(), a => callStackContent.Value.Operations.CanEnableBreakpoint), ModifierKeys.Control, Key.F9);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.Copy(), a => callStackContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.C);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.Copy(), a => callStackContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.Insert);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.SwitchToFrame(false), a => callStackContent.Value.Operations.CanSwitchToFrame), KeyModifiers.None, Key.Enter);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.SwitchToFrame(true), a => callStackContent.Value.Operations.CanSwitchToFrame), KeyModifiers.Control, Key.Enter);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.SwitchToFrame(true), a => callStackContent.Value.Operations.CanSwitchToFrame), KeyModifiers.Shift, Key.Enter);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.RunToCursor(), a => callStackContent.Value.Operations.CanRunToCursor), KeyModifiers.Control, Key.F10);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.AddBreakpoint(), a => callStackContent.Value.Operations.CanAddBreakpoint), KeyModifiers.None, Key.F9);
+			cmds.Add(new RelayCommand(a => callStackContent.Value.Operations.EnableBreakpoint(), a => callStackContent.Value.Operations.CanEnableBreakpoint), KeyModifiers.Control, Key.F9);
 		}
 	}
 
@@ -64,7 +63,7 @@ namespace dnSpy.Debugger.ToolWindows.CallStack {
 		protected CallStackCtxMenuCommand(Lazy<ICallStackContent> callStackContent) => this.callStackContent = callStackContent;
 
 		protected sealed override CallStackCtxMenuContext? CreateContext(IMenuItemContext context) {
-			if (!(context.CreatorObject.Object is ListView))
+			if (!(context.CreatorObject.Object is DsTableView))
 				return null;
 			if (context.CreatorObject.Object != callStackContent.Value.ListView)
 				return null;

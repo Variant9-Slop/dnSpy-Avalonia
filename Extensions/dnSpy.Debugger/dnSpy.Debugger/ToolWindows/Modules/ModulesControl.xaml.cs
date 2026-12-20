@@ -18,35 +18,36 @@
 */
 
 using System;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Debugger.ToolWindows.Modules {
 	sealed partial class ModulesControl : UserControl {
-		public ListView ListView => listView;
+		public DsTableView ListView => listView;
 		public TextBox SearchTextBox => searchTextBox;
 
 		public ModulesControl() {
 			InitializeComponent();
-			SearchTextBox.GotKeyboardFocus += SearchTextBox_GotKeyboardFocus;
+			SearchTextBox.GotFocus += SearchTextBox_GotKeyboardFocus;
 		}
 
-		void SearchTextBox_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) =>
-			Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => SearchTextBox.SelectAll()));
+		void SearchTextBox_GotKeyboardFocus(object? sender, FocusChangedEventArgs e) =>
+			Dispatcher.UIThread.Post(() => SearchTextBox.SelectAll(), DispatcherPriority.Background);
 
 		public void FocusSearchTextBox() {
 			SearchTextBox.Focus();
 			SearchTextBox.SelectAll();
 		}
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
-			ModulesListViewDoubleClick?.Invoke(this, EventArgs.Empty);
+			ModulesListViewDoubleClick?.Invoke(this, e);
 		}
 
-		public event EventHandler? ModulesListViewDoubleClick;
+		public event EventHandler<TappedEventArgs>? ModulesListViewDoubleClick;
 	}
 }

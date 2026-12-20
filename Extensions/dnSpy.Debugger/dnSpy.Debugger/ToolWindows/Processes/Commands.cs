@@ -19,8 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
@@ -33,16 +32,16 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 		[ImportingConstructor]
 		ProcessesCommandsLoader(IWpfCommandService wpfCommandService, Lazy<IProcessesContent> processesContent) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_PROCESSES_LISTVIEW);
-			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.Copy(), a => processesContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.C);
-			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.Copy(), a => processesContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.Insert);
-			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.AttachToProcess(), a => processesContent.Value.Operations.CanAttachToProcess), ModifierKeys.Control | ModifierKeys.Alt, Key.P);
-			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.SetCurrentProcess(newTab: false), a => processesContent.Value.Operations.CanSetCurrentProcess), ModifierKeys.None, Key.Enter);
-			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.SetCurrentProcess(newTab: true), a => processesContent.Value.Operations.CanSetCurrentProcess), ModifierKeys.Control, Key.Enter);
-			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.SetCurrentProcess(newTab: true), a => processesContent.Value.Operations.CanSetCurrentProcess), ModifierKeys.Shift, Key.Enter);
+			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.Copy(), a => processesContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.C);
+			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.Copy(), a => processesContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.Insert);
+			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.AttachToProcess(), a => processesContent.Value.Operations.CanAttachToProcess), KeyModifiers.Control | KeyModifiers.Alt, Key.P);
+			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.SetCurrentProcess(newTab: false), a => processesContent.Value.Operations.CanSetCurrentProcess), KeyModifiers.None, Key.Enter);
+			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.SetCurrentProcess(newTab: true), a => processesContent.Value.Operations.CanSetCurrentProcess), KeyModifiers.Control, Key.Enter);
+			cmds.Add(new RelayCommand(a => processesContent.Value.Operations.SetCurrentProcess(newTab: true), a => processesContent.Value.Operations.CanSetCurrentProcess), KeyModifiers.Shift, Key.Enter);
 
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_PROCESSES_CONTROL);
-			cmds.Add(new RelayCommand(a => processesContent.Value.FocusSearchTextBox()), ModifierKeys.Control, Key.F);
-			cmds.Add(new RelayCommand(a => processesContent.Value.FocusSearchTextBox()), ModifierKeys.Control, Key.E);
+			cmds.Add(new RelayCommand(a => processesContent.Value.FocusSearchTextBox()), KeyModifiers.Control, Key.F);
+			cmds.Add(new RelayCommand(a => processesContent.Value.FocusSearchTextBox()), KeyModifiers.Control, Key.E);
 		}
 	}
 
@@ -60,7 +59,7 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 		protected ProcessesCtxMenuCommand(Lazy<IProcessesContent> processesContent) => this.processesContent = processesContent;
 
 		protected sealed override ProcessesCtxMenuContext? CreateContext(IMenuItemContext context) {
-			if (!(context.CreatorObject.Object is ListView))
+			if (!(context.CreatorObject.Object is DsTableView))
 				return null;
 			if (context.CreatorObject.Object != processesContent.Value.ListView)
 				return null;

@@ -24,7 +24,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.MVVM;
@@ -77,10 +77,10 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 
 		bool ShowDialog((DbgModule module, string filename)[] list, [NotNullWhen(false)] out string? error) {
 			error = null;
-			var data = new ProgressVM(Dispatcher.CurrentDispatcher, new PEFilesSaver(list));
+			var data = new ProgressVM(Dispatcher.UIThread, new PEFilesSaver(list));
 			var win = new ProgressDlg();
 			win.DataContext = data;
-			win.Owner = appWindow.MainWindow;
+			win.DialogOwner = appWindow.MainWindow;
 			win.Title = list.Length == 1 ?
 				dnSpy_Debugger_Resources.ModuleSaveModuleTitle :
 				dnSpy_Debugger_Resources.ModuleSaveModulesTitle;

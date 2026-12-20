@@ -19,14 +19,14 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Debugger.UI;
 
 namespace dnSpy.Debugger.ToolWindows.CallStack {
 	sealed class CallStackColumnConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
 			var obj = value as FormatterObject<StackFrameVM>;
 			if (obj is null)
 				return null;
@@ -43,6 +43,6 @@ namespace dnSpy.Debugger.ToolWindows.CallStack {
 			return obj.VM.Context.TextBlockContentInfoFactory.Create(obj.VM.Context.UIVersion, obj.VM.Context.ClassificationFormatMap, context, ContentTypes.CallStackWindow, TextElementFlags.FilterOutNewLines | TextElementFlags.CharacterEllipsis);
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

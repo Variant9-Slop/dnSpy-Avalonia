@@ -23,7 +23,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach.Dialogs;
 using dnSpy.Contracts.Debugger.CallStack;
@@ -147,7 +147,7 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}

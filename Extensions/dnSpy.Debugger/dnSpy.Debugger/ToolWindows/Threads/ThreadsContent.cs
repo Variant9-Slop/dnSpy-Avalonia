@@ -19,9 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
@@ -36,7 +36,7 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 		void OnHidden();
 		void Focus();
 		void FocusSearchTextBox();
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 		ThreadsOperations Operations { get; }
 	}
 
@@ -44,14 +44,14 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 	sealed class ThreadsContent : IThreadsContent {
 		public object? UIObject => threadsControl;
 		public IInputElement? FocusedElement => threadsControl.ListView;
-		public FrameworkElement? ZoomElement => threadsControl;
-		public ListView ListView => threadsControl.ListView;
+		public Control? ZoomElement => threadsControl;
+		public DsTableView ListView => threadsControl.ListView;
 		public ThreadsOperations Operations { get; }
 
 		readonly ThreadsControl threadsControl;
 		readonly IThreadsVM threadsVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public IThreadsVM VM { get; }
 			ThreadsOperations Operations { get; }
 
@@ -67,16 +67,16 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 			public ICommand SearchHelpCommand => new RelayCommand(a => SearchHelp());
 
 			readonly IMessageBoxService messageBoxService;
-			readonly DependencyObject control;
+			readonly Control control;
 
-			public ControlVM(IThreadsVM vm, ThreadsOperations operations, IMessageBoxService messageBoxService, DependencyObject control) {
+			public ControlVM(IThreadsVM vm, ThreadsOperations operations, IMessageBoxService messageBoxService, Control control) {
 				VM = vm;
 				Operations = operations;
 				this.messageBoxService = messageBoxService;
 				this.control = control;
 			}
 
-			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 		}
 
 		[ImportingConstructor]
@@ -91,8 +91,8 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_THREADS_LISTVIEW, threadsControl.ListView);
 		}
 
-		void ThreadsControl_ThreadsListViewDoubleClick(object? sender, EventArgs e) {
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Shift || Keyboard.Modifiers == ModifierKeys.Control;
+		void ThreadsControl_ThreadsListViewDoubleClick(object? sender, TappedEventArgs e) {
+			bool newTab = e.KeyModifiers == KeyModifiers.Shift || e.KeyModifiers == KeyModifiers.Control;
 			if (!Operations.IsEditingValues && Operations.CanSwitchToThread)
 				Operations.SwitchToThread(newTab);
 		}

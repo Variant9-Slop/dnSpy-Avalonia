@@ -19,9 +19,8 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
@@ -33,7 +32,7 @@ namespace dnSpy.Debugger.ToolWindows.CallStack {
 		void OnVisible();
 		void OnHidden();
 		void Focus();
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 		CallStackOperations Operations { get; }
 	}
 
@@ -41,14 +40,14 @@ namespace dnSpy.Debugger.ToolWindows.CallStack {
 	sealed class CallStackContent : ICallStackContent {
 		public object? UIObject => callStackControl;
 		public IInputElement? FocusedElement => callStackControl.ListView;
-		public FrameworkElement? ZoomElement => callStackControl;
-		public ListView ListView => callStackControl.ListView;
+		public Control? ZoomElement => callStackControl;
+		public DsTableView ListView => callStackControl.ListView;
 		public CallStackOperations Operations { get; }
 
 		readonly CallStackControl callStackControl;
 		readonly ICallStackVM callStackVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public ICallStackVM VM { get; }
 			CallStackOperations Operations { get; }
 
@@ -70,8 +69,8 @@ namespace dnSpy.Debugger.ToolWindows.CallStack {
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_CALLSTACK_LISTVIEW, callStackControl.ListView);
 		}
 
-		void CallStackControl_CallStackListViewDoubleClick(object? sender, EventArgs e) {
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Shift || Keyboard.Modifiers == ModifierKeys.Control;
+		void CallStackControl_CallStackListViewDoubleClick(object? sender, TappedEventArgs e) {
+			bool newTab = e.KeyModifiers == KeyModifiers.Shift || e.KeyModifiers == KeyModifiers.Control;
 			if (Operations.CanSwitchToFrame)
 				Operations.SwitchToFrame(newTab);
 		}

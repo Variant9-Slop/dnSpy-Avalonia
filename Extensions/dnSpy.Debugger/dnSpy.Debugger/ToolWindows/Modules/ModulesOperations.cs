@@ -25,7 +25,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.References;
 using dnSpy.Contracts.Debugger.Text;
@@ -163,7 +163,7 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}
@@ -267,7 +267,7 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 			if (SelectedItems.Count == 0)
 				return;
 			try {
-				Clipboard.SetText(SelectedItems[0].Module.Filename);
+				DsClipboard.SetText(SelectedItems[0].Module.Filename);
 			}
 			catch (ExternalException) { }
 		}

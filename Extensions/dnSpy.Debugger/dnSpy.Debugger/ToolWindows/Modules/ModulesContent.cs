@@ -19,9 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
@@ -36,7 +36,7 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 		void OnHidden();
 		void Focus();
 		void FocusSearchTextBox();
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 		ModulesOperations Operations { get; }
 	}
 
@@ -44,14 +44,14 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 	sealed class ModulesContent : IModulesContent {
 		public object? UIObject => modulesControl;
 		public IInputElement? FocusedElement => modulesControl.ListView;
-		public FrameworkElement? ZoomElement => modulesControl;
-		public ListView ListView => modulesControl.ListView;
+		public Control? ZoomElement => modulesControl;
+		public DsTableView ListView => modulesControl.ListView;
 		public ModulesOperations Operations { get; }
 
 		readonly ModulesControl modulesControl;
 		readonly IModulesVM modulesVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public IModulesVM VM { get; }
 			ModulesOperations Operations { get; }
 
@@ -63,16 +63,16 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 			public ICommand SearchHelpCommand => new RelayCommand(a => SearchHelp());
 
 			readonly IMessageBoxService messageBoxService;
-			readonly DependencyObject control;
+			readonly Control control;
 
-			public ControlVM(IModulesVM vm, ModulesOperations operations, IMessageBoxService messageBoxService, DependencyObject control) {
+			public ControlVM(IModulesVM vm, ModulesOperations operations, IMessageBoxService messageBoxService, Control control) {
 				VM = vm;
 				Operations = operations;
 				this.messageBoxService = messageBoxService;
 				this.control = control;
 			}
 
-			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 		}
 
 		[ImportingConstructor]
@@ -87,8 +87,8 @@ namespace dnSpy.Debugger.ToolWindows.Modules {
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_MODULES_LISTVIEW, modulesControl.ListView);
 		}
 
-		void ModulesControl_ModulesListViewDoubleClick(object? sender, EventArgs e) {
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Shift || Keyboard.Modifiers == ModifierKeys.Control;
+		void ModulesControl_ModulesListViewDoubleClick(object? sender, TappedEventArgs e) {
+			bool newTab = e.KeyModifiers == KeyModifiers.Shift || e.KeyModifiers == KeyModifiers.Control;
 			if (Operations.CanGoToModule)
 				Operations.GoToModule(newTab);
 		}

@@ -19,9 +19,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
@@ -36,7 +36,7 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 		void OnHidden();
 		void Focus();
 		void FocusSearchTextBox();
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 		ProcessesOperations Operations { get; }
 	}
 
@@ -44,14 +44,14 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 	sealed class ProcessesContent : IProcessesContent {
 		public object? UIObject => processesControl;
 		public IInputElement? FocusedElement => processesControl.ListView;
-		public FrameworkElement? ZoomElement => processesControl;
-		public ListView ListView => processesControl.ListView;
+		public Control? ZoomElement => processesControl;
+		public DsTableView ListView => processesControl.ListView;
 		public ProcessesOperations Operations { get; }
 
 		readonly ProcessesControl processesControl;
 		readonly IProcessesVM processesVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public IProcessesVM VM { get; }
 			ProcessesOperations Operations { get; }
 
@@ -79,16 +79,16 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 			public ICommand SearchHelpCommand => new RelayCommand(a => SearchHelp());
 
 			readonly IMessageBoxService messageBoxService;
-			readonly DependencyObject control;
+			readonly Control control;
 
-			public ControlVM(IProcessesVM vm, ProcessesOperations operations, IMessageBoxService messageBoxService, DependencyObject control) {
+			public ControlVM(IProcessesVM vm, ProcessesOperations operations, IMessageBoxService messageBoxService, Control control) {
 				VM = vm;
 				Operations = operations;
 				this.messageBoxService = messageBoxService;
 				this.control = control;
 			}
 
-			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 		}
 
 		[ImportingConstructor]
@@ -103,8 +103,8 @@ namespace dnSpy.Debugger.ToolWindows.Processes {
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_PROCESSES_LISTVIEW, processesControl.ListView);
 		}
 
-		void ProcessesControl_ProcessesListViewDoubleClick(object? sender, EventArgs e) {
-			bool newTab = Keyboard.Modifiers == ModifierKeys.Shift || Keyboard.Modifiers == ModifierKeys.Control;
+		void ProcessesControl_ProcessesListViewDoubleClick(object? sender, TappedEventArgs e) {
+			bool newTab = e.KeyModifiers == KeyModifiers.Shift || e.KeyModifiers == KeyModifiers.Control;
 			if (Operations.CanSetCurrentProcess)
 				Operations.SetCurrentProcess(newTab);
 		}

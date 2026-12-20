@@ -18,22 +18,23 @@
 */
 
 using System;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Debugger.ToolWindows.CallStack {
 	sealed partial class CallStackControl : UserControl {
-		public ListView ListView => listView;
+		public DsTableView ListView => listView;
 
 		public CallStackControl() => InitializeComponent();
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
-			CallStackListViewDoubleClick?.Invoke(this, EventArgs.Empty);
+			CallStackListViewDoubleClick?.Invoke(this, e);
 		}
 
-		public event EventHandler? CallStackListViewDoubleClick;
+		public event EventHandler<TappedEventArgs>? CallStackListViewDoubleClick;
 	}
 }

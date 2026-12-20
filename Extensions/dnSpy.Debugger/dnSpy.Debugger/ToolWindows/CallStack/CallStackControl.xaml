@@ -18,68 +18,65 @@
 -->
 <UserControl x:Class="dnSpy.Debugger.ToolWindows.CallStack.CallStackControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:dnSpy.Debugger.ToolWindows.CallStack"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:ui="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
-             xmlns:uiwpf="clr-namespace:dnSpy.Debugger.UI.Wpf">
+             xmlns:local="using:dnSpy.Debugger.ToolWindows.CallStack"
+             xmlns:ctrls2="using:dnSpy.Contracts.Controls"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:ui="using:dnSpy.Contracts.Controls.ToolWindows"
+             xmlns:p="using:dnSpy.Debugger.Properties"
+             xmlns:uiwpf="using:dnSpy.Debugger.UI.Wpf"
+             x:DataType="local:CallStackContent+ControlVM">
     <Grid>
-        <ListView
+        <ctrls2:DsTableView
             Name="listView"
-            MouseDoubleClick="ListView_MouseDoubleClick"
-            VirtualizingStackPanel.IsVirtualizing="True"
-            VirtualizingStackPanel.VirtualizationMode="Recycling"
+            DoubleTapped="ListView_MouseDoubleClick"
             mvvm:InitDataTemplateAP.Initialize="True"
-            mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
             ui:ListBoxSelectedItemsAP.SelectedItemsVM="{Binding VM.SelectedItems}"
             mvvm:GridViewColumnSorter.ColumnProvider="{Binding VM}"
             BorderThickness="0"
-            img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}"
-            SelectionMode="Extended"
-            ItemsSource="{Binding VM.AllItems}">
-            <ListView.Resources>
-                <Style x:Key="{x:Static GridView.GridViewScrollViewerStyleKey}" BasedOn="{StaticResource DbgTableGridViewScrollViewerStyle}" TargetType="{x:Type ScrollViewer}" />
+            img:DsImage.BackgroundBrush="{Binding $self.Background}"
+            SelectionMode="Multiple"
+            ItemsSource="{Binding VM.AllItems}"
+            AllowsColumnReorder="True">
+            <ctrls2:DsTableView.Resources>
                 <local:CallStackColumnConverter x:Key="callStackColumnConverter" />
-            </ListView.Resources>
-            <ListView.View>
-                <GridView AllowsColumnReorder="True">
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:CallStackWindowColumnIds.Icon}" Header="" Width="16">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <!-- Using just a DsImage doesn't work without getting an image multiplied by DPI-factor (eg. 2 if 192 DPI),
-                                         so use this weird way of showing an image. -->
-                                <!-- Fix hard coded 6,0,6,0 margin -->
-                                <Grid Margin="-6 0">
-                                    <ContentPresenter Content="{Binding BreakpointImage, Mode=OneWay}">
-                                        <ContentPresenter.ContentTemplate>
-                                            <DataTemplate>
-                                                <img:DsImage ImageReference="{Binding}"/>
-                                            </DataTemplate>
-                                        </ContentPresenter.ContentTemplate>
-                                    </ContentPresenter>
-                                    <ContentPresenter Content="{Binding InstructionPointerImage, Mode=OneWay}">
-                                        <ContentPresenter.ContentTemplate>
-                                            <DataTemplate>
-                                                <img:DsImage ImageReference="{Binding}"/>
-                                            </DataTemplate>
-                                        </ContentPresenter.ContentTemplate>
-                                    </ContentPresenter>
-                                </Grid>
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:CallStackWindowColumnIds.Name}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Name}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <uiwpf:SmartTextBlock ContentInfo="{Binding NameObject, Mode=OneWay, Converter={StaticResource callStackColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                </GridView>
-            </ListView.View>
-        </ListView>
+            </ctrls2:DsTableView.Resources>
+            <ctrls2:DsTableView.Columns>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:CallStackWindowColumnIds.Icon}" Header="" Width="16">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:StackFrameVM">
+                            <!-- Using just a DsImage doesn't work without getting an image multiplied by DPI-factor (eg. 2 if 192 DPI),
+                                     so use this weird way of showing an image. -->
+                            <!-- Fix hard coded 6,0,6,0 margin -->
+                            <Grid Margin="-6 0">
+                                <ContentControl Content="{Binding BreakpointImage, Mode=OneWay}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="img:ImageReference">
+                                            <img:DsImage ImageReference="{Binding}"/>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                                <ContentControl Content="{Binding InstructionPointerImage, Mode=OneWay}">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="img:ImageReference">
+                                            <img:DsImage ImageReference="{Binding}"/>
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                            </Grid>
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:CallStackWindowColumnIds.Name}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Name}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:StackFrameVM">
+                            <uiwpf:SmartTextBlock ContentInfo="{Binding NameObject, Mode=OneWay, Converter={StaticResource callStackColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+            </ctrls2:DsTableView.Columns>
+        </ctrls2:DsTableView>
     </Grid>
 </UserControl>
