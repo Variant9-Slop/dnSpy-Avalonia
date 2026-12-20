@@ -20,7 +20,8 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Linq;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach.Dialogs;
@@ -62,7 +63,7 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 				vm = new AttachToProcessVM(options, uiDispatcher.Value, dbgManager.Value, debuggerSettings.Value, programFormatterProvider.Value, classificationFormatMapService, textElementProvider, attachProgramOptionsAggregatorFactory.Value, () => SearchHelp(vm!, dlg));
 				vm.FilterText = lastFilterText ?? string.Empty;
 				dlg.DataContext = vm;
-				dlg.Owner = appWindow.MainWindow;
+				dlg.DialogOwner = appWindow.MainWindow;
 				var res = dlg.ShowDialog();
 				if (res != true)
 					return Array.Empty<AttachToProgramOptions>();
@@ -74,7 +75,7 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 			}
 		}
 
-		void SearchHelp(AttachToProcessVM vm, DependencyObject control) => messageBoxService.Show(vm.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+		void SearchHelp(AttachToProcessVM vm, Visual control) => messageBoxService.Show(vm.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 
 		public override void Attach(ShowAttachToProcessDialogOptions? options) {
 			var attachOptions = Show(options);

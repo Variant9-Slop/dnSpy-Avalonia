@@ -108,7 +108,7 @@ namespace dnSpy.Debugger.DbgUI {
 			var dlg = new DebugProgramDlg();
 			var vm = new DebugProgramVM(pages, selectedPageGuid);
 			dlg.DataContext = vm;
-			dlg.Owner = appWindow.MainWindow;
+			dlg.DialogOwner = appWindow.MainWindow;
 			var res = dlg.ShowDialog();
 			vm.Close();
 			if (res != true)

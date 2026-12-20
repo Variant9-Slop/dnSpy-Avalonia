@@ -39,7 +39,7 @@ namespace dnSpy.Debugger.Dialogs.EditEnvironment {
 			var editEnvironment = new EditEnvironmentVM(editValueProviderService, environment);
 			var dlg = new EditEnvironmentDlg {
 				DataContext = editEnvironment,
-				Owner = appWindow.MainWindow
+				DialogOwner = appWindow.MainWindow
 			};
 			if (dlg.ShowDialog() != true)
 				return false;

@@ -48,7 +48,7 @@ namespace dnSpy.Debugger.Dialogs.CodeBreakpoints {
 			var dlg = new ShowCodeBreakpointSettingsDlg();
 			using (var vm = new ShowCodeBreakpointSettingsVM(settings, uiDispatcher, dbgFilterExpressionEvaluatorService, s => messageBoxService.Show(s, ownerWindow: dlg))) {
 				dlg.DataContext = vm;
-				dlg.Owner = appWindow.MainWindow;
+				dlg.DialogOwner = appWindow.MainWindow;
 				var res = dlg.ShowDialog();
 				if (res != true)
 					return null;

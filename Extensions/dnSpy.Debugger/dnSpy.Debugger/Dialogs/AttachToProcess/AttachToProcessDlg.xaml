@@ -16,25 +16,21 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<winlocal:WindowBase x:Class="dnSpy.Debugger.Dialogs.AttachToProcess.AttachToProcessDlg"
+<ctrls:WindowBase x:Class="dnSpy.Debugger.Dialogs.AttachToProcess.AttachToProcessDlg"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:local="clr-namespace:dnSpy.Debugger.Dialogs.AttachToProcess"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvmvc="clr-namespace:dnSpy.Contracts.MVVM.Converters;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:ui="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls"
+             xmlns:local="using:dnSpy.Debugger.Dialogs.AttachToProcess"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:ui="using:dnSpy.Contracts.Controls.ToolWindows"
+             xmlns:p="using:dnSpy.Debugger.Properties"
+             x:DataType="local:AttachToProcessVM"
              Height="500" Width="1000"
              Title="{Binding Title}"
-             Style="{StaticResource DialogWindowStyle}" WindowStartupLocation="CenterOwner"
+             Classes="DialogWindowStyle" WindowStartupLocation="CenterOwner"
              MinHeight="150" MinWidth="300">
-    <winlocal:WindowBase.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <mvvmvc:NegateBooleanConverter x:Key="NegateBooleanConverter" />
-    </winlocal:WindowBase.Resources>
     <Grid img:DsImage.BackgroundBrush="{DynamicResource DialogWindowBackground}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -48,85 +44,80 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Label Grid.Column="0" Margin="0 0 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.Exceptions_Search}" ToolTip="{Binding SearchToolTip}" />
-            <TextBox Grid.Column="1" Name="searchTextBox" Margin="5 0 0 0" Text="{Binding FilterText, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SearchToolTip}" />
+            <Label Grid.Column="0" Margin="0 0 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.Exceptions_Search}" ToolTip.Tip="{Binding SearchToolTip}" />
+            <TextBox Grid.Column="1" Name="searchTextBox" Margin="5 0 0 0" Text="{Binding FilterText}" ToolTip.Tip="{Binding SearchToolTip}" />
             <StackPanel Grid.Column="2" Margin="2 3 0 3" Orientation="Horizontal">
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding SearchHelpCommand}" ToolTip="{Binding SearchHelpToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding SearchHelpCommand}" ToolTip.Tip="{Binding SearchHelpToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.StatusHelp}"/>
                 </Button>
             </StackPanel>
         </Grid>
-        <ListView
+        <ctrls:DsTableView
             Grid.Row="1"
             Name="listView"
             Margin="5 5 5 0"
-            MouseDoubleClick="ListView_MouseDoubleClick"
-            VirtualizingStackPanel.IsVirtualizing="True"
-            VirtualizingStackPanel.VirtualizationMode="Recycling"
+            DoubleTapped="ListView_MouseDoubleClick"
             mvvm:InitDataTemplateAP.Initialize="True"
-            mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
             ui:ListBoxSelectedItemsAP.SelectedItemsVM="{Binding SelectedItems}"
             mvvm:GridViewColumnSorter.ColumnProvider="{Binding}"
-            SelectionMode="Extended"
-            ItemsSource="{Binding AllItems}">
-            <ListView.Resources>
-                <Style x:Key="{x:Static GridView.GridViewScrollViewerStyleKey}" BasedOn="{StaticResource DbgTableGridViewScrollViewerStyle}" TargetType="{x:Type ScrollViewer}" />
+            SelectionMode="Multiple"
+            ItemsSource="{Binding AllItems}"
+            AllowsColumnReorder="True">
+            <ctrls:DsTableView.Resources>
                 <local:ProgramColumnConverter x:Key="programColumnConverter" />
-            </ListView.Resources>
-            <ListView.View>
-                <GridView AllowsColumnReorder="True">
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.Process}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Process}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding ProcessObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessID}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessID}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding IdObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" HorizontalAlignment="Right" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessTitle}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessTitle}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding TitleObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessType}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessType}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding RuntimeNameObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessArchitecture}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessArchitecture}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding ArchitectureObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessFilename}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessFilename}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding PathObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessCommandLine}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessCommandLine}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ContentPresenter Content="{Binding CommandLineObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                </GridView>
-            </ListView.View>
-        </ListView>
+            </ctrls:DsTableView.Resources>
+            <ctrls:DsTableView.Columns>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.Process}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Process}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding ProcessObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessID}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessID}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding IdObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" HorizontalAlignment="Right" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessTitle}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessTitle}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding TitleObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessType}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessType}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding RuntimeNameObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessArchitecture}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessArchitecture}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding ArchitectureObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessFilename}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessFilename}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding PathObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:AttachToProcessWindowColumnIds.ProcessCommandLine}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_ProcessCommandLine}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ProgramVM">
+                            <ContentPresenter Content="{Binding CommandLineObject, Mode=OneWay, Converter={StaticResource programColumnConverter}}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+            </ctrls:DsTableView.Columns>
+        </ctrls:DsTableView>
 
         <Grid Grid.Row="2" Margin="5">
             <Grid.ColumnDefinitions>
@@ -136,14 +127,14 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="0" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Refresh}" Style="{StaticResource DialogButton}" Margin="0 0 5 0" Command="{Binding RefreshCommand}" />
-            <TextBlock Grid.Column="1" Text="{Binding MessageText}" Visibility="{Binding HasMessageText, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Center" />
-            <ProgressBar Name="progressBar" Grid.Column="1" IsIndeterminate="True" Visibility="{Binding IsRefreshing, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            <Button Grid.Column="2" Margin="5 0 0 0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding InfoLinkCommand}" ToolTip="{Binding InfoLinkToolTip}" Visibility="{Binding HasInfoLink, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Button Grid.Column="0" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Refresh}" Classes="DialogButton" Margin="0 0 5 0" Command="{Binding RefreshCommand}" />
+            <TextBlock Grid.Column="1" Text="{Binding MessageText}" IsVisible="{Binding HasMessageText}" VerticalAlignment="Center" />
+            <ProgressBar Name="progressBar" Grid.Column="1" IsIndeterminate="True" IsVisible="{Binding IsRefreshing}" />
+            <Button Grid.Column="2" Margin="5 0 0 0" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding InfoLinkCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="{Binding InfoLinkToolTip}" IsVisible="{Binding HasInfoLink}">
                 <img:DsImage ImageReference="{x:Static img:DsImages.StatusInformation}"/>
             </Button>
-            <Button Grid.Column="3" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Attach}" IsEnabled="{Binding HasError, Converter={StaticResource NegateBooleanConverter}}" IsDefault="True" Style="{StaticResource DialogButton}" Margin="5 0 5 0" Click="okButton_Click" />
-            <Button Grid.Column="4" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Cancel}" IsCancel="True" Style="{StaticResource DialogButton}" Margin="0 0 0 0" />
+            <Button Grid.Column="3" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Attach}" IsEnabled="{Binding !HasError}" IsDefault="True" Classes="DialogButton" Margin="5 0 5 0" Click="okButton_Click" />
+            <Button Grid.Column="4" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Cancel}" IsCancel="True" Classes="DialogButton" Margin="0 0 0 0" />
         </Grid>
     </Grid>
-</winlocal:WindowBase>
+</ctrls:WindowBase>

@@ -16,17 +16,15 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<winlocal:WindowBase x:Class="dnSpy.Debugger.Dialogs.EditEnvironment.EditEnvironmentDlg"
-                     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ctrls:WindowBase x:Class="dnSpy.Debugger.Dialogs.EditEnvironment.EditEnvironmentDlg"
+                     xmlns="https://github.com/avaloniaui"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                     xmlns:winlocal="clr-namespace:dnSpy.Contracts.Controls;assembly=dnSpy.Contracts.DnSpy"
-                     xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-                     xmlns:ui="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-                     xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
-                     mc:Ignorable="d"
-                     Style="{StaticResource DialogWindowStyle}"
+                     xmlns:ctrls="using:dnSpy.Contracts.Controls"
+                     xmlns:local="using:dnSpy.Debugger.Dialogs.EditEnvironment"
+                     xmlns:ui="using:dnSpy.Contracts.Controls.ToolWindows"
+                     xmlns:p="using:dnSpy.Debugger.Properties"
+                     x:DataType="local:EditEnvironmentVM"
+                     Classes="DialogWindowStyle"
                      Title="{x:Static p:dnSpy_Debugger_Resources.EditEnvironmentVariables_Title}" Height="350" Width="500"
                      MinHeight="350" MinWidth="500"
                      WindowStartupLocation="CenterOwner">
@@ -41,34 +39,29 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ListView
+            <ctrls:DsTableView
                 Name="listView"
                 Margin="5 5 5 0"
-                VirtualizingStackPanel.IsVirtualizing="True"
-                VirtualizingStackPanel.VirtualizationMode="Recycling"
-                mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
                 ui:ListBoxSelectedItemsAP.SelectedItemsVM="{Binding SelectedItems}"
-                SelectionMode="Extended"
+                SelectionMode="Multiple"
                 ItemsSource="{Binding EnvironmentVariables}">
-                <ListView.View>
-                    <GridView>
-                        <GridViewColumn Header="Key">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <ui:EditValueControl ReadOnlyContent="{Binding Key}" EditableValue="{Binding KeyEditableValue}" EditValueProvider="{Binding KeyEditValueProvider}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn Header="Value">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate>
-                                    <ui:EditValueControl ReadOnlyContent="{Binding Value}" EditableValue="{Binding ValueEditableValue}" EditValueProvider="{Binding ValueEditValueProvider}" />
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                    </GridView>
-                </ListView.View>
-            </ListView>
+                <ctrls:DsTableView.Columns>
+                    <TableViewColumn Header="Key" Width="Auto">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:EnvironmentVariableVM">
+                                <ui:EditValueControl ReadOnlyContent="{Binding Key}" EditableValue="{Binding KeyEditableValue}" EditValueProvider="{Binding KeyEditValueProvider}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                    <TableViewColumn Header="Value" Width="Auto">
+                        <TableViewColumn.CellTemplate>
+                            <DataTemplate x:DataType="local:EnvironmentVariableVM">
+                                <ui:EditValueControl ReadOnlyContent="{Binding Value}" EditableValue="{Binding ValueEditableValue}" EditValueProvider="{Binding ValueEditValueProvider}" />
+                            </DataTemplate>
+                        </TableViewColumn.CellTemplate>
+                    </TableViewColumn>
+                </ctrls:DsTableView.Columns>
+            </ctrls:DsTableView>
 
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
@@ -78,10 +71,10 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Button Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.AddEnvironmentVariableButton}" Style="{StaticResource DialogButton}" Command="{Binding AddEnvironmentVariableCommand}" />
-                <Button Grid.Row="1" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.AddManyEnvironmentVariablesButton}" Style="{StaticResource DialogButton}"  Command="{Binding AddManyEnvironmentVariablesCommand}"/>
-                <Button Grid.Row="2" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.RemoveEnvironmentVariableButton}" Style="{StaticResource DialogButton}" Command="{Binding RemoveEnvironmentVariableCommand}" />
-                <Button Grid.Row="3" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.ResetEnvironmentVariablesButton}" Style="{StaticResource DialogButton}" Command="{Binding ResetCommand}" />
+                <Button Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.AddEnvironmentVariableButton}" Classes="DialogButton" Command="{Binding AddEnvironmentVariableCommand}" />
+                <Button Grid.Row="1" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.AddManyEnvironmentVariablesButton}" Classes="DialogButton"  Command="{Binding AddManyEnvironmentVariablesCommand}"/>
+                <Button Grid.Row="2" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.RemoveEnvironmentVariableButton}" Classes="DialogButton" Command="{Binding RemoveEnvironmentVariableCommand}" />
+                <Button Grid.Row="3" Margin="0 5 0 0" Content="{x:Static p:dnSpy_Debugger_Resources.ResetEnvironmentVariablesButton}" Classes="DialogButton" Command="{Binding ResetCommand}" />
             </Grid>
         </Grid>
 
@@ -91,8 +84,8 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="1" Content="{x:Static p:dnSpy_Debugger_Resources.Button_OK}" IsDefault="True" Style="{StaticResource DialogButton}" Margin="0 0 5 0" Click="okButton_Click" />
-            <Button Grid.Column="2" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Cancel}" IsCancel="True" Style="{StaticResource DialogButton}" />
+            <Button Grid.Column="1" Content="{x:Static p:dnSpy_Debugger_Resources.Button_OK}" IsDefault="True" Classes="DialogButton" Margin="0 0 5 0" Click="okButton_Click" />
+            <Button Grid.Column="2" Content="{x:Static p:dnSpy_Debugger_Resources.Button_Cancel}" IsCancel="True" Classes="DialogButton" />
         </Grid>
     </Grid>
-</winlocal:WindowBase>
+</ctrls:WindowBase>

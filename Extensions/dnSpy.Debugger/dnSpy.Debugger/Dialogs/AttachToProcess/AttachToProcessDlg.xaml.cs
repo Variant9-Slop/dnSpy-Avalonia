@@ -21,31 +21,30 @@ using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Threading;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Debugger.Dialogs.AttachToProcess {
-	sealed partial class AttachToProcessDlg : WindowBase {
+	sealed partial class AttachToProcessDlg : Contracts.Controls.WindowBase {
 		public AttachToProcessDlg() {
 			InitializeComponent();
 			DataContextChanged += (s, e) => {
 				if (DataContext is AttachToProcessVM vm) {
 					vm.PropertyChanged += AttachToProcessVM_PropertyChanged;
 					vm.AllItems.CollectionChanged += AllItems_CollectionChanged;
-					CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy,
-						(s2, e2) => vm.Copy(vm.Sort(listView.SelectedItems.OfType<ProgramVM>()).ToArray()),
-						(s2, e2) => e2.CanExecute = listView.SelectedItems.Count != 0));
+					ControlCommands.AddFocusHandler(this, FocusCommandId.Copy, new RelayCommand(
+						a => vm.Copy(vm.Sort(listView.SelectedItems!.OfType<ProgramVM>()).ToArray()),
+						a => listView.SelectedItems!.Count != 0));
 				}
 			};
-			Loaded += OnLoaded;
-			InputBindings.Add(new KeyBinding(new RelayCommand(a => FocusSearchtextBox()), Key.F, ModifierKeys.Control));
-			InputBindings.Add(new KeyBinding(new RelayCommand(a => FocusSearchtextBox()), Key.E, ModifierKeys.Control));
+			ControlCommands.AddKey(this, new RelayCommand(a => FocusSearchtextBox()), KeyModifiers.Control, Key.F);
+			ControlCommands.AddKey(this, new RelayCommand(a => FocusSearchtextBox()), KeyModifiers.Control, Key.E);
 		}
 
 		protected override void OnClosed(EventArgs e) {
@@ -76,7 +75,8 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 			SetFocus(listView, obj, DispatcherPriority.Background);
 		}
 
-		void OnLoaded(object? sender, RoutedEventArgs e) {
+		protected override void OnOpened(EventArgs e) {
+			base.OnOpened(e);
 			listView.Focus();
 			var vm = DataContext as AttachToProcessVM;
 			if (listView.SelectedItem is null && vm is not null && vm.AllItems.Count > 0)
@@ -86,12 +86,12 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 		void AttachToProcessVM_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
 			if (e.PropertyName == nameof(AttachToProcessVM.IsRefreshing)) {
 				// Make sure Refresh button gets updated
-				CommandManager.InvalidateRequerySuggested();
+				CommandRequery.Raise();
 			}
 		}
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
 
 			var vm = DataContext as ViewModelBase;
@@ -100,11 +100,11 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 			okButton_Click(this, e);
 		}
 
-		static void SetFocus(Selector selector, object obj, DispatcherPriority prio) => selector.Dispatcher.BeginInvoke(prio, new Action(() => {
+		static void SetFocus(SelectingItemsControl selector, object obj, DispatcherPriority prio) => Dispatcher.UIThread.Post(() => {
 			if (selector.SelectedItem == obj) {
-				if (selector.ItemContainerGenerator.ContainerFromItem(obj) is IInputElement item)
+				if (selector.ContainerFromItem(obj) is IInputElement item)
 					item.Focus();
 			}
-		}));
+		}, prio);
 	}
 }

@@ -23,8 +23,11 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using System.Windows;
+using System.Threading.Tasks;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach.Dialogs;
 using dnSpy.Contracts.Debugger.Text;
@@ -51,7 +54,7 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 		public ICommand RefreshCommand => new RelayCommand(a => Refresh(), a => CanRefresh);
 		public string SearchHelpToolTip => ToolTipHelper.AddKeyboardShortcut(dnSpy_Debugger_Resources.SearchHelp_ToolTip, null);
 
-		public ICommand InfoLinkCommand => new RelayCommand(a => ShowInfoLinkPage());
+		public ICommand InfoLinkCommand => new RelayCommand(a => ShowInfoLinkPage(a as Visual));
 		public bool HasInfoLink => InfoLinkToolTip is not null && infoLink is not null;
 		public string? InfoLinkToolTip { get; }
 		readonly string? infoLink;
@@ -487,20 +490,22 @@ namespace dnSpy.Debugger.Dialogs.AttachToProcess {
 			var s = sb.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}
 		}
 
-		void ShowInfoLinkPage() {
+		void ShowInfoLinkPage(Visual? visual) {
 			if (infoLink is not null)
-				OpenWebPage(infoLink);
+				_ = OpenWebPageAsync(infoLink, visual);
 		}
 
-		static void OpenWebPage(string url) {
+		static async Task OpenWebPageAsync(string url, Visual? visual) {
 			try {
-				Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+				var launcher = TopLevel.GetTopLevel(visual)?.Launcher;
+				if (launcher is not null)
+					await launcher.LaunchUriAsync(new Uri(url));
 			}
 			catch {
 			}
