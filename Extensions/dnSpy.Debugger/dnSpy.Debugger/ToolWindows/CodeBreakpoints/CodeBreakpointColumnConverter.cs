@@ -19,7 +19,7 @@
 
 using System;
 using System.Globalization;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 using dnSpy.Contracts.Text;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.ToolWindows.Search;
@@ -27,7 +27,7 @@ using dnSpy.Debugger.UI;
 
 namespace dnSpy.Debugger.ToolWindows.CodeBreakpoints {
 	sealed class CodeBreakpointColumnConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) {
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
 			var obj = value as FormatterObject<CodeBreakpointVM>;
 			if (obj is null)
 				return null;
@@ -56,6 +56,6 @@ namespace dnSpy.Debugger.ToolWindows.CodeBreakpoints {
 			return obj.VM.Context.TextElementProvider.CreateTextElement(obj.VM.Context.ClassificationFormatMap, context, ContentTypes.CodeBreakpointsWindow, TextElementFlags.FilterOutNewLines | TextElementFlags.CharacterEllipsis);
 		}
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+		public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
 	}
 }

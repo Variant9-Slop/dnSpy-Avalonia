@@ -139,6 +139,23 @@ namespace dnSpy.Contracts.Controls {
 		}
 
 		/// <summary>
+		/// Checks whether a key binding added by <see cref="AddKey(Control, ICommand, KeyModifiers, Key)"/> matches the key
+		/// and its command can execute
+		/// </summary>
+		/// <param name="control">Control</param>
+		/// <param name="e">Key event</param>
+		/// <returns><see langword="true"/> if a key binding of <paramref name="control"/> would execute</returns>
+		internal static bool CanExecuteKey(Control control, KeyEventArgs e) {
+			if (!registrationsTable.TryGetValue(control, out var registrations))
+				return false;
+			foreach (var (gesture, command) in registrations.Keys) {
+				if (gesture.Matches(e) && command.CanExecute(control))
+					return true;
+			}
+			return false;
+		}
+
+		/// <summary>
 		/// Adds a handler of a focus command. A control can have several handlers of the same focus command; the
 		/// first one that can execute runs.
 		/// </summary>

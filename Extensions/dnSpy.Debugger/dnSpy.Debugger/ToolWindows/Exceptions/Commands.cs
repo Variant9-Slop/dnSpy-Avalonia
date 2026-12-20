@@ -21,8 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Debugger.Exceptions;
 using dnSpy.Contracts.Extension;
@@ -38,17 +37,17 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 		[ImportingConstructor]
 		ExceptionsCommandsLoader(IWpfCommandService wpfCommandService, Lazy<IExceptionsContent> exceptionsContent) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_EXCEPTIONS_LISTVIEW);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.Copy(), a => exceptionsContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.C);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.Copy(), a => exceptionsContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.Insert);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.AddException(), a => exceptionsContent.Value.Operations.CanAddException), ModifierKeys.None, Key.Insert);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.RemoveExceptions(), a => exceptionsContent.Value.Operations.CanRemoveExceptions), ModifierKeys.None, Key.Delete);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.EditConditions(), a => exceptionsContent.Value.Operations.CanEditConditions), ModifierKeys.None, Key.Enter);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.EditConditions(), a => exceptionsContent.Value.Operations.CanEditConditions), ModifierKeys.Alt, Key.Enter);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.ToggleBreakWhenThrown(), a => exceptionsContent.Value.Operations.CanToggleBreakWhenThrown), ModifierKeys.None, Key.Space);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.Copy(), a => exceptionsContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.C);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.Copy(), a => exceptionsContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.Insert);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.AddException(), a => exceptionsContent.Value.Operations.CanAddException), KeyModifiers.None, Key.Insert);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.RemoveExceptions(), a => exceptionsContent.Value.Operations.CanRemoveExceptions), KeyModifiers.None, Key.Delete);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.EditConditions(), a => exceptionsContent.Value.Operations.CanEditConditions), KeyModifiers.None, Key.Enter);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.EditConditions(), a => exceptionsContent.Value.Operations.CanEditConditions), KeyModifiers.Alt, Key.Enter);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.Operations.ToggleBreakWhenThrown(), a => exceptionsContent.Value.Operations.CanToggleBreakWhenThrown), KeyModifiers.None, Key.Space);
 
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_EXCEPTIONS_CONTROL);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.FocusSearchTextBox()), ModifierKeys.Control, Key.F);
-			cmds.Add(new RelayCommand(a => exceptionsContent.Value.FocusSearchTextBox()), ModifierKeys.Control, Key.E);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.FocusSearchTextBox()), KeyModifiers.Control, Key.F);
+			cmds.Add(new RelayCommand(a => exceptionsContent.Value.FocusSearchTextBox()), KeyModifiers.Control, Key.E);
 		}
 	}
 
@@ -66,7 +65,7 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 		protected ExceptionsCtxMenuCommand(Lazy<IExceptionsContent> exceptionsContent) => this.exceptionsContent = exceptionsContent;
 
 		protected sealed override ExceptionsCtxMenuContext? CreateContext(IMenuItemContext context) {
-			if (!(context.CreatorObject.Object is ListView))
+			if (!(context.CreatorObject.Object is DsTableView))
 				return null;
 			if (context.CreatorObject.Object != exceptionsContent.Value.ListView)
 				return null;
@@ -177,7 +176,7 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 		protected override Context? CreateContext(IMenuItemContext context) => CreateContext(exceptionsCommandContext, context);
 
 		internal static Context? CreateContext(ExceptionsCommandContext exceptionsCommandContext, IMenuItemContext context) {
-			if (!(context.CreatorObject.Object is ListView))
+			if (!(context.CreatorObject.Object is DsTableView))
 				return null;
 			if (context.CreatorObject.Object != exceptionsCommandContext.ExceptionsContent.Value.ListView)
 				return null;

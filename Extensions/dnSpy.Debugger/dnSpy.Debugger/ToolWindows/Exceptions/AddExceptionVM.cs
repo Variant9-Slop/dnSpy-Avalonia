@@ -131,7 +131,7 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 		bool IsExceptionCode => selectedCategory is not null && (selectedCategory.Definition.Flags & DbgExceptionCategoryDefinitionFlags.Code) != 0;
 		public bool HasDescriptionText => IsExceptionCode;
 
-		sealed class ExceptionCategoryVM : ViewModelBase {
+		internal sealed class ExceptionCategoryVM : ViewModelBase {
 			public string DisplayName => Definition.ShortDisplayName;
 			public DbgExceptionCategoryDefinition Definition { get; }
 			public ExceptionCategoryVM(DbgExceptionCategoryDefinition definition) => Definition = definition;

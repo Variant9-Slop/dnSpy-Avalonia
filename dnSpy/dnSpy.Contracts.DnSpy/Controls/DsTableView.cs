@@ -37,6 +37,9 @@ namespace dnSpy.Contracts.Controls {
 	/// <c>ListView</c> + <c>GridView</c> behaviour that <see cref="TableView"/> doesn't have:
 	/// <list type="bullet">
 	/// <item>Enter isn't used to select the focused row, so commands bound to Enter get it.</item>
+	/// <item>A key isn't used to select the focused row if a key binding of the list
+	/// (<see cref="ControlCommands.AddKey(Control, System.Windows.Input.ICommand, KeyModifiers, Key)"/>) matches it and its
+	/// command can execute (eg. Space), so the command gets it.</item>
 	/// <item>PageUp and PageDown move the focus and the selection a page at a time.</item>
 	/// <item>Left and Right scroll horizontally and never change the selection.</item>
 	/// <item>Arrow keys that a <see cref="TextBox"/> in a row doesn't use don't change the selection or scroll.</item>
@@ -44,6 +47,7 @@ namespace dnSpy.Contracts.Controls {
 	/// and the rows shown when the column is first laid out. Double-clicking a column's resize gripper fits it again.</item>
 	/// <item>Columns can be reordered by dragging their headers unless <see cref="AllowsColumnReorder"/> is false. A reordered
 	/// column is moved in <see cref="TableView.Columns"/>, which raises a <c>Move</c> collection change.</item>
+	/// <item>When the row with the keyboard focus is removed, the list gets the focus, so its key bindings keep working.</item>
 	/// <item>The list is focusable, and it doesn't scroll to the selected row when rows are added or removed
 	/// (<see cref="SelectingItemsControl.AutoScrollToSelectedItem"/> defaults to false).</item>
 	/// </list>
@@ -121,11 +125,14 @@ namespace dnSpy.Contracts.Controls {
 			// for the item it still shows (e.g. a type-keyed template in the app's data templates)
 			element.DataContext = null;
 			base.ClearContainerForItemOverride(element);
+			// A removed row that has the keyboard focus would take it out of the window; the list keeps it instead
+			if (element.IsKeyboardFocusWithin)
+				Focus();
 		}
 
 		/// <inheritdoc/>
 		protected override bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) =>
-			eventArgs.Key != Key.Enter && base.ShouldTriggerSelection(selectable, eventArgs);
+			eventArgs.Key != Key.Enter && base.ShouldTriggerSelection(selectable, eventArgs) && !ControlCommands.CanExecuteKey(this, eventArgs);
 
 		ItemsPresenter? itemsPresenter;
 

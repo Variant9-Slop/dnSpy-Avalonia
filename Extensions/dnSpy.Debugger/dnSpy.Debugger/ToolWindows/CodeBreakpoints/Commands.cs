@@ -19,8 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Controls;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
@@ -33,16 +32,16 @@ namespace dnSpy.Debugger.ToolWindows.CodeBreakpoints {
 		[ImportingConstructor]
 		CodeBreakpointsCommandsLoader(IWpfCommandService wpfCommandService, Lazy<ICodeBreakpointsContent> codeBreakpointsContent) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_CODEBREAKPOINTS_LISTVIEW);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.Copy(), a => codeBreakpointsContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.C);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.Copy(), a => codeBreakpointsContent.Value.Operations.CanCopy), ModifierKeys.Control, Key.Insert);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.RemoveCodeBreakpoints(), a => codeBreakpointsContent.Value.Operations.CanRemoveCodeBreakpoints), ModifierKeys.None, Key.Delete);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.GoToSourceCode(false), a => codeBreakpointsContent.Value.Operations.CanGoToSourceCode), ModifierKeys.None, Key.Enter);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.EditSettings(), a => codeBreakpointsContent.Value.Operations.CanEditSettings), ModifierKeys.Alt, Key.Enter);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.EditLabels(), a => codeBreakpointsContent.Value.Operations.CanEditLabels), ModifierKeys.None, Key.F2);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.Copy(), a => codeBreakpointsContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.C);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.Copy(), a => codeBreakpointsContent.Value.Operations.CanCopy), KeyModifiers.Control, Key.Insert);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.RemoveCodeBreakpoints(), a => codeBreakpointsContent.Value.Operations.CanRemoveCodeBreakpoints), KeyModifiers.None, Key.Delete);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.GoToSourceCode(false), a => codeBreakpointsContent.Value.Operations.CanGoToSourceCode), KeyModifiers.None, Key.Enter);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.EditSettings(), a => codeBreakpointsContent.Value.Operations.CanEditSettings), KeyModifiers.Alt, Key.Enter);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.Operations.EditLabels(), a => codeBreakpointsContent.Value.Operations.CanEditLabels), KeyModifiers.None, Key.F2);
 
 			cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DEBUGGER_CODEBREAKPOINTS_CONTROL);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.FocusSearchTextBox()), ModifierKeys.Control, Key.F);
-			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.FocusSearchTextBox()), ModifierKeys.Control, Key.E);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.FocusSearchTextBox()), KeyModifiers.Control, Key.F);
+			cmds.Add(new RelayCommand(a => codeBreakpointsContent.Value.FocusSearchTextBox()), KeyModifiers.Control, Key.E);
 		}
 	}
 
@@ -60,7 +59,7 @@ namespace dnSpy.Debugger.ToolWindows.CodeBreakpoints {
 		protected BreakpointsCtxMenuCommand(Lazy<ICodeBreakpointsContent> codeBreakpointsContent) => this.codeBreakpointsContent = codeBreakpointsContent;
 
 		protected sealed override CodeBreakpointsCtxMenuContext? CreateContext(IMenuItemContext context) {
-			if (!(context.CreatorObject.Object is ListView))
+			if (!(context.CreatorObject.Object is DsTableView))
 				return null;
 			if (context.CreatorObject.Object != codeBreakpointsContent.Value.ListView)
 				return null;

@@ -25,7 +25,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Breakpoints.Modules;
@@ -156,7 +155,7 @@ namespace dnSpy.Debugger.ToolWindows.ModuleBreakpoints {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}

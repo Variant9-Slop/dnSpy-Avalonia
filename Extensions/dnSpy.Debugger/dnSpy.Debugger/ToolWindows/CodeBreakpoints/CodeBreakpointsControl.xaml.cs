@@ -18,35 +18,36 @@
 */
 
 using System;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Utilities;
 
 namespace dnSpy.Debugger.ToolWindows.CodeBreakpoints {
 	sealed partial class CodeBreakpointsControl : UserControl {
-		public ListView ListView => listView;
+		public DsTableView ListView => listView;
 		public TextBox SearchTextBox => searchTextBox;
 
 		public CodeBreakpointsControl() {
 			InitializeComponent();
-			SearchTextBox.GotKeyboardFocus += SearchTextBox_GotKeyboardFocus;
+			SearchTextBox.GotFocus += SearchTextBox_GotKeyboardFocus;
 		}
 
-		void SearchTextBox_GotKeyboardFocus(object? sender, KeyboardFocusChangedEventArgs e) =>
-			Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => SearchTextBox.SelectAll()));
+		void SearchTextBox_GotKeyboardFocus(object? sender, FocusChangedEventArgs e) =>
+			Dispatcher.UIThread.Post(() => SearchTextBox.SelectAll(), DispatcherPriority.Background);
 
 		public void FocusSearchTextBox() {
 			SearchTextBox.Focus();
 			SearchTextBox.SelectAll();
 		}
 
-		void ListView_MouseDoubleClick(object? sender, MouseButtonEventArgs e) {
-			if (!UIUtilities.IsLeftDoubleClick<ListViewItem>(listView, e))
+		void ListView_MouseDoubleClick(object? sender, TappedEventArgs e) {
+			if (!UIUtilities.IsLeftDoubleClick<TableViewRow>(listView, e))
 				return;
-			CodeBreakpointsListViewDoubleClick?.Invoke(this, EventArgs.Empty);
+			CodeBreakpointsListViewDoubleClick?.Invoke(this, e);
 		}
 
-		public event EventHandler? CodeBreakpointsListViewDoubleClick;
+		public event EventHandler<TappedEventArgs>? CodeBreakpointsListViewDoubleClick;
 	}
 }

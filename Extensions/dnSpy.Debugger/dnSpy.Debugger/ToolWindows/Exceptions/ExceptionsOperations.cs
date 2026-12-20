@@ -23,7 +23,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger.Exceptions;
 using dnSpy.Contracts.Debugger.Text;
@@ -106,7 +105,7 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 			var s = output.ToString();
 			if (s.Length > 0) {
 				try {
-					Clipboard.SetText(s);
+					DsClipboard.SetText(s);
 				}
 				catch (ExternalException) { }
 			}
@@ -136,7 +135,7 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 			var dlg = new EditExceptionConditionsDlg();
 			var vm = new EditExceptionConditionsVM(SortedSelectedItems.First().Settings.Conditions);
 			dlg.DataContext = vm;
-			dlg.Owner = appWindow.MainWindow;
+			dlg.DialogOwner = appWindow.MainWindow;
 			var res = dlg.ShowDialog();
 			if (res != true)
 				return;

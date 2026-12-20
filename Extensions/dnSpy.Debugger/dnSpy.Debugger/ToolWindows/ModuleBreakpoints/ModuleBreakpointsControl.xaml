@@ -18,14 +18,16 @@
 -->
 <UserControl x:Class="dnSpy.Debugger.ToolWindows.ModuleBreakpoints.ModuleBreakpointsControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:dnSpy.Debugger.ToolWindows.ModuleBreakpoints"
-             xmlns:ctrls="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:ui="clr-namespace:dnSpy.Contracts.Controls.ToolWindows;assembly=dnSpy.Contracts.DnSpy"
-             xmlns:p="clr-namespace:dnSpy.Debugger.Properties"
+             xmlns:local="using:dnSpy.Debugger.ToolWindows.ModuleBreakpoints"
+             xmlns:ctrls="using:dnSpy.Contracts.Controls.ToolWindows"
+             xmlns:ctrls2="using:dnSpy.Contracts.Controls"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             xmlns:ui="using:dnSpy.Contracts.Controls.ToolWindows"
+             xmlns:p="using:dnSpy.Debugger.Properties"
+             x:DataType="local:ModuleBreakpointsContent+ControlVM"
              Name="thisControl">
     <Grid>
         <Grid.RowDefinitions>
@@ -40,136 +42,127 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0 3" Orientation="Horizontal">
-                <StackPanel.Resources>
-                    <Style TargetType="{x:Type img:DsImage}" BasedOn="{StaticResource {x:Type img:DsImage}}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType={x:Type Control}, AncestorLevel=1}, Path=IsEnabled}" Value="False">
-                                <Setter Property="Opacity" Value="0.30" />
-                            </DataTrigger>
-                        </Style.Triggers>
+                <StackPanel.Styles>
+                    <Style Selector="img|DsImage:disabled">
+                        <Setter Property="Opacity" Value="0.30" />
                     </Style>
-                </StackPanel.Resources>
-                <Button Margin="5 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding AddModuleBreakpointCommand}" ToolTip="{Binding AddModuleBreakpointToolTip}">
+                </StackPanel.Styles>
+                <Button Margin="5 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding AddModuleBreakpointCommand}" ToolTip.Tip="{Binding AddModuleBreakpointToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.Add}"/>
                 </Button>
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding RemoveModuleBreakpointsCommand}" ToolTip="{Binding RemoveModuleBreakpointToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding RemoveModuleBreakpointsCommand}" ToolTip.Tip="{Binding RemoveModuleBreakpointToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.RemoveCommand}"/>
                 </Button>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding RemoveMatchingBreakpointsCommand}" ToolTip="{Binding RemoveMatchingBreakpointsToolTip}">
+                <Separator Classes="ToolBar" />
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding RemoveMatchingBreakpointsCommand}" ToolTip.Tip="{Binding RemoveMatchingBreakpointsToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.ClearBreakpointGroup}"/>
                 </Button>
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding ToggleMatchingBreakpointsCommand}" ToolTip="{Binding ToggleMatchingBreakpointsToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding ToggleMatchingBreakpointsCommand}" ToolTip.Tip="{Binding ToggleMatchingBreakpointsToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.ToggleAllBreakpoints}"/>
                 </Button>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding ExportMatchingBreakpointsCommand}" ToolTip="{Binding ExportMatchingBreakpointsToolTip}">
+                <Separator Classes="ToolBar" />
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding ExportMatchingBreakpointsCommand}" ToolTip.Tip="{Binding ExportMatchingBreakpointsToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.Open}"/>
                 </Button>
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding ImportBreakpointsCommand}" ToolTip="{Binding ImportBreakpointsToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding ImportBreakpointsCommand}" ToolTip.Tip="{Binding ImportBreakpointsToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.Import}"/>
                 </Button>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding ResetSearchSettingsCommand}" ToolTip="{Binding ResetSearchSettingsToolTip}">
+                <Separator Classes="ToolBar" />
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding ResetSearchSettingsCommand}" ToolTip.Tip="{Binding ResetSearchSettingsToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.ClearWindowContent}"/>
                 </Button>
-                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+                <Separator Classes="ToolBar" />
             </StackPanel>
-            <Label Grid.Column="1" Margin="0 0 0 0" VerticalAlignment="Center" Content="{x:Static p:dnSpy_Debugger_Resources.Breakpoints_Search}" ToolTip="{Binding SearchToolTip}" />
-            <TextBox Grid.Column="2" Name="searchTextBox" Margin="5 0 0 0" Text="{Binding VM.FilterText, ValidatesOnDataErrors=True, ValidatesOnExceptions=True, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding SearchToolTip}" />
+            <Label Grid.Column="1" Margin="0 0 0 0" VerticalAlignment="Center" Content="{x:Static p:dnSpy_Debugger_Resources.Breakpoints_Search}" ToolTip.Tip="{Binding SearchToolTip}" />
+            <TextBox Grid.Column="2" Name="searchTextBox" Margin="5 0 0 0" Text="{Binding ((local:ModuleBreakpointsVM)VM).FilterText}" ToolTip.Tip="{Binding SearchToolTip}" />
             <StackPanel Grid.Column="3" Margin="2 3 0 3" Orientation="Horizontal">
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding SearchHelpCommand}" ToolTip="{Binding SearchHelpToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding SearchHelpCommand}" ToolTip.Tip="{Binding SearchHelpToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.StatusHelp}"/>
                 </Button>
             </StackPanel>
         </Grid>
-        <ListView
+        <ctrls2:DsTableView
             Grid.Row="1"
-            Visibility="{Binding VM.SomethingMatched, Converter={StaticResource BooleanToVisibilityConverter}}"
+            IsVisible="{Binding ((local:ModuleBreakpointsVM)VM).SomethingMatched}"
             Name="listView"
-            MouseDoubleClick="ListView_MouseDoubleClick"
-            VirtualizingStackPanel.IsVirtualizing="True"
-            VirtualizingStackPanel.VirtualizationMode="Recycling"
+            DoubleTapped="ListView_MouseDoubleClick"
             mvvm:InitDataTemplateAP.Initialize="True"
-            mvvm:AutomationPeerMemoryLeakWorkaround.Initialize="True"
             ui:ListBoxSelectedItemsAP.SelectedItemsVM="{Binding VM.SelectedItems}"
             mvvm:GridViewColumnSorter.ColumnProvider="{Binding VM}"
             BorderThickness="0"
-            img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}"
-            SelectionMode="Extended"
-            ItemsSource="{Binding VM.AllItems}">
-            <ListView.Resources>
-                <Style x:Key="{x:Static GridView.GridViewScrollViewerStyleKey}" BasedOn="{StaticResource DbgTableGridViewScrollViewerStyle}" TargetType="{x:Type ScrollViewer}" />
+            img:DsImage.BackgroundBrush="{Binding $self.Background}"
+            SelectionMode="Multiple"
+            ItemsSource="{Binding VM.AllItems}"
+            AllowsColumnReorder="True">
+            <ctrls2:DsTableView.Resources>
                 <local:ModuleBreakpointColumnConverter x:Key="moduleBreakpointColumnConverter" />
-            </ListView.Resources>
-            <ListView.View>
-                <GridView AllowsColumnReorder="True">
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.IsEnabled}" Header="">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <CheckBox Grid.Column="0" Focusable="False" IsChecked="{Binding IsEnabled}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.Name}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Name}" Width="150">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ctrls:EditValueControl ReadOnlyContent="{Binding ModuleNameObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding ModuleNameEditableValue}" EditValueProvider="{Binding ModuleNameEditValueProvider}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.DynamicModule}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_DynamicModule}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <CheckBox Focusable="False" IsChecked="{Binding IsDynamic}" IsThreeState="True" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.InMemoryModule}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_InMemoryModule}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <CheckBox Focusable="False" IsChecked="{Binding IsInMemory}" IsThreeState="True" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.LoadModule}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_LoadModule}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <CheckBox Focusable="False" IsChecked="{Binding IsLoaded}" IsThreeState="True" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.Order}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Order}" Width="100">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ctrls:EditValueControl ReadOnlyContent="{Binding OrderObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding OrderEditableValue}" EditValueProvider="{Binding OrderEditValueProvider}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.Process}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Process}" Width="150">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ctrls:EditValueControl ReadOnlyContent="{Binding ProcessNameObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding ProcessNameEditableValue}" EditValueProvider="{Binding ProcessNameEditValueProvider}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.AppDomain}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_AppDomain}" Width="150">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <ctrls:EditValueControl ReadOnlyContent="{Binding AppDomainNameObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding AppDomainNameEditableValue}" EditValueProvider="{Binding AppDomainNameEditValueProvider}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                </GridView>
-            </ListView.View>
-        </ListView>
-        <Grid Grid.Row="1" Visibility="{Binding VM.NothingMatched, Converter={StaticResource BooleanToVisibilityConverter}}"
+            </ctrls2:DsTableView.Resources>
+            <ctrls2:DsTableView.Columns>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.IsEnabled}" Header="" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <CheckBox Grid.Column="0" Focusable="False" IsChecked="{Binding IsEnabled}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.Name}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Name}" Width="150">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <ctrls:EditValueControl ReadOnlyContent="{Binding ModuleNameObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding ModuleNameEditableValue}" EditValueProvider="{Binding ModuleNameEditValueProvider}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.DynamicModule}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_DynamicModule}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <CheckBox Focusable="False" IsChecked="{Binding IsDynamic}" IsThreeState="True" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.InMemoryModule}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_InMemoryModule}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <CheckBox Focusable="False" IsChecked="{Binding IsInMemory}" IsThreeState="True" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.LoadModule}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_LoadModule}" Width="Auto">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <CheckBox Focusable="False" IsChecked="{Binding IsLoaded}" IsThreeState="True" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.Order}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Order}" Width="100">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <ctrls:EditValueControl ReadOnlyContent="{Binding OrderObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding OrderEditableValue}" EditValueProvider="{Binding OrderEditValueProvider}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.Process}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_Process}" Width="150">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <ctrls:EditValueControl ReadOnlyContent="{Binding ProcessNameObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding ProcessNameEditableValue}" EditValueProvider="{Binding ProcessNameEditValueProvider}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+                <TableViewColumn mvvm:GridViewColumnSorter.Id="{x:Static local:ModuleBreakpointsWindowColumnIds.AppDomain}" Header="{x:Static p:dnSpy_Debugger_Resources.Column_AppDomain}" Width="150">
+                    <TableViewColumn.CellTemplate>
+                        <DataTemplate x:DataType="local:ModuleBreakpointVM">
+                            <ctrls:EditValueControl ReadOnlyContent="{Binding AppDomainNameObject, Mode=OneWay, Converter={StaticResource moduleBreakpointColumnConverter}}" EditableValue="{Binding AppDomainNameEditableValue}" EditValueProvider="{Binding AppDomainNameEditValueProvider}" />
+                        </DataTemplate>
+                    </TableViewColumn.CellTemplate>
+                </TableViewColumn>
+            </ctrls2:DsTableView.Columns>
+        </ctrls2:DsTableView>
+        <Grid Grid.Row="1" IsVisible="{Binding ((local:ModuleBreakpointsVM)VM).NothingMatched}"
               mvvm:InitDataTemplateAP.Initialize="True"
               Background="{DynamicResource GridViewBackground}"
-              img:DsImage.BackgroundBrush="{Binding Background, RelativeSource={RelativeSource Self}}">
+              img:DsImage.BackgroundBrush="{Binding $self.Background}">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Label Content="{x:Static p:dnSpy_Debugger_Resources.Breakpoints_NoMatch}"/>
-                <Button Margin="0 0 0 0" Focusable="False" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" ToolTipService.ShowOnDisabled="True" Command="{Binding ResetSearchSettingsCommand}" ToolTip="{Binding ResetSearchSettingsToolTip}">
+                <Button Margin="0 0 0 0" Focusable="False" Classes="ToolBar" ToolTip.ShowOnDisabled="True" Command="{Binding ResetSearchSettingsCommand}" ToolTip.Tip="{Binding ResetSearchSettingsToolTip}">
                     <img:DsImage ImageReference="{x:Static img:DsImages.ClearWindowContent}"/>
                 </Button>
             </StackPanel>

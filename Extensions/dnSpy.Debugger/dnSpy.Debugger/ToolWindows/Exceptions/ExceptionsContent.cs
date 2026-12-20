@@ -19,10 +19,10 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Debugger.Exceptions;
@@ -39,21 +39,21 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 		void Focus();
 		void FocusSearchTextBox();
 		ExceptionsOperations Operations { get; }
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 	}
 
 	[Export(typeof(IExceptionsContent))]
 	sealed class ExceptionsContent : IExceptionsContent {
 		public object? UIObject => exceptionsControl;
 		public IInputElement? FocusedElement => exceptionsControl.ListView;
-		public FrameworkElement? ZoomElement => exceptionsControl;
-		public ListView ListView => exceptionsControl.ListView;
+		public Control? ZoomElement => exceptionsControl;
+		public DsTableView ListView => exceptionsControl.ListView;
 		public ExceptionsOperations Operations { get; }
 
 		readonly ExceptionsControl exceptionsControl;
 		readonly IExceptionsVM exceptionsVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public IExceptionsVM VM { get; }
 			public ExceptionsOperations Operations { get; }
 
@@ -76,16 +76,16 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 			public ICommand SearchHelpCommand => new RelayCommand(a => SearchHelp());
 
 			readonly IMessageBoxService messageBoxService;
-			readonly DependencyObject control;
+			readonly Control control;
 
-			public ControlVM(IExceptionsVM vm, ExceptionsOperations operations, IMessageBoxService messageBoxService, DependencyObject control) {
+			public ControlVM(IExceptionsVM vm, ExceptionsOperations operations, IMessageBoxService messageBoxService, Control control) {
 				VM = vm;
 				Operations = operations;
 				this.messageBoxService = messageBoxService;
 				this.control = control;
 			}
 
-			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 		}
 
 		[ImportingConstructor]
@@ -95,8 +95,8 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 			var addVM = new AddExceptionVM(dbgExceptionSettingsService);
 			exceptionsControl.addExceptionControl.DataContext = addVM;
 			exceptionsControl.addExceptionControl.IsVisibleChanged += AddExceptionControl_IsVisibleChanged;
-			exceptionsControl.addExceptionControl.InputBindings.Add(new KeyBinding(addVM.SaveCommand, Key.Enter, ModifierKeys.None));
-			exceptionsControl.addExceptionControl.InputBindings.Add(new KeyBinding(new RelayCommand(a => exceptionsVM.IsAddingExceptions = false), Key.Escape, ModifierKeys.None));
+			ControlCommands.AddKey(exceptionsControl.addExceptionControl, addVM.SaveCommand, KeyModifiers.None, Key.Enter);
+			ControlCommands.AddKey(exceptionsControl.addExceptionControl, new RelayCommand(a => exceptionsVM.IsAddingExceptions = false), KeyModifiers.None, Key.Escape);
 			this.exceptionsVM = exceptionsVM;
 			exceptionsControl.DataContext = new ControlVM(exceptionsVM, exceptionsOperations, messageBoxService, exceptionsControl);
 			exceptionsControl.ExceptionsListViewDoubleClick += ExceptionsControl_ExceptionsListViewDoubleClick;
@@ -105,19 +105,19 @@ namespace dnSpy.Debugger.ToolWindows.Exceptions {
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_EXCEPTIONS_LISTVIEW, exceptionsControl.ListView);
 		}
 
-		void AddExceptionControl_IsVisibleChanged(object? sender, DependencyPropertyChangedEventArgs e) {
-			((AddExceptionVM)exceptionsControl.addExceptionControl.DataContext).IsVisible = exceptionsControl.addExceptionControl.IsVisible;
-			if (!exceptionsControl.addExceptionControl.IsVisible)
+		void AddExceptionControl_IsVisibleChanged(object? sender, EventArgs e) {
+			((AddExceptionVM)exceptionsControl.addExceptionControl.DataContext!).IsVisible = exceptionsControl.addExceptionControl.IsVisibleInWindow;
+			if (!exceptionsControl.addExceptionControl.IsVisibleInWindow)
 				Focus();
 			else {
-				exceptionsControl.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
+				Dispatcher.UIThread.Post(() => {
 					exceptionsControl.addExceptionControl.nameCodeTextBox.Focus();
 					exceptionsControl.addExceptionControl.nameCodeTextBox.SelectAll();
-				}));
+				}, DispatcherPriority.Background);
 			}
 		}
 
-		void ExceptionsControl_ExceptionsListViewDoubleClick(object? sender, EventArgs e) {
+		void ExceptionsControl_ExceptionsListViewDoubleClick(object? sender, TappedEventArgs e) {
 			if (Operations.CanEditConditions)
 				Operations.EditConditions();
 		}

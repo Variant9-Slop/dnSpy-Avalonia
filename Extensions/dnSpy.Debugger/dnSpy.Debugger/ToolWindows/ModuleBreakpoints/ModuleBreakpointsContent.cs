@@ -18,9 +18,10 @@
 */
 
 using System.ComponentModel.Composition;
-using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.MVVM;
@@ -35,7 +36,7 @@ namespace dnSpy.Debugger.ToolWindows.ModuleBreakpoints {
 		void OnHidden();
 		void Focus();
 		void FocusSearchTextBox();
-		ListView ListView { get; }
+		DsTableView ListView { get; }
 		ModuleBreakpointsOperations Operations { get; }
 	}
 
@@ -43,14 +44,14 @@ namespace dnSpy.Debugger.ToolWindows.ModuleBreakpoints {
 	sealed class ModuleBreakpointsContent : IModuleBreakpointsContent {
 		public object? UIObject => moduleBreakpointsControl;
 		public IInputElement? FocusedElement => moduleBreakpointsControl.ListView;
-		public FrameworkElement? ZoomElement => moduleBreakpointsControl;
-		public ListView ListView => moduleBreakpointsControl.ListView;
+		public Control? ZoomElement => moduleBreakpointsControl;
+		public DsTableView ListView => moduleBreakpointsControl.ListView;
 		public ModuleBreakpointsOperations Operations { get; }
 
 		readonly ModuleBreakpointsControl moduleBreakpointsControl;
 		readonly IModuleBreakpointsVM moduleBreakpointsVM;
 
-		sealed class ControlVM : ViewModelBase {
+		internal sealed class ControlVM : ViewModelBase {
 			public IModuleBreakpointsVM VM { get; }
 			ModuleBreakpointsOperations Operations { get; }
 
@@ -74,16 +75,16 @@ namespace dnSpy.Debugger.ToolWindows.ModuleBreakpoints {
 			public ICommand SearchHelpCommand => new RelayCommand(a => SearchHelp());
 
 			readonly IMessageBoxService messageBoxService;
-			readonly DependencyObject control;
+			readonly Control control;
 
-			public ControlVM(IModuleBreakpointsVM vm, ModuleBreakpointsOperations operations, IMessageBoxService messageBoxService, DependencyObject control) {
+			public ControlVM(IModuleBreakpointsVM vm, ModuleBreakpointsOperations operations, IMessageBoxService messageBoxService, Control control) {
 				VM = vm;
 				Operations = operations;
 				this.messageBoxService = messageBoxService;
 				this.control = control;
 			}
 
-			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: Window.GetWindow(control));
+			void SearchHelp() => messageBoxService.Show(VM.GetSearchHelpText(), ownerWindow: TopLevel.GetTopLevel(control) as Window);
 		}
 
 		[ImportingConstructor]
@@ -96,14 +97,14 @@ namespace dnSpy.Debugger.ToolWindows.ModuleBreakpoints {
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_MODULEBREAKPOINTS_CONTROL, moduleBreakpointsControl);
 			wpfCommandService.Add(ControlConstants.GUID_DEBUGGER_MODULEBREAKPOINTS_LISTVIEW, moduleBreakpointsControl.ListView);
 
-			moduleBreakpointsControl.ListView.PreviewKeyDown += ListView_PreviewKeyDown;
+			moduleBreakpointsControl.ListView.AddHandler(InputElement.KeyDownEvent, ListView_PreviewKeyDown, RoutingStrategies.Tunnel);
 		}
 
 		void ListView_PreviewKeyDown(object? sender, KeyEventArgs e) {
 			if (!e.Handled) {
 				// Use a KeyDown handler. If we add this as a key command to the listview, the textview
 				// (used when editing eg. module name) won't see the space.
-				if (e.Key == Key.Space && e.KeyboardDevice.Modifiers == ModifierKeys.None) {
+				if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None) {
 					if (Operations.CanToggleEnabled) {
 						Operations.ToggleEnabled();
 						e.Handled = true;

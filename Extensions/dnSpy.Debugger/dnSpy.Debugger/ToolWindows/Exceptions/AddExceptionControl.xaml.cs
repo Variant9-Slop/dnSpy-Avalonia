@@ -17,10 +17,43 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows.Controls;
+using System;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace dnSpy.Debugger.ToolWindows.Exceptions {
 	sealed partial class AddExceptionControl : UserControl {
+		// true if the control and its ancestors are visible and it's in a window. It's updated when the control's own
+		// IsVisible changes and when it's added to or removed from a window (the content of a tool window that isn't
+		// shown isn't in a window), not when only an ancestor's IsVisible changes.
+		public bool IsVisibleInWindow { get; private set; }
+
+		// Raised when IsVisibleInWindow changes
+		public event EventHandler? IsVisibleChanged;
+
 		public AddExceptionControl() => InitializeComponent();
+
+		protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+			base.OnPropertyChanged(change);
+			if (change.Property == IsVisibleProperty)
+				UpdateIsVisibleInWindow(IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null);
+		}
+
+		protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnAttachedToVisualTree(e);
+			UpdateIsVisibleInWindow(IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null);
+		}
+
+		protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+			base.OnDetachedFromVisualTree(e);
+			UpdateIsVisibleInWindow(false);
+		}
+
+		void UpdateIsVisibleInWindow(bool value) {
+			if (IsVisibleInWindow == value)
+				return;
+			IsVisibleInWindow = value;
+			IsVisibleChanged?.Invoke(this, EventArgs.Empty);
+		}
 	}
 }
