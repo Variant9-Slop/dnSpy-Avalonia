@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
 
 namespace dnSpy.Debugger.UI.Wpf {
 	/// <summary>
@@ -26,22 +26,20 @@ namespace dnSpy.Debugger.UI.Wpf {
 	/// and we save CPU time.
 	/// </summary>
 	sealed class SmartTextBlock : ContentControl {
-		public static readonly DependencyProperty ContentInfoProperty =
-			DependencyProperty.Register(nameof(ContentInfo), typeof(TextBlockContentInfo), typeof(SmartTextBlock),
-			new FrameworkPropertyMetadata(null, ContentInfoProperty_PropertyChangedCallback));
+		// A direct property: a styled property compares values with Equals() and would ignore a new instance
+		// that is equal to the old one but has a different opacity
+		public static readonly DirectProperty<SmartTextBlock, TextBlockContentInfo?> ContentInfoProperty =
+			AvaloniaProperty.RegisterDirect<SmartTextBlock, TextBlockContentInfo?>(nameof(ContentInfo), o => o.ContentInfo, (o, v) => o.ContentInfo = v);
 
-		static void ContentInfoProperty_PropertyChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-			var oldValue = (TextBlockContentInfo)e.OldValue;
-			var newValue = (TextBlockContentInfo)e.NewValue;
-			var tb = (SmartTextBlock)d;
+		static void ContentInfoProperty_PropertyChangedCallback(SmartTextBlock tb, TextBlockContentInfo? oldValue, TextBlockContentInfo? newValue) {
 			if (oldValue == newValue) {
-				if (oldValue.Opacity == newValue.Opacity)
+				if (oldValue!.Opacity == newValue!.Opacity)
 					return;
-				if (tb.Content is FrameworkElement fwElem) {
+				if (tb.Content is Control control) {
 					if (newValue.Opacity == 1.0)
-						fwElem.ClearValue(OpacityProperty);
+						control.ClearValue(OpacityProperty);
 					else
-						fwElem.Opacity = newValue.Opacity;
+						control.Opacity = newValue.Opacity;
 					return;
 				}
 			}
@@ -51,9 +49,18 @@ namespace dnSpy.Debugger.UI.Wpf {
 			tb.Content = newContent;
 		}
 
-		public TextBlockContentInfo ContentInfo {
-			get => (TextBlockContentInfo)GetValue(ContentInfoProperty);
-			set => SetValue(ContentInfoProperty, value);
+		public TextBlockContentInfo? ContentInfo {
+			get => contentInfo;
+			set {
+				VerifyAccess();
+				var oldValue = contentInfo;
+				if ((object?)oldValue == value)
+					return;
+				contentInfo = value;
+				ContentInfoProperty_PropertyChangedCallback(this, oldValue, value);
+				RaisePropertyChanged(ContentInfoProperty, oldValue, value);
+			}
 		}
+		TextBlockContentInfo? contentInfo;
 	}
 }

@@ -19,7 +19,6 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Interop;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.CallStack;
@@ -44,12 +43,14 @@ namespace dnSpy.Debugger.DbgUI {
 
 		void ActivateMainWindow_UI() {
 			uiDispatcher.VerifyAccess();
-			if (mainWindowHandle == IntPtr.Zero)
-				mainWindowHandle = new WindowInteropHelper(appWindow.Value.MainWindow).Handle;
+			if (OperatingSystem.IsWindows()) {
+				if (mainWindowHandle == IntPtr.Zero)
+					mainWindowHandle = appWindow.Value.MainWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
 
-			// SetForegroundWindow() must be called first or we won't get focus...
-			NativeMethods.SetForegroundWindow(mainWindowHandle);
-			NativeMethods.SetWindowPos(mainWindowHandle, IntPtr.Zero, 0, 0, 0, 0, 3);
+				// SetForegroundWindow() must be called first or we won't get focus...
+				NativeMethods.SetForegroundWindow(mainWindowHandle);
+				NativeMethods.SetWindowPos(mainWindowHandle, IntPtr.Zero, 0, 0, 0, 0, 3);
+			}
 			appWindow.Value.MainWindow.Activate();
 		}
 		IntPtr mainWindowHandle;

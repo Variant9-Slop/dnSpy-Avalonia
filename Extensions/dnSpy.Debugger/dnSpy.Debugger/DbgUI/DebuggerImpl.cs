@@ -24,10 +24,9 @@ using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Interop;
+using Avalonia;
 using dnSpy.Contracts.App;
+using dnSpy.Contracts.Command;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach.Dialogs;
 using dnSpy.Contracts.Debugger.Breakpoints.Code;
@@ -466,8 +465,10 @@ namespace dnSpy.Debugger.DbgUI {
 		}
 
 		void ActivateWindow_UI() {
-			NativeMethods.SetForegroundWindow(new WindowInteropHelper(appWindow.Value.MainWindow).Handle);
-			NativeMethods.SetWindowPos(new WindowInteropHelper(appWindow.Value.MainWindow).Handle, IntPtr.Zero, 0, 0, 0, 0, 3);
+			if (OperatingSystem.IsWindows() && appWindow.Value.MainWindow.TryGetPlatformHandle() is { } handle) {
+				NativeMethods.SetForegroundWindow(handle.Handle);
+				NativeMethods.SetWindowPos(handle.Handle, IntPtr.Zero, 0, 0, 0, 0, 3);
+			}
 			appWindow.Value.MainWindow.Activate();
 		}
 
@@ -483,7 +484,7 @@ namespace dnSpy.Debugger.DbgUI {
 				if (newIsDebugging == oldIsDebugging)
 					return;
 				oldIsDebugging = newIsDebugging;
-				Application.Current.Resources["IsDebuggingKey"] = newIsDebugging;
+				Application.Current!.Resources["IsDebuggingKey"] = newIsDebugging;
 				if (newIsDebugging) {
 					appWindow.Value.StatusBar.Open();
 					SetRunningStatusMessage_UI();
@@ -510,7 +511,7 @@ namespace dnSpy.Debugger.DbgUI {
 					return;
 				oldIsRunning = newIsRunning;
 				SetStatusMessage_UI(GetStatusBarMessage(breakInfos));
-				CommandManager.InvalidateRequerySuggested();
+				CommandRequery.Raise();
 			});
 		}
 		bool? oldIsRunning;

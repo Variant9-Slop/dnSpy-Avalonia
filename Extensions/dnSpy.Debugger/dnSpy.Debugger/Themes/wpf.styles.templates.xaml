@@ -16,19 +16,12 @@
     You should have received a copy of the GNU General Public License
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 -->
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:p="clr-namespace:dnSpy.Debugger.Properties;assembly=dnSpy.Debugger.x"
-                    xmlns:dbg="clr-namespace:dnSpy.Debugger.Settings">
+                    xmlns:p="using:dnSpy.Debugger.Properties"
+                    xmlns:dbg="using:dnSpy.Debugger.Settings">
 
-    <Style x:Key="DbgTableGridViewScrollViewerStyle"
-           BasedOn="{StaticResource {x:Static GridView.GridViewScrollViewerStyleKey}}"
-           TargetType="{x:Type ScrollViewer}">
-        <Setter Property="Focusable" Value="True"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-    </Style>
-
-    <DataTemplate DataType="{x:Type dbg:DebuggerAppSettingsPage}">
+    <DataTemplate x:Key="{x:Type dbg:DebuggerAppSettingsPage}" x:DataType="dbg:DebuggerAppSettingsPage">
         <Grid Margin="5">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -132,9 +125,11 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Label Grid.Row="0" Grid.Column="0" Margin="0 0 5 0" Content="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_DebugEngine}" />
-                    <ComboBox Grid.Row="0" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" DisplayMemberPath="Name" ItemsSource="{Binding Runtimes.Items}" SelectedItem="{Binding Runtimes.SelectedItem}" VerticalContentAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding Name, x:DataType=dbg:RuntimeVM}" ItemsSource="{Binding ((dbg:RuntimesVM)Runtimes).Items}" SelectedItem="{Binding ((dbg:RuntimesVM)Runtimes).SelectedItem}" VerticalContentAlignment="Center" />
                     <Label Grid.Row="1" Grid.Column="0" Margin="0 0 5 0" Content="{x:Static p:dnSpy_Debugger_Resources.DbgSettings_Language}" />
-                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" DisplayMemberPath="Name" ItemsSource="{Binding Runtimes.SelectedItem.Languages}" SelectedItem="{Binding Runtimes.SelectedItem.SelectedItem}" VerticalContentAlignment="Center" />
+                    <!-- The selected runtime is the data context: a combo box defers its selection while its data context changes,
+                         so switching runtimes doesn't write null into the previous runtime's language -->
+                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0 0 5 0" HorizontalAlignment="Stretch" DataContext="{Binding ((dbg:RuntimesVM)Runtimes).SelectedItem}" x:DataType="dbg:RuntimeVM" DisplayMemberBinding="{Binding Name, x:DataType=dbg:LanguageVM}" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedItem}" VerticalContentAlignment="Center" />
                 </Grid>
             </GroupBox>
         </Grid>

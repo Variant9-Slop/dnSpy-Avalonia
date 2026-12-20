@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.MVVM;
@@ -30,24 +30,24 @@ namespace dnSpy.Debugger.DbgUI {
 		[ImportingConstructor]
 		KeyboardShortcutCommands(IWpfCommandService wpfCommandService, Lazy<Debugger> debugger) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(new RelayCommand(a => debugger.Value.DeleteAllBreakpointsAskUser(), a => debugger.Value.CanDeleteAllBreakpoints), ModifierKeys.Control | ModifierKeys.Shift, Key.F9);
-			cmds.Add(new RelayCommand(a => debugger.Value.ToggleCreateBreakpoint(), a => debugger.Value.CanToggleCreateBreakpoint), ModifierKeys.None, Key.F9);
-			cmds.Add(new RelayCommand(a => debugger.Value.ToggleEnableBreakpoint(), a => debugger.Value.CanToggleEnableBreakpoint), ModifierKeys.Control, Key.F9);
+			cmds.Add(new RelayCommand(a => debugger.Value.DeleteAllBreakpointsAskUser(), a => debugger.Value.CanDeleteAllBreakpoints), KeyModifiers.Control | KeyModifiers.Shift, Key.F9);
+			cmds.Add(new RelayCommand(a => debugger.Value.ToggleCreateBreakpoint(), a => debugger.Value.CanToggleCreateBreakpoint), KeyModifiers.None, Key.F9);
+			cmds.Add(new RelayCommand(a => debugger.Value.ToggleEnableBreakpoint(), a => debugger.Value.CanToggleEnableBreakpoint), KeyModifiers.Control, Key.F9);
 
-			cmds.Add(new RelayCommand(a => debugger.Value.StartWithoutDebugging(), a => debugger.Value.CanStartWithoutDebugging), ModifierKeys.Control, Key.F5);
-			cmds.Add(new RelayCommand(a => debugger.Value.AttachProgram(), a => debugger.Value.CanAttachProgram), ModifierKeys.Control | ModifierKeys.Alt, Key.P);
-			cmds.Add(new RelayCommand(a => debugger.Value.BreakAll(), a => debugger.Value.CanBreakAll), ModifierKeys.Control | ModifierKeys.Alt, Key.Cancel);
-			cmds.Add(new RelayCommand(a => debugger.Value.Restart(), a => debugger.Value.CanRestart), ModifierKeys.Control | ModifierKeys.Shift, Key.F5);
-			cmds.Add(new RelayCommand(a => debugger.Value.StopDebugging(), a => debugger.Value.CanStopDebugging), ModifierKeys.Shift, Key.F5);
-			cmds.Add(new RelayCommand(a => debugger.Value.ContinueOrDebugProgram(), a => debugger.Value.CanContinueOrDebugProgram), ModifierKeys.None, Key.F5);
-			cmds.Add(new RelayCommand(a => debugger.Value.StepIntoOrDebugProgram(), a => debugger.Value.CanStepIntoOrDebugProgram), ModifierKeys.None, Key.F11);
-			cmds.Add(new RelayCommand(a => debugger.Value.StepOverOrDebugProgram(), a => debugger.Value.CanStepOverOrDebugProgram), ModifierKeys.None, Key.F10);
-			cmds.Add(new RelayCommand(a => debugger.Value.StepOut(), a => debugger.Value.CanStepOut), ModifierKeys.Shift, Key.F11);
-			cmds.Add(new RelayCommand(a => debugger.Value.ShowNextStatement(), a => debugger.Value.CanShowNextStatement), ModifierKeys.Alt, Key.Multiply);
-			cmds.Add(new RelayCommand(a => debugger.Value.SetNextStatement(), a => debugger.Value.CanSetNextStatement), ModifierKeys.Control | ModifierKeys.Shift, Key.F10);
-			cmds.Add(new RelayCommand(a => debugger.Value.StepIntoCurrentProcess(), a => debugger.Value.CanStepIntoCurrentProcess), ModifierKeys.Control | ModifierKeys.Alt, Key.F11);
-			cmds.Add(new RelayCommand(a => debugger.Value.StepOverCurrentProcess(), a => debugger.Value.CanStepOverCurrentProcess), ModifierKeys.Control | ModifierKeys.Alt, Key.F10);
-			cmds.Add(new RelayCommand(a => debugger.Value.StepOutCurrentProcess(), a => debugger.Value.CanStepOutCurrentProcess), ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.F11);
+			cmds.Add(new RelayCommand(a => debugger.Value.StartWithoutDebugging(), a => debugger.Value.CanStartWithoutDebugging), KeyModifiers.Control, Key.F5);
+			cmds.Add(new RelayCommand(a => debugger.Value.AttachProgram(), a => debugger.Value.CanAttachProgram), KeyModifiers.Control | KeyModifiers.Alt, Key.P);
+			cmds.Add(new RelayCommand(a => debugger.Value.BreakAll(), a => debugger.Value.CanBreakAll), KeyModifiers.Control | KeyModifiers.Alt, Key.Cancel);
+			cmds.Add(new RelayCommand(a => debugger.Value.Restart(), a => debugger.Value.CanRestart), KeyModifiers.Control | KeyModifiers.Shift, Key.F5);
+			cmds.Add(new RelayCommand(a => debugger.Value.StopDebugging(), a => debugger.Value.CanStopDebugging), KeyModifiers.Shift, Key.F5);
+			cmds.Add(new RelayCommand(a => debugger.Value.ContinueOrDebugProgram(), a => debugger.Value.CanContinueOrDebugProgram), KeyModifiers.None, Key.F5);
+			cmds.Add(new RelayCommand(a => debugger.Value.StepIntoOrDebugProgram(), a => debugger.Value.CanStepIntoOrDebugProgram), KeyModifiers.None, Key.F11);
+			cmds.Add(new RelayCommand(a => debugger.Value.StepOverOrDebugProgram(), a => debugger.Value.CanStepOverOrDebugProgram), KeyModifiers.None, Key.F10);
+			cmds.Add(new RelayCommand(a => debugger.Value.StepOut(), a => debugger.Value.CanStepOut), KeyModifiers.Shift, Key.F11);
+			cmds.Add(new RelayCommand(a => debugger.Value.ShowNextStatement(), a => debugger.Value.CanShowNextStatement), KeyModifiers.Alt, Key.Multiply);
+			cmds.Add(new RelayCommand(a => debugger.Value.SetNextStatement(), a => debugger.Value.CanSetNextStatement), KeyModifiers.Control | KeyModifiers.Shift, Key.F10);
+			cmds.Add(new RelayCommand(a => debugger.Value.StepIntoCurrentProcess(), a => debugger.Value.CanStepIntoCurrentProcess), KeyModifiers.Control | KeyModifiers.Alt, Key.F11);
+			cmds.Add(new RelayCommand(a => debugger.Value.StepOverCurrentProcess(), a => debugger.Value.CanStepOverCurrentProcess), KeyModifiers.Control | KeyModifiers.Alt, Key.F10);
+			cmds.Add(new RelayCommand(a => debugger.Value.StepOutCurrentProcess(), a => debugger.Value.CanStepOutCurrentProcess), KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, Key.F11);
 		}
 	}
 }

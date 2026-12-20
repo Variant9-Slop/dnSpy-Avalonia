@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Images;
@@ -32,7 +32,7 @@ namespace dnSpy.Debugger.Disassembly {
 		[ImportingConstructor]
 		CommandLoader(IWpfCommandService wpfCommandService, Lazy<DisassemblyOperations> disassemblyOperations) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(new RelayCommand(a => disassemblyOperations.Value.ShowDisassembly_CurrentFrame(), a => disassemblyOperations.Value.CanShowDisassembly_CurrentFrame), ModifierKeys.Alt, Key.D8);
+			cmds.Add(new RelayCommand(a => disassemblyOperations.Value.ShowDisassembly_CurrentFrame(), a => disassemblyOperations.Value.CanShowDisassembly_CurrentFrame), KeyModifiers.Alt, Key.D8);
 		}
 	}
 

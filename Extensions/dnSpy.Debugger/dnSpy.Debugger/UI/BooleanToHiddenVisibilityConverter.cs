@@ -19,17 +19,20 @@
 
 using System;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Data;
+using Avalonia.Data.Converters;
 
 namespace dnSpy.Debugger.UI {
+	/// <summary>
+	/// Converts a <see cref="bool"/> to an opacity: <c>false</c> makes the element invisible but it keeps its
+	/// space in the layout. Bind <c>IsHitTestVisible</c> to the same value so the invisible element can't be clicked.
+	/// </summary>
 	sealed class BooleanToHiddenVisibilityConverter : IValueConverter {
-		public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-			value as bool? ?? false ? Visibility.Visible : Visibility.Hidden;
+		public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+			value as bool? ?? false ? 1.0 : 0.0;
 
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {
-			if (value is Visibility vis)
-				return vis == Visibility.Visible;
+		public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) {
+			if (value is double opacity)
+				return opacity != 0;
 			return false;
 		}
 	}
