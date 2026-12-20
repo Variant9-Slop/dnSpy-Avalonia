@@ -20,7 +20,7 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.Windows;
+using Avalonia.Interactivity;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.ToolWindows.App;
@@ -69,7 +69,7 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 
 		static void SelectAndMoveCaret(WpfHexView hexView, HexSpan span) {
 			if (!hexView.VisualElement.IsLoaded) {
-				RoutedEventHandler? loaded = null;
+				EventHandler<RoutedEventArgs>? loaded = null;
 				loaded = (s, e) => {
 					hexView.VisualElement.Loaded -= loaded;
 					InitializeHexView(hexView, span);

@@ -18,7 +18,8 @@
 */
 
 using System;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.HexGroups;
@@ -31,7 +32,7 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 
 	sealed class MemoryContent : IMemoryContent {
 		public IInputElement? FocusedElement => memoryVM.CanEditMemory ? hexViewHost.HexView.VisualElement : memoryControl.DisabledFocusedElement;
-		public FrameworkElement? ZoomElement => null;
+		public Control? ZoomElement => null;
 		public object? UIObject => memoryControl;
 		public WpfHexView HexView => hexViewHost.HexView;
 		double IZoomable.ZoomValue => hexViewHost.HexView.ZoomLevel / 100;

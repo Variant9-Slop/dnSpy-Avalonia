@@ -22,7 +22,8 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using dnSpy.Contracts.Debugger.Breakpoints.Code;
 using dnSpy.Contracts.Debugger.Breakpoints.Code.Dialogs;
 using dnSpy.Contracts.Debugger.Breakpoints.Code.TextEditor;
@@ -38,7 +39,7 @@ namespace dnSpy.Debugger.Breakpoints.Code.TextEditor {
 		public abstract IGlyphTextMarkerHandlerMouseProcessor? MouseProcessor { get; }
 		public abstract IEnumerable<GuidObject> GetContextMenuObjects(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker, Point marginRelativePoint);
 		public abstract GlyphTextMarkerToolTip? GetToolTipContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
-		public abstract FrameworkElement? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
+		public abstract Control? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker);
 	}
 
 	[Export(typeof(BreakpointGlyphTextMarkerHandler))]
@@ -58,7 +59,7 @@ namespace dnSpy.Debugger.Breakpoints.Code.TextEditor {
 			this.dbgBreakpointGlyphFormatters = dbgBreakpointGlyphFormatters.OrderBy(a => a.Metadata.Order).ToArray();
 		}
 
-		public override FrameworkElement? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) {
+		public override Control? GetPopupContent(IGlyphTextMarkerHandlerContext context, IGlyphTextMarker marker) {
 			var vm = new BreakpointGlyphPopupVM(showCodeBreakpointSettingsService.Value, (DbgCodeBreakpoint)marker.Tag!);
 			return new BreakpointGlyphPopupControl(vm, context.Margin.VisualElement);
 		}

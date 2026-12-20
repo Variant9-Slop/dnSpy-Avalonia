@@ -21,7 +21,8 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Threading;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.HexGroups;
@@ -104,7 +105,7 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 
 	sealed class MemoryToolWindowContent : ToolWindowContent, IZoomable {
 		public override IInputElement? FocusedElement => memoryContent.Value.FocusedElement;
-		public override FrameworkElement? ZoomElement => memoryContent.Value.ZoomElement;
+		public override Control? ZoomElement => memoryContent.Value.ZoomElement;
 		public override Guid Guid { get; }
 		public override string Title => string.Format(dnSpy_Debugger_Resources.Window_Memory_N, windowIndex + 1);
 		public override object? UIObject => memoryContent.Value.UIObject;

@@ -18,14 +18,13 @@
 -->
 <UserControl x:Class="dnSpy.Debugger.ToolWindows.Memory.MemoryControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-    </UserControl.Resources>
+             xmlns:local="using:dnSpy.Debugger.ToolWindows.Memory"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             x:DataType="local:MemoryVM">
     <Grid>
-        <ContentPresenter Name="hexViewContentPresenter" IsEnabled="{Binding CanEditMemory}" />
-        <Border Name="disabledControl" Focusable="True" IsEnabled="{Binding CanNotEditMemory}" FocusVisualStyle="{x:Null}" Background="{DynamicResource MemoryWindowDisabled}" Visibility="{Binding CanNotEditMemory, Converter={StaticResource BooleanToVisibilityConverter}}" mvvm:InitDataTemplateAP.Initialize="True" />
+        <ContentPresenter x:Name="hexViewContentPresenter" IsEnabled="{Binding CanEditMemory}" />
+        <Border x:Name="disabledControl" Focusable="True" IsEnabled="{Binding CanNotEditMemory}" FocusAdorner="{x:Null}" Background="{DynamicResource MemoryWindowDisabled}" IsVisible="{Binding CanNotEditMemory}" mvvm:InitDataTemplateAP.Initialize="True" />
     </Grid>
 </UserControl>

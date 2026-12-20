@@ -19,7 +19,7 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnSpy.Contracts.Text.Editor;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
@@ -35,15 +35,15 @@ namespace dnSpy.Debugger.Breakpoints.Code.TextEditor {
 		[ImportingConstructor]
 		GlyphTextMarkerMouseProcessorProvider(Lazy<TextViewBreakpointService> textViewBreakpointService) => this.textViewBreakpointService = textViewBreakpointService;
 
-		public IGlyphTextMarkerMouseProcessor? GetAssociatedMouseProcessor(IWpfTextViewHost wpfTextViewHost, IWpfTextViewMargin margin) =>
+		public IGlyphTextMarkerMouseProcessor? GetAssociatedMouseProcessor(IAvaloniaTextViewHost wpfTextViewHost, IAvaloniaTextViewMargin margin) =>
 			new GlyphTextMarkerMouseProcessor(wpfTextViewHost, textViewBreakpointService);
 	}
 
 	sealed class GlyphTextMarkerMouseProcessor : GlyphTextMarkerMouseProcessorBase {
-		readonly IWpfTextViewHost wpfTextViewHost;
+		readonly IAvaloniaTextViewHost wpfTextViewHost;
 		readonly Lazy<TextViewBreakpointService> textViewBreakpointService;
 
-		public GlyphTextMarkerMouseProcessor(IWpfTextViewHost wpfTextViewHost, Lazy<TextViewBreakpointService> textViewBreakpointService) {
+		public GlyphTextMarkerMouseProcessor(IAvaloniaTextViewHost wpfTextViewHost, Lazy<TextViewBreakpointService> textViewBreakpointService) {
 			this.wpfTextViewHost = wpfTextViewHost ?? throw new ArgumentNullException(nameof(wpfTextViewHost));
 			this.textViewBreakpointService = textViewBreakpointService ?? throw new ArgumentNullException(nameof(textViewBreakpointService));
 			wpfTextViewHost.TextView.Closed += TextView_Closed;
@@ -54,10 +54,10 @@ namespace dnSpy.Debugger.Breakpoints.Code.TextEditor {
 
 		void ClearPressedLine() => leftButtonDownLineIdentityTagWeakReference = null;
 
-		public override void OnMouseLeftButtonDown(IGlyphTextMarkerMouseProcessorContext context, MouseButtonEventArgs e) =>
+		public override void OnMouseLeftButtonDown(IGlyphTextMarkerMouseProcessorContext context, PointerPressedEventArgs e) =>
 			leftButtonDownLineIdentityTagWeakReference = new WeakReference(context.Line.IdentityTag);
 
-		public override void OnMouseLeftButtonUp(IGlyphTextMarkerMouseProcessorContext context, MouseButtonEventArgs e) {
+		public override void OnMouseLeftButtonUp(IGlyphTextMarkerMouseProcessorContext context, PointerEventArgs e) {
 			bool sameLine = leftButtonDownLineIdentityTagWeakReference?.Target == context.Line.IdentityTag;
 			leftButtonDownLineIdentityTagWeakReference = null;
 
@@ -67,8 +67,8 @@ namespace dnSpy.Debugger.Breakpoints.Code.TextEditor {
 			}
 		}
 
-		public override void OnMouseEnter(IGlyphTextMarkerMouseProcessorContext context, MouseEventArgs e) => ClearPressedLine();
-		public override void OnMouseLeave(IGlyphTextMarkerMouseProcessorContext context, MouseEventArgs e) => ClearPressedLine();
+		public override void OnMouseEnter(IGlyphTextMarkerMouseProcessorContext context, PointerEventArgs e) => ClearPressedLine();
+		public override void OnMouseLeave(IGlyphTextMarkerMouseProcessorContext context, PointerEventArgs e) => ClearPressedLine();
 		void TextView_LayoutChanged(object? sender, TextViewLayoutChangedEventArgs e) => ClearPressedLine();
 
 		void TextView_Closed(object? sender, EventArgs e) {

@@ -17,8 +17,8 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace dnSpy.Debugger.ToolWindows.Memory {
 	sealed partial class MemoryControl : UserControl {

@@ -18,9 +18,11 @@
 -->
 <UserControl x:Class="dnSpy.Debugger.Breakpoints.Code.TextEditor.BreakpointGlyphPopupControl"
              x:ClassModifier="internal"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:img="clr-namespace:dnSpy.Contracts.Images;assembly=dnSpy.Contracts.DnSpy"
+             xmlns:local="using:dnSpy.Debugger.Breakpoints.Code.TextEditor"
+             xmlns:img="using:dnSpy.Contracts.Images"
+             x:DataType="local:BreakpointGlyphPopupVM"
              Height="26"
              Background="{DynamicResource DebuggerBreakpointGlyphMarginControlBackground}"
              img:DsImage.BackgroundBrush="{DynamicResource DebuggerBreakpointGlyphMarginControlBackground}"
@@ -32,7 +34,7 @@
     Width: 1 + 2(images) * (4 + 16 + 4) + 1
     -->
     <UserControl.Resources>
-        <Style x:Key="ButtonStyleKey" TargetType="{x:Type Button}">
+        <ControlTheme x:Key="ButtonStyleKey" TargetType="Button">
             <Setter Property="Width" Value="24"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Focusable" Value="False"/>
@@ -45,37 +47,34 @@
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type Button}">
-                        <Border Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="true">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="true">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DebuggerBreakpointGlyphMarginControlHoverBackground}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
+                <ControlTemplate>
+                    <Border Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Border>
+                </ControlTemplate>
             </Setter>
-        </Style>
+            <Style Selector="^:pointerover /template/ Border#Bd">
+                <Setter Property="Background" Value="{DynamicResource DebuggerBreakpointGlyphMarginControlHoverBackground}"/>
+            </Style>
+        </ControlTheme>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <Button Grid.Column="0" Style="{StaticResource ButtonStyleKey}" ToolTipService.ShowOnDisabled="True" Command="{Binding SettingsCommand}" ToolTip="{Binding SettingsToolTip}">
+        <Button Grid.Column="0" Theme="{StaticResource ButtonStyleKey}" ToolTip.ShowOnDisabled="True" Command="{Binding SettingsCommand}" ToolTip.Tip="{Binding SettingsToolTip}">
             <img:DsImage ImageReference="{x:Static img:DsImages.Settings}"/>
         </Button>
-        <Button Grid.Column="1" Style="{StaticResource ButtonStyleKey}" ToolTipService.ShowOnDisabled="True" Command="{Binding ToggleBreakpointCommand}" ToolTip="{Binding ToggleBreakpointToolTip}">
+        <Button Grid.Column="1" Theme="{StaticResource ButtonStyleKey}" ToolTip.ShowOnDisabled="True" Command="{Binding ToggleBreakpointCommand}" ToolTip.Tip="{Binding ToggleBreakpointToolTip}">
             <img:DsImage ImageReference="{x:Static img:DsImages.ToggleAllBreakpoints}"/>
         </Button>
     </Grid>
