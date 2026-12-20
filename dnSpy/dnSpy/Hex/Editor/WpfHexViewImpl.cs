@@ -249,6 +249,9 @@ namespace dnSpy.Hex.Editor {
 			hexCursorProviderInfoCollection.CursorChanged += HexCursorProviderInfoCollection_CursorChanged;
 			canvas.Cursor = hexCursorProviderInfoCollection.Cursor;
 
+			// Margins and creation listeners use HexViewLines, which lays out the lines when a layout is pending
+			DelayLayoutLines(true);
+
 			NotifyHexViewCreated();
 		}
 
