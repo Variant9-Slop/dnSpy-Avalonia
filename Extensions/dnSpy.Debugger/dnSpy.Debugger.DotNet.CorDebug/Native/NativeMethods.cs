@@ -22,7 +22,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Native {
-	static class NativeMethods {
+	static partial class NativeMethods {
 		[DllImport("kernel32", SetLastError = true)]
 		public static extern bool GetExitCodeProcess(IntPtr hProcess, out int lpExitCode);
 
@@ -37,8 +37,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Native {
 		[return: MarshalAs(UnmanagedType.Bool)]
 		public static extern bool IsWow64Process(IntPtr hProcess, out bool Wow64Process);
 
-		[DllImport("mscoree", PreserveSig = false)]
-		[return: MarshalAs(UnmanagedType.Interface)]
-		public static extern object CLRCreateInstance(ref Guid clsid, ref Guid riid);
+		[LibraryImport("mscoree")]
+		public static partial int CLRCreateInstance(ref Guid clsid, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object ppInterface);
 	}
 }

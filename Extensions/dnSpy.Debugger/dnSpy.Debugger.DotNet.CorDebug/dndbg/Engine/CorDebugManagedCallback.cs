@@ -19,19 +19,21 @@
 
 using System;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
 using dndbg.COM.CorDebug;
 
 namespace dndbg.Engine {
-	sealed class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDebugManagedCallback2, ICorDebugManagedCallback3 {
+	[GeneratedComClass]
+	sealed partial class CorDebugManagedCallback : ICorDebugManagedCallback, ICorDebugManagedCallback2, ICorDebugManagedCallback3 {
 		readonly DnDebugger dbg;
 
 		public CorDebugManagedCallback(DnDebugger dbg) => this.dbg = dbg;
 
-		static T? I<T>(IntPtr ptr) where T : class {
+		static unsafe T? I<T>(IntPtr ptr) where T : class {
 			if (ptr == IntPtr.Zero)
 				return null;
 			try {
-				return (T)Marshal.GetObjectForIUnknown(ptr);
+				return ComInterfaceMarshaller<T>.ConvertToManaged((void*)ptr);
 			}
 			catch (COMException) {
 				// Can happen if the debugged process crashed when we attached to it. We'll get

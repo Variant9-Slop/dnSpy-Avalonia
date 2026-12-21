@@ -37,7 +37,10 @@ namespace dndbg.Engine {
 			try {
 				var clsid = new Guid("2EBCD49A-1B47-4A61-B13A-4A03701E594B");
 				var riid = typeof(ICLRMetaHostPolicy).GUID;
-				var mhp = (ICLRMetaHostPolicy)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+				int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHostPolicy);
+				if (hr < 0)
+					Marshal.ThrowExceptionForHR(hr);
+				var mhp = (ICLRMetaHostPolicy)metaHostPolicy;
 
 				// GetRequestedRuntime() automatically reads the *.config file if it exists so
 				// we don't need to send in a stream with its contents.

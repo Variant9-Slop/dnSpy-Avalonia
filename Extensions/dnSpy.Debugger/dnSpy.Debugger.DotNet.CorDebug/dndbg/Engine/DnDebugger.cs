@@ -218,7 +218,10 @@ namespace dndbg.Engine {
 		static ICorDebug CreateCorDebug(string debuggeeVersion, out string clrPath) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHost);
+			if (hr < 0)
+				Marshal.ThrowExceptionForHR(hr);
+			var mh = (ICLRMetaHost)metaHost;
 
 			riid = typeof(ICLRRuntimeInfo).GUID;
 			var rtInfo = (ICLRRuntimeInfo)mh.GetRuntime(debuggeeVersion, ref riid);
@@ -1297,9 +1300,12 @@ namespace dndbg.Engine {
 		static IEnumerable<(string versionString, ICLRRuntimeInfo rtInfo)> GetCLRRuntimeInfos(Process process) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHost);
+			if (hr < 0)
+				Marshal.ThrowExceptionForHR(hr);
+			var mh = (ICLRMetaHost)metaHost;
 
-			int hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
+			hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
 			if (hr < 0)
 				yield break;
 			for (;;) {

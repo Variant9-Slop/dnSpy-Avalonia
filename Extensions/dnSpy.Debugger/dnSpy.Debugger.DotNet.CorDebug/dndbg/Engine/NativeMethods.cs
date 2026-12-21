@@ -23,10 +23,9 @@ using System.Runtime.InteropServices;
 using dndbg.COM.CorDebug;
 
 namespace dndbg.Engine {
-	static class NativeMethods {
-		[DllImport("mscoree", PreserveSig = false)]
-		[return: MarshalAs(UnmanagedType.Interface)]
-		public static extern object CLRCreateInstance([In] ref Guid clsid, [In] ref Guid riid);
+	static partial class NativeMethods {
+		[LibraryImport("mscoree")]
+		public static partial int CLRCreateInstance(ref Guid clsid, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object ppInterface);
 
 		[DllImport("kernel32", SetLastError = true)]
 		[return: MarshalAs(UnmanagedType.Bool)]

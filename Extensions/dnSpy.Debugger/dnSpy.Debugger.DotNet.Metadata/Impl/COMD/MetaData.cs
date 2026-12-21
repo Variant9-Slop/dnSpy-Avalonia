@@ -19,9 +19,8 @@
 
 using System;
 using System.Runtime.InteropServices;
-using System.Security;
+using System.Runtime.InteropServices.Marshalling;
 
-#pragma warning disable CS0108 // Member hides inherited member; missing new keyword
 #pragma warning disable CS0649
 namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 	struct COR_FIELD_OFFSET {
@@ -40,9 +39,8 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 		public IntPtr rOS;
 		public uint ulOS;
 	}
-	[Guid("EE62470B-E94B-424e-9B7C-2F00C9249F93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport]
-	[SuppressUnmanagedCodeSecurity]
-	interface IMetaDataAssemblyImport {
+	[Guid("EE62470B-E94B-424e-9B7C-2F00C9249F93"), GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	partial interface IMetaDataAssemblyImport {
 		[PreserveSig]
 		int GetAssemblyProps(uint mda, IntPtr ppbPublicKey, IntPtr pcbPublicKey, IntPtr pulHashAlgId, IntPtr szName, uint cchName, IntPtr pchName, IntPtr pMetaData, IntPtr pdwAssemblyFlags);
 		[PreserveSig]
@@ -72,9 +70,8 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 		[PreserveSig]
 		int FindAssembliesByName([MarshalAs(UnmanagedType.LPWStr)] string szAppBase, [MarshalAs(UnmanagedType.LPWStr)] string szPrivateBin, [MarshalAs(UnmanagedType.LPWStr)] string szAssemblyName, IntPtr ppIUnk, uint cMax, IntPtr pcAssemblies);
 	}
-	[Guid("FCE5EFA0-8BBA-4f8e-A036-8F2022B08466"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown), ComImport]
-	[SuppressUnmanagedCodeSecurity]
-	interface IMetaDataImport2 {
+	[Guid("FCE5EFA0-8BBA-4f8e-A036-8F2022B08466"), GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+	partial interface IMetaDataImport2 {
 		[PreserveSig]
 		int CloseEnum(IntPtr hEnum);
 		[PreserveSig]
@@ -198,4 +195,3 @@ namespace dnSpy.Debugger.DotNet.Metadata.Impl.COMD {
 	}
 }
 #pragma warning restore CS0649
-#pragma warning restore CS0108 // Member hides inherited member; missing new keyword

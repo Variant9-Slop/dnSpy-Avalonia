@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
 using System.Text;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaHost;
@@ -40,7 +41,8 @@ namespace dndbg.Engine {
 		}
 	}
 
-	sealed class CLRDebuggingLibraryProvider : ICLRDebuggingLibraryProvider2, ICLRDebuggingLibraryProvider3 {
+	[GeneratedComClass]
+	sealed partial class CLRDebuggingLibraryProvider : ICLRDebuggingLibraryProvider2, ICLRDebuggingLibraryProvider3 {
 		readonly string coreclrFileName;
 		readonly DotNetPathProvider dotNetPathProvider;
 
@@ -127,8 +129,8 @@ namespace dndbg.Engine {
 		delegate int CloseCLREnumeration(IntPtr pHandleArray, IntPtr pStringArray, uint dwArrayLength);
 		delegate int EnumerateCLRs(uint debuggeePID, out IntPtr ppHandleArrayOut, out IntPtr ppStringArrayOut, out uint pdwArrayLengthOut);
 		delegate int CreateVersionStringFromModule(uint pidDebuggee, [MarshalAs(UnmanagedType.LPWStr)] string szModuleName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder pBuffer, uint cchBuffer, out uint pdwLength);
-		delegate int CreateDebuggingInterfaceFromVersionEx(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, [MarshalAs(UnmanagedType.IUnknown)] out object ppCordb);
-		delegate int CreateDebuggingInterfaceFromVersion3(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szApplicationGroupId, [MarshalAs(UnmanagedType.Interface)] ICLRDebuggingLibraryProvider3 pLibraryProvider, [MarshalAs(UnmanagedType.IUnknown)] out object ppCordb);
+		delegate int CreateDebuggingInterfaceFromVersionEx(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, out IntPtr ppCordb);
+		delegate int CreateDebuggingInterfaceFromVersion3(CorDebugInterfaceVersion iDebuggerVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szDebuggeeVersion, [MarshalAs(UnmanagedType.LPWStr)] string? szApplicationGroupId, IntPtr pLibraryProvider, out IntPtr ppCordb);
 
 		/// <summary>
 		/// Searches for CoreCLR runtimes in a process
@@ -251,18 +253,31 @@ namespace dndbg.Engine {
 			return null;
 		}
 
-		static ICorDebug CreateDebuggingInterfaceFromVersion(DbgShimState dbgShimState, string? debuggeeVersion, string coreclrFilename) {
+		static unsafe ICorDebug CreateDebuggingInterfaceFromVersion(DbgShimState dbgShimState, string? debuggeeVersion, string coreclrFilename) {
 			int hr;
-			object obj;
+			IntPtr pCordb;
 			const CorDebugInterfaceVersion interfaceVersion = CorDebugInterfaceVersion.CorDebugVersion_4_5;
 			if (dbgShimState.CreateDebuggingInterfaceFromVersion3 is not null) {
 				var libraryProvider = new CLRDebuggingLibraryProvider(coreclrFilename);
 
-				hr = dbgShimState.CreateDebuggingInterfaceFromVersion3(interfaceVersion, debuggeeVersion, null, libraryProvider, out obj);
+				var pLibraryProvider = ComInterfaceMarshaller<ICLRDebuggingLibraryProvider3>.ConvertToUnmanaged(libraryProvider);
+				try {
+					hr = dbgShimState.CreateDebuggingInterfaceFromVersion3(interfaceVersion, debuggeeVersion, null, (IntPtr)pLibraryProvider, out pCordb);
+				}
+				finally {
+					ComInterfaceMarshaller<ICLRDebuggingLibraryProvider3>.Free(pLibraryProvider);
+				}
 			}
 			else
-				hr = dbgShimState.CreateDebuggingInterfaceFromVersionEx!(interfaceVersion, debuggeeVersion, out obj);
+				hr = dbgShimState.CreateDebuggingInterfaceFromVersionEx!(interfaceVersion, debuggeeVersion, out pCordb);
 
+			object? obj;
+			try {
+				obj = ComInterfaceMarshaller<object>.ConvertToManaged((void*)pCordb);
+			}
+			finally {
+				ComInterfaceMarshaller<object>.Free((void*)pCordb);
+			}
 			if (obj is not ICorDebug corDebug)
 				throw new Exception($"Could not create a ICorDebug: hr=0x{hr:X8}");
 			return corDebug;
