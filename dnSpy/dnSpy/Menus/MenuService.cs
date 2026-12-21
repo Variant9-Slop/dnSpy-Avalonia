@@ -72,6 +72,30 @@ namespace dnSpy.Menus {
 		MenuWpfFocusChecker(MenuService menuService) => this.menuService = menuService;
 	}
 
+	/// <summary>
+	/// A menu item's command, run after focus has gone back from the menu to the element that had it before the menu
+	/// was used. A menu item's command runs while its menu is still open, and while a menu has focus
+	/// <see cref="IWpfFocusService"/> doesn't move focus (<see cref="MenuWpfFocusChecker"/>), so a command that shows
+	/// and focuses a window or tab would otherwise leave focus in the menu.
+	/// </summary>
+	sealed class LeaveMenuModeCommand : ICommand {
+		readonly ICommand command;
+
+		public LeaveMenuModeCommand(ICommand command) => this.command = command;
+
+		public event EventHandler? CanExecuteChanged {
+			add => command.CanExecuteChanged += value;
+			remove => command.CanExecuteChanged -= value;
+		}
+
+		public bool CanExecute(object? parameter) => command.CanExecute(parameter);
+
+		public void Execute(object? parameter) {
+			CommandInputTracker.LeaveMenuMode();
+			command.Execute(parameter);
+		}
+	}
+
 	[Export, Export(typeof(IMenuService))]
 	sealed class MenuService : IMenuService {
 		readonly IWpfCommandService wpfCommandService;
@@ -338,7 +362,7 @@ namespace dnSpy.Menus {
 				iconImgRef = null;
 			};
 
-			menuItem.Command = cmdHolder is not null ? cmdHolder.Command ?? CreateFocusCommand(cmdHolder.FocusCommand!.Value, commandTarget) : new RelayCommand(a => {
+			menuItem.Command = new LeaveMenuModeCommand(cmdHolder is not null ? cmdHolder.Command ?? CreateFocusCommand(cmdHolder.FocusCommand!.Value, commandTarget) : new RelayCommand(a => {
 				Debug.Assert(!ctx.IsDisposed);
 				if (ctx?.IsDisposed == false) {
 					item.Execute(ctx);
@@ -351,7 +375,7 @@ namespace dnSpy.Menus {
 				if (lastIsEnabledCallValue != b && iconImgRef is not null)
 					Add16x16Image(menuItem, iconImgRef.Value, lastIsEnabledCallValue = b);
 				return b;
-			});
+			}));
 
 			return menuItem;
 		}

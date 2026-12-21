@@ -78,7 +78,8 @@ namespace dnSpy.Controls {
 	/// </summary>
 	/// <remarks>
 	/// Menus and the toolbar take keyboard focus when they're used. While focus is inside them, focus commands start at
-	/// the element that had focus before, and that element gets focus again when the main menu closes.
+	/// the element that had focus before, and that element gets focus again when the main menu closes and before a
+	/// menu item's command runs (<see cref="LeaveMenuMode"/>).
 	/// </remarks>
 	static class CommandInputTracker {
 		static bool initialized;
@@ -113,6 +114,14 @@ namespace dnSpy.Controls {
 			if (TryGet(focusTarget) is Visual target && TopLevel.GetTopLevel(target) is not null)
 				return target;
 			return focused;
+		}
+
+		/// <summary>
+		/// If a menu or context menu has keyboard focus, gives focus back to the element that had it before
+		/// </summary>
+		public static void LeaveMenuMode() {
+			if (IsInMenuMode && TryGet(focusTarget) is InputElement target && TopLevel.GetTopLevel(target) is not null)
+				target.Focus();
 		}
 
 		static Visual? TryGet(WeakReference<Visual>? weakRef) {
@@ -169,11 +178,8 @@ namespace dnSpy.Controls {
 		}
 
 		static void OnMenuClosed(Menu menu, RoutedEventArgs e) {
-			if (e.Source != menu)
-				return;
-			if (TryGet(focusedElement) is Visual focused && IsInside<MenuBase>(focused) &&
-				TryGet(focusTarget) is InputElement target && TopLevel.GetTopLevel(target) is not null)
-				target.Focus();
+			if (e.Source == menu)
+				LeaveMenuMode();
 		}
 	}
 }
