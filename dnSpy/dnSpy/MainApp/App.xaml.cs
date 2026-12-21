@@ -154,10 +154,10 @@ namespace dnSpy.MainApp {
 			InputElement.KeyDownEvent.AddClassHandler<ComboBox>(ComboBox_PreviewKeyDown, RoutingStrategies.Tunnel);
 		}
 
-		// Enter doesn't open a closed combo box: it goes to the combo box's parents, so it presses the window's default
-		// button or runs a parent's key binding
+		// Enter and Space don't open a closed combo box: they go to the combo box's parents, so Enter presses the window's
+		// default button, and both run a parent's key binding
 		static void ComboBox_PreviewKeyDown(ComboBox comboBox, KeyEventArgs e) {
-			if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || comboBox.IsDropDownOpen || comboBox.IsEditable)
+			if (e.Key is not (Key.Enter or Key.Space) || e.KeyModifiers != KeyModifiers.None || comboBox.IsDropDownOpen || comboBox.IsEditable)
 				return;
 			if (comboBox.GetVisualParent() is not Interactive parent)
 				return;
