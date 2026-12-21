@@ -23,7 +23,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.RegularExpressions;
 using dndbg.COM.MetaHost;
 using dnlib.DotNet;
@@ -31,6 +30,7 @@ using dnlib.PE;
 using dnSpy.Debugger.DotNet.CorDebug.Native;
 using dnSpy.Debugger.Shared;
 using Microsoft.Win32;
+using static dndbg.Engine.CorDebugExtensions;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 	static class DotNetHelpers {
@@ -216,12 +216,13 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 
 				var rtInfo = (ICLRRuntimeInfo)obj;
 				uint chBuffer = 0;
-				var sb = new StringBuilder(300);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
-				sb.EnsureCapacity((int)chBuffer);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
+				var buffer = new char[300];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
+				if (buffer.Length < chBuffer)
+					buffer = new char[chBuffer];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
 
-				yield return sb.ToString();
+				yield return buffer.ToStringUntilNul();
 			}
 		}
 	}

@@ -231,17 +231,18 @@ namespace dndbg.Engine {
 
 		static string GetCLRPathDesktop(ICLRRuntimeInfo rtInfo, string debuggeeVersion) {
 			uint chBuffer = 0;
-			var sb = new StringBuilder(300);
-			int hr = rtInfo.GetRuntimeDirectory(sb, ref chBuffer);
-			sb.EnsureCapacity((int)chBuffer);
-			hr = rtInfo.GetRuntimeDirectory(sb, ref chBuffer);
+			var buffer = new char[300];
+			int hr = rtInfo.GetRuntimeDirectory(buffer, ref chBuffer);
+			if (buffer.Length < chBuffer)
+				buffer = new char[chBuffer];
+			hr = rtInfo.GetRuntimeDirectory(buffer, ref chBuffer);
 
 			string[] files;
 			if (debuggeeVersion.StartsWith("v2."))
 				files = clrFiles_v2;
 			else
 				files = clrFiles_v4;
-			var basePath = sb.ToString();
+			var basePath = buffer.ToStringUntilNul();
 			if (basePath.Length != 0) {
 				foreach (var file in files) {
 					var filename = Path.Combine(basePath, file);
@@ -1308,12 +1309,13 @@ namespace dndbg.Engine {
 
 				var rtInfo = (ICLRRuntimeInfo)obj;
 				uint chBuffer = 0;
-				var sb = new StringBuilder(300);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
-				sb.EnsureCapacity((int)chBuffer);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
+				var buffer = new char[300];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
+				if (buffer.Length < chBuffer)
+					buffer = new char[chBuffer];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
 
-				yield return (sb.ToString(), rtInfo);
+				yield return (buffer.ToStringUntilNul(), rtInfo);
 			}
 		}
 

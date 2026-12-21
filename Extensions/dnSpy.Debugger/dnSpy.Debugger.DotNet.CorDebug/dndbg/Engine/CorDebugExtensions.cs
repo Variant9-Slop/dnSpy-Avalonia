@@ -17,6 +17,7 @@
     along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -26,6 +27,14 @@ namespace dndbg.Engine {
 			if (objs is null)
 				return null;
 			return objs.Select(o => o.RawObject).ToArray();
+		}
+
+		/// <summary>
+		/// Returns the string a native function wrote into <paramref name="buffer"/>: the characters before the first NUL
+		/// </summary>
+		public static string ToStringUntilNul(this char[] buffer) {
+			int length = Array.IndexOf(buffer, '\0');
+			return new string(buffer, 0, length < 0 ? buffer.Length : length);
 		}
 	}
 }

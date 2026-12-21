@@ -21,7 +21,6 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Security;
-using System.Text;
 using dndbg.COM.CorDebug;
 
 namespace dndbg.COM.MetaHost {
@@ -48,7 +47,7 @@ namespace dndbg.COM.MetaHost {
 	interface ICLRMetaHost {
 		[return: MarshalAs(UnmanagedType.Interface)]
 		object GetRuntime([MarshalAs(UnmanagedType.LPWStr)] string pwzVersion, ref Guid riid);
-		void GetVersionFromFile([MarshalAs(UnmanagedType.LPWStr)] string pwzFilePath, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, ref uint pcchBuffer);
+		void GetVersionFromFile([MarshalAs(UnmanagedType.LPWStr)] string pwzFilePath, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] [Out] char[] pwzBuffer, ref uint pcchBuffer);
 		[PreserveSig]
 		int EnumerateInstalledRuntimes([MarshalAs(UnmanagedType.Interface)] out IEnumUnknown ppEnumerator);
 		[PreserveSig]
@@ -61,18 +60,18 @@ namespace dndbg.COM.MetaHost {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICLRRuntimeInfo {
 		[PreserveSig]
-		int GetVersionString([MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, ref uint pcchBuffer);
+		int GetVersionString([MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 1)] [Out] char[] pwzBuffer, ref uint pcchBuffer);
 		[PreserveSig]
-		int GetRuntimeDirectory([MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, ref uint pcchBuffer);
+		int GetRuntimeDirectory([MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 1)] [Out] char[] pwzBuffer, ref uint pcchBuffer);
 		int IsLoaded(IntPtr hndProcess);
-		void LoadErrorString(uint iResourceID, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzBuffer, ref uint pcchBuffer, int iLocaleID);
+		void LoadErrorString(uint iResourceID, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] [Out] char[] pwzBuffer, ref uint pcchBuffer, int iLocaleID);
 		IntPtr LoadLibrary([MarshalAs(UnmanagedType.LPWStr)] string pwzDllName);
 		IntPtr GetProcAddress([MarshalAs(UnmanagedType.LPStr)] string pszProcName);
 		[return: MarshalAs(UnmanagedType.Interface)]
 		object GetInterface(ref Guid rclsid, ref Guid riid);
 		int IsLoadable();
 		void SetDefaultStartupFlags(uint dwStartupFlags, [MarshalAs(UnmanagedType.LPWStr)] string pwzHostConfigFile);
-		void GetDefaultStartupFlags(out uint pdwStartupFlags, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzHostConfigFile, ref uint pcchHostConfigFile);
+		void GetDefaultStartupFlags(out uint pdwStartupFlags, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] [Out] char[] pwzHostConfigFile, ref uint pcchHostConfigFile);
 		void BindAsLegacyV2Runtime();
 		void IsStarted(out int pbStarted, out uint pdwStartupFlags);
 	}
@@ -80,7 +79,7 @@ namespace dndbg.COM.MetaHost {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICLRMetaHostPolicy {
 		[return: MarshalAs(UnmanagedType.Interface)]
-		object GetRequestedRuntime(METAHOST_POLICY_FLAGS dwPolicyFlags, [MarshalAs(UnmanagedType.LPWStr)] string pwzBinary, [MarshalAs(UnmanagedType.Interface)] IStream pCfgStream, [MarshalAs(UnmanagedType.LPWStr)] [In] [Out] StringBuilder pwzVersion, ref uint pcchVersion, [MarshalAs(UnmanagedType.LPWStr)] [Out] StringBuilder pwzImageVersion, ref uint pcchImageVersion, out uint pdwConfigFlags, ref Guid riid);
+		object GetRequestedRuntime(METAHOST_POLICY_FLAGS dwPolicyFlags, [MarshalAs(UnmanagedType.LPWStr)] string pwzBinary, [MarshalAs(UnmanagedType.Interface)] IStream pCfgStream, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] [In] [Out] char[] pwzVersion, ref uint pcchVersion, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 6)] [Out] char[] pwzImageVersion, ref uint pcchImageVersion, out uint pdwConfigFlags, ref Guid riid);
 	}
 	[Guid("E04E2FF1-DCFD-45D5-BCD1-16FFF2FAF7BA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]

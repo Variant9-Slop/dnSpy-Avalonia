@@ -21,7 +21,6 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Security;
-using System.Text;
 using dndbg.Engine;
 
 #pragma warning disable CS0108 // Member hides inherited member; missing new keyword
@@ -607,7 +606,7 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int IsAttached(out int pbAttached);
 		[PreserveSig]
-		int GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		[PreserveSig]
 		int GetObject([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppObject);
 		[PreserveSig]
@@ -681,7 +680,7 @@ namespace dndbg.COM.CorDebug {
 		int EnumerateModules([MarshalAs(UnmanagedType.Interface)] out ICorDebugModuleEnum ppModules);
 		void GetCodeBase(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] ICorDebugAssembly szName);
 		[PreserveSig]
-		int GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 	}
 	[Guid("426D1F9E-6DD4-44C8-AEC7-26CDBAF4E398"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1279,7 +1278,7 @@ namespace dndbg.COM.CorDebug {
 	[Guid("A074096B-3ADC-4485-81DA-68C7A4EA52DB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugInstanceFieldSymbol {
-		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		void GetSize(out uint pcbSize);
 		void GetOffset(out uint pcbOffset);
 	}
@@ -1307,7 +1306,7 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugLoadedModule {
 		void GetBaseAddress(out ulong pAddress);
-		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		void GetSize(out uint pcBytes);
 	}
 	enum LoggingLevelEnum {
@@ -1381,11 +1380,11 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugMDA {
 		[PreserveSig]
-		int GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		[PreserveSig]
-		int GetDescription(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetDescription(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		[PreserveSig]
-		int GetXML(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetXML(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		[PreserveSig]
 		int GetFlags(ref CorDebugMDAFlags pFlags);
 		[PreserveSig]
@@ -1422,7 +1421,7 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetAssembly([MarshalAs(UnmanagedType.Interface)] out ICorDebugAssembly ppAssembly);
 		[PreserveSig]
-		int GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		[PreserveSig]
 		int EnableJITDebugging(int bTrackJITInfo, int bAllowJitOpts);
 		[PreserveSig]
@@ -1749,7 +1748,7 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CBF9DA63-F68D-4BBB-A21C-15A45EAADF5B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugStaticFieldSymbol {
-		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		void GetSize(out uint pcbSize);
 		void GetAddress(out ulong pRVA);
 	}
@@ -1971,7 +1970,7 @@ namespace dndbg.COM.CorDebug {
 	[Guid("707E8932-1163-48D9-8A93-F5B1F480FBB7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugVariableSymbol {
-		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] [Out] char[] szName);
 		void GetSize(out uint pcbValue);
 		void GetValue(uint offset, uint cbContext, ref byte context, uint cbValue, out uint pcbValue, [MarshalAs(UnmanagedType.Interface)] ICorDebugVariableSymbol pValue);
 		void SetValue(uint offset, uint threadID, uint cbContext, ref byte context, uint cbValue, ref byte pValue);

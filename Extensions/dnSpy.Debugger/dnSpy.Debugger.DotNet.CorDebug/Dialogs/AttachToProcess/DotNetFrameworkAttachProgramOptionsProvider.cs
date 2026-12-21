@@ -19,13 +19,13 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach;
 using dnSpy.Debugger.DotNet.CorDebug.Impl;
 using dnSpy.Debugger.DotNet.CorDebug.Impl.Attach;
 using dnSpy.Debugger.DotNet.CorDebug.Native;
 using DEMH = dndbg.COM.MetaHost;
+using static dndbg.Engine.CorDebugExtensions;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 	[ExportAttachProgramOptionsProviderFactory(PredefinedAttachProgramOptionsProviderNames.DotNetFramework)]
@@ -49,12 +49,13 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 
 						var rtInfo = (DEMH.ICLRRuntimeInfo)obj;
 						uint chBuffer = 0;
-						var sb = new StringBuilder(300);
-						hr = rtInfo.GetVersionString(sb, ref chBuffer);
-						sb.EnsureCapacity((int)chBuffer);
-						hr = rtInfo.GetVersionString(sb, ref chBuffer);
+						var buffer = new char[300];
+						hr = rtInfo.GetVersionString(buffer, ref chBuffer);
+						if (buffer.Length < chBuffer)
+							buffer = new char[chBuffer];
+						hr = rtInfo.GetVersionString(buffer, ref chBuffer);
 
-						yield return new DotNetFrameworkAttachProgramOptions(process.Id, sb.ToString());
+						yield return new DotNetFrameworkAttachProgramOptions(process.Id, buffer.ToStringUntilNul());
 					}
 				}
 			}
