@@ -182,11 +182,10 @@ namespace dndbg.COM.CorDebug {
 	}
 	[StructLayout(LayoutKind.Sequential)]
 	struct CorDebugExceptionObjectStackFrame {
-		[MarshalAs(UnmanagedType.Interface)]
-		public ICorDebugModule pModule;
+		public IntPtr pModule;
 		public ulong ip;
 		public uint methodDef;
-		public bool isLastForeignExceptionFrame;
+		public int isLastForeignExceptionFrame;
 	}
 	enum CorDebugJITCompilerFlags : uint {
 		CORDEBUG_JIT_DEFAULT = 0x1,
@@ -199,13 +198,13 @@ namespace dndbg.COM.CorDebug {
 		public uint dwProcessId;
 		public uint dwThreadId;
 	}
-	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+	[StructLayout(LayoutKind.Sequential)]
 	struct STARTUPINFO {
 		public const uint STARTF_USESTDHANDLES = 0x00000100;
 		public uint cb;
-		public string lpReserved;
-		public string lpDesktop;
-		public string lpTitle;
+		public IntPtr lpReserved;
+		public IntPtr lpDesktop;
+		public IntPtr lpTitle;
 		public uint dwX;
 		public uint dwY;
 		public uint dwXSize;
@@ -565,13 +564,13 @@ namespace dndbg.COM.CorDebug {
 		void Initialize();
 		[PreserveSig]
 		int Terminate();
-		void SetManagedHandler([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugManagedCallback pCallback);
-		void SetUnmanagedHandler([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugUnmanagedCallback pCallback);
-		void CreateProcess([MarshalAs(UnmanagedType.LPWStr)] [In] string lpApplicationName, [MarshalAs(UnmanagedType.LPWStr)] [In] string lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, [In] int bInheritHandles, [In] ProcessCreationFlags dwCreationFlags, [In] string lpEnvironment, [MarshalAs(UnmanagedType.LPWStr)] [In] string lpCurrentDirectory, [In] ref STARTUPINFO lpStartupInfo, [In] ref PROCESS_INFORMATION lpProcessInformation, [In] CorDebugCreateProcessFlags debuggingFlags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
-		void DebugActiveProcess([In] int id, [In] int win32Attach, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
+		void SetManagedHandler([MarshalAs(UnmanagedType.Interface)] ICorDebugManagedCallback pCallback);
+		void SetUnmanagedHandler([MarshalAs(UnmanagedType.Interface)] ICorDebugUnmanagedCallback pCallback);
+		void CreateProcess([MarshalAs(UnmanagedType.LPWStr)] string lpApplicationName, [MarshalAs(UnmanagedType.LPWStr)] string lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, int bInheritHandles, ProcessCreationFlags dwCreationFlags, [MarshalAs(UnmanagedType.LPWStr)] string lpEnvironment, [MarshalAs(UnmanagedType.LPWStr)] string lpCurrentDirectory, ref STARTUPINFO lpStartupInfo, ref PROCESS_INFORMATION lpProcessInformation, CorDebugCreateProcessFlags debuggingFlags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
+		void DebugActiveProcess(int id, int win32Attach, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
 		void EnumerateProcesses([MarshalAs(UnmanagedType.Interface)] out ICorDebugProcessEnum ppProcess);
-		void GetProcess([In] uint dwProcessId, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
-		void CanLaunchOrAttach([In] uint dwProcessId, [In] int win32DebuggingEnabled);
+		void GetProcess(uint dwProcessId, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
+		void CanLaunchOrAttach(uint dwProcessId, int win32DebuggingEnabled);
 	}
 	[Guid("ECCCCF2E-B286-4B3E-A983-860A8793D105"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -580,35 +579,35 @@ namespace dndbg.COM.CorDebug {
 	[Guid("3D6F5F63-7538-11D3-8D5B-00104B35E7EF"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugAppDomain : ICorDebugController {
-		void Stop([In] uint dwTimeoutIgnored);
+		void Stop(uint dwTimeoutIgnored);
 		[PreserveSig]
-		int Continue([In] int fIsOutOfBand);
+		int Continue(int fIsOutOfBand);
 		[PreserveSig]
 		int IsRunning(out int pbRunning);
 		[PreserveSig]
-		int HasQueuedCallbacks([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugThread pThread, out int pbQueued);
+		int HasQueuedCallbacks([MarshalAs(UnmanagedType.Interface)] ICorDebugThread pThread, out int pbQueued);
 		[PreserveSig]
 		int EnumerateThreads([MarshalAs(UnmanagedType.Interface)] out ICorDebugThreadEnum ppThreads);
 		[PreserveSig]
-		int SetAllThreadsDebugState([In] CorDebugThreadState state, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugThread pExceptThisThread);
+		int SetAllThreadsDebugState(CorDebugThreadState state, [MarshalAs(UnmanagedType.Interface)] ICorDebugThread pExceptThisThread);
 		[PreserveSig]
 		int Detach();
 		[PreserveSig]
-		int Terminate([In] uint exitCode);
-		void CanCommitChanges([In] uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] [In] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
-		void CommitChanges([In] uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] [In] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
+		int Terminate(uint exitCode);
+		void CanCommitChanges(uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
+		void CommitChanges(uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
 		[PreserveSig]
 		int GetProcess([MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
 		[PreserveSig]
 		int EnumerateAssemblies([MarshalAs(UnmanagedType.Interface)] out ICorDebugAssemblyEnum ppAssemblies);
-		void GetModuleFromMetaDataInterface([MarshalAs(UnmanagedType.IUnknown)] [In] object pIMetaData, [MarshalAs(UnmanagedType.Interface)] out ICorDebugModule ppModule);
+		void GetModuleFromMetaDataInterface([MarshalAs(UnmanagedType.Interface)] object pIMetaData, [MarshalAs(UnmanagedType.Interface)] out ICorDebugModule ppModule);
 		void EnumerateBreakpoints([MarshalAs(UnmanagedType.Interface)] out ICorDebugBreakpointEnum ppBreakpoints);
 		[PreserveSig]
 		int EnumerateSteppers([MarshalAs(UnmanagedType.Interface)] out ICorDebugStepperEnum ppSteppers);
 		[PreserveSig]
 		int IsAttached(out int pbAttached);
 		[PreserveSig]
-		int GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		[PreserveSig]
 		int GetObject([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppObject);
 		[PreserveSig]
@@ -620,30 +619,30 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugAppDomain2 {
 		[PreserveSig]
-		int GetArrayOrPointerType([In] CorElementType elementType, [In] uint nRank, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugType pTypeArg, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
+		int GetArrayOrPointerType(CorElementType elementType, uint nRank, [MarshalAs(UnmanagedType.Interface)] ICorDebugType pTypeArg, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
 		[PreserveSig]
-		int GetFunctionPointerType([In] int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
+		int GetFunctionPointerType(int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
 	}
 	[Guid("8CB96A16-B588-42E2-B71C-DD849FC2ECCC"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugAppDomain3 {
-		void GetCachedWinRTTypesForIIDs([In] uint cReqTypes, [In] ref Guid iidsToResolve, [MarshalAs(UnmanagedType.Interface)] out ICorDebugTypeEnum ppTypesEnum);
+		void GetCachedWinRTTypesForIIDs(uint cReqTypes, ref Guid iidsToResolve, [MarshalAs(UnmanagedType.Interface)] out ICorDebugTypeEnum ppTypesEnum);
 		void GetCachedWinRTTypes([MarshalAs(UnmanagedType.Interface)] out ICorDebugGuidToTypeEnum ppGuidToTypeEnum);
 	}
 	[Guid("FB99CC40-83BE-4724-AB3B-768E796EBAC2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugAppDomain4 {
-		void GetObjectForCCW([In] ulong ccwPointer, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppManagedObject);
+		void GetObjectForCCW(ulong ccwPointer, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppManagedObject);
 	}
 	[Guid("63CA1B24-4359-4883-BD57-13F815F58744"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugAppDomainEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugAppDomain values, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugAppDomain values, out uint pceltFetched);
 	}
 	[Guid("0405B0DF-A660-11D2-BD02-0000F80849BD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -661,15 +660,15 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetCount(out uint pnCount);
 		[PreserveSig]
-		int GetDimensions([In] uint cdim, [In] IntPtr dims);
+		int GetDimensions(uint cdim, IntPtr dims);
 		[PreserveSig]
 		int HasBaseIndicies(out int pbHasBaseIndicies);
 		[PreserveSig]
-		int GetBaseIndicies([In] uint cdim, [In] IntPtr indicies);
+		int GetBaseIndicies(uint cdim, IntPtr indicies);
 		[PreserveSig]
-		int GetElement([In] uint cdim, [In] IntPtr indices, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetElement(uint cdim, IntPtr indices, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
-		int GetElementAtPosition([In] uint nPosition, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetElementAtPosition(uint nPosition, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 	}
 	[Guid("DF59507C-D47A-459E-BCE2-6427EAC8FD06"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -680,9 +679,9 @@ namespace dndbg.COM.CorDebug {
 		int GetAppDomain([MarshalAs(UnmanagedType.Interface)] out ICorDebugAppDomain ppAppDomain);
 		[PreserveSig]
 		int EnumerateModules([MarshalAs(UnmanagedType.Interface)] out ICorDebugModuleEnum ppModules);
-		void GetCodeBase([In] uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugAssembly szName);
+		void GetCodeBase(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] ICorDebugAssembly szName);
 		[PreserveSig]
-		int GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 	}
 	[Guid("426D1F9E-6DD4-44C8-AEC7-26CDBAF4E398"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -699,21 +698,21 @@ namespace dndbg.COM.CorDebug {
 	[Guid("4A2A1EC9-85EC-4BFB-9F15-A89FDFE0FE83"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugAssemblyEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugAssembly values, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugAssembly values, out uint pceltFetched);
 	}
 	[Guid("976A6278-134A-4A81-81A3-8F277943F4C3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugBlockingObjectEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugBlockingObjectEnum values, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugBlockingObjectEnum values, out uint pceltFetched);
 	}
 	[Guid("CC7BCAFC-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -730,17 +729,17 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CC7BCAE8-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugBreakpoint {
-		void Activate([In] int bActive);
+		void Activate(int bActive);
 		void IsActive(out int pbActive);
 	}
 	[Guid("CC7BCB03-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugBreakpointEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugBreakpoint breakpoints, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugBreakpoint breakpoints, out uint pceltFetched);
 	}
 	[Guid("CC7BCAEE-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -771,12 +770,12 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CC7BCB08-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugChainEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugChain chains, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugChain chains, out uint pceltFetched);
 	}
 	[Guid("CC7BCAF5-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -786,15 +785,15 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetToken(out uint pTypeDef);
 		[PreserveSig]
-		int GetStaticFieldValue([In] uint fieldDef, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFrame pFrame, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetStaticFieldValue(uint fieldDef, [MarshalAs(UnmanagedType.Interface)] ICorDebugFrame pFrame, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 	}
 	[Guid("B008EA8D-7AB1-43F7-BB20-FBB5A04038AE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugClass2 {
 		[PreserveSig]
-		int GetParameterizedType([In] CorElementType elementType, [In] int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
+		int GetParameterizedType(CorElementType elementType, int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
 		[PreserveSig]
-		int SetJMCStatus([In] int bIsJustMyCode);
+		int SetJMCStatus(int bIsJustMyCode);
 	}
 	[Guid("CC7BCAF4-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -808,19 +807,19 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetSize(out uint pcBytes);
 		[PreserveSig]
-		int CreateBreakpoint([In] uint offset, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunctionBreakpoint ppBreakpoint);
-		void GetCode([In] uint startOffset, [In] uint endOffset, [In] uint cBufferAlloc, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugCode buffer, out uint pcBufferSize);
+		int CreateBreakpoint(uint offset, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunctionBreakpoint ppBreakpoint);
+		void GetCode(uint startOffset, uint endOffset, uint cBufferAlloc, [MarshalAs(UnmanagedType.Interface)] ICorDebugCode buffer, out uint pcBufferSize);
 		[PreserveSig]
 		int GetVersionNumber(out uint nVersion);
 		[PreserveSig]
-		int GetILToNativeMapping([In] uint cMap, out uint pcMap, [Out] IntPtr map);
-		void GetEnCRemapSequencePoints([In] uint cMap, out uint pcMap, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugCode offsets);
+		int GetILToNativeMapping(uint cMap, out uint pcMap, IntPtr map);
+		void GetEnCRemapSequencePoints(uint cMap, out uint pcMap, [MarshalAs(UnmanagedType.Interface)] ICorDebugCode offsets);
 	}
 	[Guid("5F696509-452F-4436-A3FE-4D11FE7E2347"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugCode2 {
 		[PreserveSig]
-		int GetCodeChunks([In] uint cbufSize, out uint pcnumChunks, IntPtr chunks);
+		int GetCodeChunks(uint cbufSize, out uint pcnumChunks, IntPtr chunks);
 		[PreserveSig]
 		int GetCompilerFlags(out CorDebugJITCompilerFlags pdwFlags);
 	}
@@ -828,7 +827,7 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugCode3 {
 		[PreserveSig]
-		int GetReturnValueLiveOffset([In] uint ILoffset, [In] uint bufferSize, out uint pFetched, [MarshalAs(UnmanagedType.LPArray)] [Out] uint[] pOffsets);
+		int GetReturnValueLiveOffset(uint ILoffset, uint bufferSize, out uint pFetched, [MarshalAs(UnmanagedType.LPArray)] [Out] uint[] pOffsets);
 	}
 	[Guid("18221FA4-20CB-40FA-B19D-9F91C4FA8C14"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -839,12 +838,12 @@ namespace dndbg.COM.CorDebug {
 	[Guid("E76B7A57-4F7A-4309-85A7-5D918C3DEAF7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugVariableHomeEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.LPArray)] [Out] ICorDebugVariableHome[] homes, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.LPArray)] [Out] ICorDebugVariableHome[] homes, out uint pceltFetched);
 	};
 	enum VariableLocationType {
 		VLT_REGISTER,
@@ -872,17 +871,17 @@ namespace dndbg.COM.CorDebug {
 	[Guid("55E96461-9645-45E4-A2FF-0367877ABCDE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugCodeEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugCode values, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugCode values, out uint pceltFetched);
 	}
 	[Guid("5F69C5E5-3E12-42DF-B371-F9D761D6EE24"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugComObjectValue {
-		void GetCachedInterfaceTypes([In] int bIInspectableOnly, [MarshalAs(UnmanagedType.Interface)] out ICorDebugTypeEnum ppInterfacesEnum);
-		void GetCachedInterfacePointers([In] int bIInspectableOnly, [In] uint celt, out uint pceltFetched, out ulong ptrs);
+		void GetCachedInterfaceTypes(int bIInspectableOnly, [MarshalAs(UnmanagedType.Interface)] out ICorDebugTypeEnum ppInterfacesEnum);
+		void GetCachedInterfacePointers(int bIInspectableOnly, uint celt, out uint pceltFetched, out ulong ptrs);
 	}
 	[Guid("CC7BCB00-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -892,51 +891,51 @@ namespace dndbg.COM.CorDebug {
 		void GetAddress(out ulong pAddress);
 		void CreateBreakpoint([MarshalAs(UnmanagedType.Interface)] out ICorDebugValueBreakpoint ppBreakpoint);
 		void GetClass([MarshalAs(UnmanagedType.Interface)] out ICorDebugClass ppClass);
-		void GetFieldValue([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugClass pClass, [In] uint fieldDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
-		void GetVirtualMethod([In] uint memberRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
+		void GetFieldValue([MarshalAs(UnmanagedType.Interface)] ICorDebugClass pClass, uint fieldDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetVirtualMethod(uint memberRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
 		void GetContext([MarshalAs(UnmanagedType.Interface)] out ICorDebugContext ppContext);
 		void IsValueClass(out int pbIsValueClass);
-		void GetManagedCopy([MarshalAs(UnmanagedType.IUnknown)] out object ppObject);
-		void SetFromManagedCopy([MarshalAs(UnmanagedType.IUnknown)] [In] object pObject);
+		void GetManagedCopy([MarshalAs(UnmanagedType.Interface)] out object ppObject);
+		void SetFromManagedCopy([MarshalAs(UnmanagedType.Interface)] object pObject);
 	}
 	[Guid("3D6F5F62-7538-11D3-8D5B-00104B35E7EF"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugController {
-		void Stop([In] uint dwTimeoutIgnored);
+		void Stop(uint dwTimeoutIgnored);
 		[PreserveSig]
-		int Continue([In] int fIsOutOfBand);
+		int Continue(int fIsOutOfBand);
 		[PreserveSig]
 		int IsRunning(out int pbRunning);
 		[PreserveSig]
-		int HasQueuedCallbacks([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugThread pThread, out int pbQueued);
+		int HasQueuedCallbacks([MarshalAs(UnmanagedType.Interface)] ICorDebugThread pThread, out int pbQueued);
 		void EnumerateThreads([MarshalAs(UnmanagedType.Interface)] out ICorDebugThreadEnum ppThreads);
-		void SetAllThreadsDebugState([In] CorDebugThreadState state, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugThread pExceptThisThread);
+		void SetAllThreadsDebugState(CorDebugThreadState state, [MarshalAs(UnmanagedType.Interface)] ICorDebugThread pExceptThisThread);
 		void Detach();
 		[PreserveSig]
-		int Terminate([In] uint exitCode);
-		void CanCommitChanges([In] uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] [In] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
-		void CommitChanges([In] uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] [In] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
+		int Terminate(uint exitCode);
+		void CanCommitChanges(uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
+		void CommitChanges(uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
 	}
 	[Guid("FE06DC28-49FB-4636-A4A3-E80DB4AE116C"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugDataTarget {
 		void GetPlatform(out CorDebugPlatform pTargetPlatform);
-		void ReadVirtual([In] ulong address, out byte pBuffer, [In] uint bytesRequested, out uint pBytesRead);
-		void GetThreadContext([In] uint dwThreadId, [In] uint contextFlags, [In] uint contextSize, out byte pContext);
+		void ReadVirtual(ulong address, out byte pBuffer, uint bytesRequested, out uint pBytesRead);
+		void GetThreadContext(uint dwThreadId, uint contextFlags, uint contextSize, out byte pContext);
 	}
 	[Guid("2EB364DA-605B-4E8D-B333-3394C4828D41"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugDataTarget2 {
-		void GetImageFromPointer([In] ulong addr, out ulong pImageBase, out uint pSize);
-		void GetImageLocation([In] ulong baseAddress, [In] uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugDataTarget2 szName);
-		void GetSymbolProviderForImage([In] ulong imageBaseAddress, [MarshalAs(UnmanagedType.Interface)] out ICorDebugSymbolProvider ppSymProvider);
-		void EnumerateThreadIDs([In] uint cThreadIds, out uint pcThreadIds, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugDataTarget2 pThreadIds);
-		void CreateVirtualUnwinder([In] uint nativeThreadID, [In] uint contextFlags, [In] uint cbContext, [In] ref byte initialContext, [MarshalAs(UnmanagedType.Interface)] out ICorDebugVirtualUnwinder ppUnwinder);
+		void GetImageFromPointer(ulong addr, out ulong pImageBase, out uint pSize);
+		void GetImageLocation(ulong baseAddress, uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] ICorDebugDataTarget2 szName);
+		void GetSymbolProviderForImage(ulong imageBaseAddress, [MarshalAs(UnmanagedType.Interface)] out ICorDebugSymbolProvider ppSymProvider);
+		void EnumerateThreadIDs(uint cThreadIds, out uint pcThreadIds, [MarshalAs(UnmanagedType.Interface)] ICorDebugDataTarget2 pThreadIds);
+		void CreateVirtualUnwinder(uint nativeThreadID, uint contextFlags, uint cbContext, ref byte initialContext, [MarshalAs(UnmanagedType.Interface)] out ICorDebugVirtualUnwinder ppUnwinder);
 	}
 	[Guid("D05E60C3-848C-4E7D-894E-623320FF6AFA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugDataTarget3 {
-		void GetLoadedModules([In] uint cRequestedModules, out uint pcFetchedModules, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugDataTarget3 pLoadedModules);
+		void GetLoadedModules(uint cRequestedModules, out uint pcFetchedModules, [MarshalAs(UnmanagedType.Interface)] ICorDebugDataTarget3 pLoadedModules);
 	}
 	[Guid("41BD395D-DE99-48F1-BF7A-CC0F44A6D281"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -950,23 +949,23 @@ namespace dndbg.COM.CorDebug {
 		void GetModule([MarshalAs(UnmanagedType.Interface)] out ICorDebugModule ppModule);
 		void GetToken(out uint pToken);
 		void GetErrorCode([MarshalAs(UnmanagedType.Error)] out int pHr);
-		void GetString([In] uint cchString, out uint pcchString, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugEditAndContinueErrorInfo szString);
+		void GetString(uint cchString, out uint pcchString, [MarshalAs(UnmanagedType.Interface)] ICorDebugEditAndContinueErrorInfo szString);
 	}
 	[Guid("6DC3FA01-D7CB-11D2-8A95-0080C792E5D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugEditAndContinueSnapshot {
-		void CopyMetaData([MarshalAs(UnmanagedType.Interface)] [In] IStream pIStream, out Guid pMvid);
+		void CopyMetaData([MarshalAs(UnmanagedType.Interface)] IStream pIStream, out Guid pMvid);
 		void GetMvid(out Guid pMvid);
 		void GetRoDataRVA(out uint pRoDataRVA);
 		void GetRwDataRVA(out uint pRwDataRVA);
-		void SetPEBytes([MarshalAs(UnmanagedType.Interface)] [In] IStream pIStream);
-		void SetILMap([In] uint mdFunction, [In] uint cMapSize, [In] ref COR_IL_MAP map);
-		void SetPESymbolBytes([MarshalAs(UnmanagedType.Interface)] [In] IStream pIStream);
+		void SetPEBytes([MarshalAs(UnmanagedType.Interface)] IStream pIStream);
+		void SetILMap(uint mdFunction, uint cMapSize, ref COR_IL_MAP map);
+		void SetPESymbolBytes([MarshalAs(UnmanagedType.Interface)] IStream pIStream);
 	}
 	[Guid("CC7BCB01-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
@@ -974,25 +973,25 @@ namespace dndbg.COM.CorDebug {
 	[Guid("F0E18809-72B5-11D2-976F-00A0C9B4D50C"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugErrorInfoEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugEditAndContinueErrorInfo errors, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugEditAndContinueErrorInfo errors, out uint pceltFetched);
 	}
 	[Guid("CC7BCAF6-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugEval {
 		[PreserveSig]
-		int CallFunction([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFunction pFunction, [In] int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
+		int CallFunction([MarshalAs(UnmanagedType.Interface)] ICorDebugFunction pFunction, int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
 		[PreserveSig]
-		int NewObject([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFunction pConstructor, [In] int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
+		int NewObject([MarshalAs(UnmanagedType.Interface)] ICorDebugFunction pConstructor, int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
 		[PreserveSig]
-		int NewObjectNoConstructor([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugClass pClass);
+		int NewObjectNoConstructor([MarshalAs(UnmanagedType.Interface)] ICorDebugClass pClass);
 		[PreserveSig]
-		int NewString([MarshalAs(UnmanagedType.LPWStr)] [In] string @string);
+		int NewString([MarshalAs(UnmanagedType.LPWStr)] string @string);
 		[PreserveSig]
-		int NewArray([In] CorElementType elementType, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugClass pElementClass, [In] int rank, [MarshalAs(UnmanagedType.LPArray)] [In] uint[] dims, [MarshalAs(UnmanagedType.LPArray)] [In] int[] lowBounds);
+		int NewArray(CorElementType elementType, [MarshalAs(UnmanagedType.Interface)] ICorDebugClass pElementClass, int rank, [MarshalAs(UnmanagedType.LPArray)] [In] uint[] dims, [MarshalAs(UnmanagedType.LPArray)] [In] int[] lowBounds);
 		[PreserveSig]
 		int IsActive(out int pbActive);
 		[PreserveSig]
@@ -1002,23 +1001,23 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetThread([MarshalAs(UnmanagedType.Interface)] out ICorDebugThread ppThread);
 		[PreserveSig]
-		int CreateValue([In] CorElementType elementType, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugClass pElementClass, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int CreateValue(CorElementType elementType, [MarshalAs(UnmanagedType.Interface)] ICorDebugClass pElementClass, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 	}
 	[Guid("FB0D9CE7-BE66-4683-9D32-A42A04E2FD91"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugEval2 {
 		[PreserveSig]
-		int CallParameterizedFunction([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFunction pFunction, [In] int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, [In] int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
+		int CallParameterizedFunction([MarshalAs(UnmanagedType.Interface)] ICorDebugFunction pFunction, int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
 		[PreserveSig]
-		int CreateValueForType([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugType pType, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int CreateValueForType([MarshalAs(UnmanagedType.Interface)] ICorDebugType pType, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
-		int NewParameterizedObject([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFunction pConstructor, [In] int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, [In] int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
+		int NewParameterizedObject([MarshalAs(UnmanagedType.Interface)] ICorDebugFunction pConstructor, int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs, int nArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugValue[] ppArgs);
 		[PreserveSig]
-		int NewParameterizedObjectNoConstructor([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugClass pClass, [In] int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs);
+		int NewParameterizedObjectNoConstructor([MarshalAs(UnmanagedType.Interface)] ICorDebugClass pClass, int nTypeArgs, [MarshalAs(UnmanagedType.LPArray)] [In] ICorDebugType[] ppTypeArgs);
 		[PreserveSig]
-		int NewParameterizedArray([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugType pElementType, [In] int rank, [MarshalAs(UnmanagedType.LPArray)] [In] uint[] dims, [MarshalAs(UnmanagedType.LPArray)] [In] int[] lowBounds);
+		int NewParameterizedArray([MarshalAs(UnmanagedType.Interface)] ICorDebugType pElementType, int rank, [MarshalAs(UnmanagedType.LPArray)] [In] uint[] dims, [MarshalAs(UnmanagedType.LPArray)] [In] int[] lowBounds);
 		[PreserveSig]
-		int NewStringWithLength([MarshalAs(UnmanagedType.LPWStr)] [In] string @string, [In] int uiLength);
+		int NewStringWithLength([MarshalAs(UnmanagedType.LPWStr)] string @string, int uiLength);
 		[PreserveSig]
 		int RudeAbort();
 	}
@@ -1034,12 +1033,12 @@ namespace dndbg.COM.CorDebug {
 	[Guid("ED775530-4DC4-41F7-86D0-9E2DEF7DFC66"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugExceptionObjectCallStackEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, out CorDebugExceptionObjectStackFrame values, out uint pceltFetched);
+		int Next(uint celt, out CorDebugExceptionObjectStackFrame values, out uint pceltFetched);
 	}
 	[Guid("AE4CA65D-59DD-42A2-83A5-57E8A08D8719"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1070,12 +1069,12 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CC7BCB07-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugFrameEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.LPArray)] [Out] ICorDebugFrame[] frames, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.LPArray)] [Out] ICorDebugFrame[] frames, out uint pceltFetched);
 	}
 	[Guid("CC7BCAF3-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1101,7 +1100,7 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugFunction2 {
 		[PreserveSig]
-		int SetJMCStatus([In] int bIsJustMyCode);
+		int SetJMCStatus(int bIsJustMyCode);
 		[PreserveSig]
 		int GetJMCStatus(out int pbIsJustMyCode);
 		void EnumerateNativeCode([MarshalAs(UnmanagedType.Interface)] out ICorDebugCodeEnum ppCodeEnum);
@@ -1118,7 +1117,7 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugFunctionBreakpoint : ICorDebugBreakpoint {
 		[PreserveSig]
-		int Activate([In] int bActive);
+		int Activate(int bActive);
 		[PreserveSig]
 		int IsActive(out int pbActive);
 		[PreserveSig]
@@ -1129,11 +1128,11 @@ namespace dndbg.COM.CorDebug {
 	[Guid("7F3C24D3-7E1D-4245-AC3A-F72F8859C80C"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugGCReferenceEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugGCReferenceEnum roots, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] ICorDebugGCReferenceEnum roots, out uint pceltFetched);
 	}
 	[Guid("CC7BCAF8-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1143,18 +1142,18 @@ namespace dndbg.COM.CorDebug {
 		void GetAddress(out ulong pAddress);
 		void CreateBreakpoint([MarshalAs(UnmanagedType.Interface)] out ICorDebugValueBreakpoint ppBreakpoint);
 		[PreserveSig]
-		int GetValue([Out] IntPtr pTo);
+		int GetValue(IntPtr pTo);
 		[PreserveSig]
-		int SetValue([In] IntPtr pFrom);
+		int SetValue(IntPtr pFrom);
 	}
 	[Guid("6164D242-1015-4BD6-8CBE-D0DBD4B8275A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugGuidToTypeEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugGuidToTypeEnum values, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] ICorDebugGuidToTypeEnum values, out uint pceltFetched);
 	}
 	[Guid("029596E8-276B-46A1-9821-732E96BBB00B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1165,7 +1164,7 @@ namespace dndbg.COM.CorDebug {
 		void CreateBreakpoint([MarshalAs(UnmanagedType.Interface)] out ICorDebugValueBreakpoint ppBreakpoint);
 		void IsNull(out int pbNull);
 		void GetValue(out ulong pValue);
-		void SetValue([In] ulong value);
+		void SetValue(ulong value);
 		void Dereference([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		void DereferenceStrong([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
@@ -1176,20 +1175,20 @@ namespace dndbg.COM.CorDebug {
 	[Guid("76D7DAB8-D044-11DF-9A15-7E29DFD72085"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugHeapEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugHeapEnum objects, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] ICorDebugHeapEnum objects, out uint pceltFetched);
 	}
 	[Guid("A2FA0F8E-D045-11DF-AC8E-CE2ADFD72085"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugHeapSegmentEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugHeapSegmentEnum segments, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] ICorDebugHeapSegmentEnum segments, out uint pceltFetched);
 	}
 	[Guid("CC7BCAFA-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1205,7 +1204,7 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugHeapValue2 {
 		[PreserveSig]
-		int CreateHandle([In] CorDebugHandleType type, [MarshalAs(UnmanagedType.Interface)] out ICorDebugHandleValue ppHandle);
+		int CreateHandle(CorDebugHandleType type, [MarshalAs(UnmanagedType.Interface)] out ICorDebugHandleValue ppHandle);
 	}
 	[Guid("A69ACAD8-2374-46E9-9FF8-B1F14120D296"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1218,13 +1217,13 @@ namespace dndbg.COM.CorDebug {
 	[Guid("598D46C2-C877-42A7-89D2-3D0C7F1C1264"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugILCode {
-		void GetEHClauses([In] uint cClauses, out uint pcClauses, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugILCode clauses);
+		void GetEHClauses(uint cClauses, out uint pcClauses, [MarshalAs(UnmanagedType.Interface)] ICorDebugILCode clauses);
 	}
 	[Guid("46586093-D3F5-4DB6-ACDB-955BCE228C15"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugILCode2 {
 		void GetLocalVarSigToken(out uint pmdSig);
-		void GetInstrumentedILMap([In] uint cMap, out uint pcMap, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugILCode2 map);
+		void GetInstrumentedILMap(uint cMap, out uint pcMap, [MarshalAs(UnmanagedType.Interface)] ICorDebugILCode2 map);
 	}
 	[Guid("03E26311-4F76-11D3-88C6-006097945418"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1240,24 +1239,24 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetIP(out uint pnOffset, out CorDebugMappingResult pMappingResult);
 		[PreserveSig]
-		int SetIP([In] uint nOffset);
+		int SetIP(uint nOffset);
 		[PreserveSig]
 		int EnumerateLocalVariables([MarshalAs(UnmanagedType.Interface)] out ICorDebugValueEnum ppValueEnum);
 		[PreserveSig]
-		int GetLocalVariable([In] uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetLocalVariable(uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
 		int EnumerateArguments([MarshalAs(UnmanagedType.Interface)] out ICorDebugValueEnum ppValueEnum);
 		[PreserveSig]
-		int GetArgument([In] uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetArgument(uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		void GetStackDepth(out uint pDepth);
-		void GetStackValue([In] uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetStackValue(uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
-		int CanSetIP([In] uint nOffset);
+		int CanSetIP(uint nOffset);
 	}
 	[Guid("5D88A994-6C30-479B-890F-BCEF88B129A5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugILFrame2 {
-		void RemapFunction([In] uint newILOffset);
+		void RemapFunction(uint newILOffset);
 		[PreserveSig]
 		int EnumerateTypeParameters([MarshalAs(UnmanagedType.Interface)] out ICorDebugTypeEnum ppTyParEnum);
 	}
@@ -1271,16 +1270,16 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugILFrame4 {
 		[PreserveSig]
-		int EnumerateLocalVariablesEx([In] ILCodeKind flags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValueEnum ppValueEnum);
+		int EnumerateLocalVariablesEx(ILCodeKind flags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValueEnum ppValueEnum);
 		[PreserveSig]
-		int GetLocalVariableEx([In] ILCodeKind flags, [In] uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetLocalVariableEx(ILCodeKind flags, uint dwIndex, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
-		int GetCodeEx([In] ILCodeKind flags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugCode ppCode);
+		int GetCodeEx(ILCodeKind flags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugCode ppCode);
 	}
 	[Guid("A074096B-3ADC-4485-81DA-68C7A4EA52DB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugInstanceFieldSymbol {
-		void GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		void GetSize(out uint pcbSize);
 		void GetOffset(out uint pcbOffset);
 	}
@@ -1302,13 +1301,13 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugInternalFrame2 {
 		void GetAddress(out ulong pAddress);
-		void IsCloserToLeaf([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFrame pFrameToCompare, out int pIsCloser);
+		void IsCloserToLeaf([MarshalAs(UnmanagedType.Interface)] ICorDebugFrame pFrameToCompare, out int pIsCloser);
 	}
 	[Guid("817F343A-6630-4578-96C5-D11BC0EC5EE2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugLoadedModule {
 		void GetBaseAddress(out ulong pAddress);
-		void GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		void GetSize(out uint pcBytes);
 	}
 	enum LoggingLevelEnum {
@@ -1334,61 +1333,61 @@ namespace dndbg.COM.CorDebug {
 	[Guid("3D6F5F60-7538-11D3-8D5B-00104B35E7EF"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugManagedCallback {
-		void Breakpoint([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pBreakpoint);
-		void StepComplete([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pStepper, [In] CorDebugStepReason reason);
-		void Break([In] IntPtr pAppDomain, [In] IntPtr thread);
-		void Exception([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] int unhandled);
-		void EvalComplete([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pEval);
-		void EvalException([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pEval);
-		void CreateProcess([In] IntPtr pProcess);
-		void ExitProcess([In] IntPtr pProcess);
-		void CreateThread([In] IntPtr pAppDomain, [In] IntPtr thread);
-		void ExitThread([In] IntPtr pAppDomain, [In] IntPtr thread);
-		void LoadModule([In] IntPtr pAppDomain, [In] IntPtr pModule);
-		void UnloadModule([In] IntPtr pAppDomain, [In] IntPtr pModule);
-		void LoadClass([In] IntPtr pAppDomain, [In] IntPtr c);
-		void UnloadClass([In] IntPtr pAppDomain, [In] IntPtr c);
-		void DebuggerError([In] IntPtr pProcess, [MarshalAs(UnmanagedType.Error)] [In] int errorHR, [In] uint errorCode);
-		void LogMessage([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] LoggingLevelEnum lLevel, [In] [MarshalAs(UnmanagedType.LPWStr)] string pLogSwitchName, [In] [MarshalAs(UnmanagedType.LPWStr)] string pMessage);
-		void LogSwitch([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] LoggingLevelEnum lLevel, [In] LogSwitchCallReason ulReason, [In] [MarshalAs(UnmanagedType.LPWStr)] string pLogSwitchName, [In] [MarshalAs(UnmanagedType.LPWStr)] string pParentName);
-		void CreateAppDomain([In] IntPtr pProcess, [In] IntPtr pAppDomain);
-		void ExitAppDomain([In] IntPtr pProcess, [In] IntPtr pAppDomain);
-		void LoadAssembly([In] IntPtr pAppDomain, [In] IntPtr pAssembly);
-		void UnloadAssembly([In] IntPtr pAppDomain, [In] IntPtr pAssembly);
-		void ControlCTrap([In] IntPtr pProcess);
-		void NameChange([In] IntPtr pAppDomain, [In] IntPtr pThread);
-		void UpdateModuleSymbols([In] IntPtr pAppDomain, [In] IntPtr pModule, [In] IntPtr pSymbolStream);
-		void EditAndContinueRemap([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pFunction, [In] int fAccurate);
-		void BreakpointSetError([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pBreakpoint, [In] uint dwError);
+		void Breakpoint(IntPtr pAppDomain, IntPtr pThread, IntPtr pBreakpoint);
+		void StepComplete(IntPtr pAppDomain, IntPtr pThread, IntPtr pStepper, CorDebugStepReason reason);
+		void Break(IntPtr pAppDomain, IntPtr thread);
+		void Exception(IntPtr pAppDomain, IntPtr pThread, int unhandled);
+		void EvalComplete(IntPtr pAppDomain, IntPtr pThread, IntPtr pEval);
+		void EvalException(IntPtr pAppDomain, IntPtr pThread, IntPtr pEval);
+		void CreateProcess(IntPtr pProcess);
+		void ExitProcess(IntPtr pProcess);
+		void CreateThread(IntPtr pAppDomain, IntPtr thread);
+		void ExitThread(IntPtr pAppDomain, IntPtr thread);
+		void LoadModule(IntPtr pAppDomain, IntPtr pModule);
+		void UnloadModule(IntPtr pAppDomain, IntPtr pModule);
+		void LoadClass(IntPtr pAppDomain, IntPtr c);
+		void UnloadClass(IntPtr pAppDomain, IntPtr c);
+		void DebuggerError(IntPtr pProcess, [MarshalAs(UnmanagedType.Error)] int errorHR, uint errorCode);
+		void LogMessage(IntPtr pAppDomain, IntPtr pThread, LoggingLevelEnum lLevel, [MarshalAs(UnmanagedType.LPWStr)] string pLogSwitchName, [MarshalAs(UnmanagedType.LPWStr)] string pMessage);
+		void LogSwitch(IntPtr pAppDomain, IntPtr pThread, LoggingLevelEnum lLevel, LogSwitchCallReason ulReason, [MarshalAs(UnmanagedType.LPWStr)] string pLogSwitchName, [MarshalAs(UnmanagedType.LPWStr)] string pParentName);
+		void CreateAppDomain(IntPtr pProcess, IntPtr pAppDomain);
+		void ExitAppDomain(IntPtr pProcess, IntPtr pAppDomain);
+		void LoadAssembly(IntPtr pAppDomain, IntPtr pAssembly);
+		void UnloadAssembly(IntPtr pAppDomain, IntPtr pAssembly);
+		void ControlCTrap(IntPtr pProcess);
+		void NameChange(IntPtr pAppDomain, IntPtr pThread);
+		void UpdateModuleSymbols(IntPtr pAppDomain, IntPtr pModule, IntPtr pSymbolStream);
+		void EditAndContinueRemap(IntPtr pAppDomain, IntPtr pThread, IntPtr pFunction, int fAccurate);
+		void BreakpointSetError(IntPtr pAppDomain, IntPtr pThread, IntPtr pBreakpoint, uint dwError);
 	}
 	[Guid("250E5EEA-DB5C-4C76-B6F3-8C46F12E3203"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugManagedCallback2 {
-		void FunctionRemapOpportunity([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pOldFunction, [In] IntPtr pNewFunction, [In] uint oldILOffset);
-		void CreateConnection([In] IntPtr pProcess, [In] uint dwConnectionId, [In] [MarshalAs(UnmanagedType.LPWStr)] string pConnName);
-		void ChangeConnection([In] IntPtr pProcess, [In] uint dwConnectionId);
-		void DestroyConnection([In] IntPtr pProcess, [In] uint dwConnectionId);
-		void Exception([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pFrame, [In] uint nOffset, [In] CorDebugExceptionCallbackType dwEventType, [In] CorDebugExceptionFlags dwFlags);
-		void ExceptionUnwind([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] CorDebugExceptionUnwindCallbackType dwEventType, [In] CorDebugExceptionFlags dwFlags);
-		void FunctionRemapComplete([In] IntPtr pAppDomain, [In] IntPtr pThread, [In] IntPtr pFunction);
-		void MDANotification([In] IntPtr pController, [In] IntPtr pThread, [In] IntPtr pMDA);
+		void FunctionRemapOpportunity(IntPtr pAppDomain, IntPtr pThread, IntPtr pOldFunction, IntPtr pNewFunction, uint oldILOffset);
+		void CreateConnection(IntPtr pProcess, uint dwConnectionId, [MarshalAs(UnmanagedType.LPWStr)] string pConnName);
+		void ChangeConnection(IntPtr pProcess, uint dwConnectionId);
+		void DestroyConnection(IntPtr pProcess, uint dwConnectionId);
+		void Exception(IntPtr pAppDomain, IntPtr pThread, IntPtr pFrame, uint nOffset, CorDebugExceptionCallbackType dwEventType, CorDebugExceptionFlags dwFlags);
+		void ExceptionUnwind(IntPtr pAppDomain, IntPtr pThread, CorDebugExceptionUnwindCallbackType dwEventType, CorDebugExceptionFlags dwFlags);
+		void FunctionRemapComplete(IntPtr pAppDomain, IntPtr pThread, IntPtr pFunction);
+		void MDANotification(IntPtr pController, IntPtr pThread, IntPtr pMDA);
 	}
 	[Guid("264EA0FC-2591-49AA-868E-835E6515323F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugManagedCallback3 {
-		void CustomNotification([In] IntPtr pThread, [In] IntPtr pAppDomain);
+		void CustomNotification(IntPtr pThread, IntPtr pAppDomain);
 	}
 	[Guid("CC726F2F-1DB7-459B-B0EC-05F01D841B42"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugMDA {
 		[PreserveSig]
-		int GetName([In] uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		[PreserveSig]
-		int GetDescription([In] uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetDescription(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		[PreserveSig]
-		int GetXML([In] uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetXML(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		[PreserveSig]
-		int GetFlags([In] ref CorDebugMDAFlags pFlags);
+		int GetFlags(ref CorDebugMDAFlags pFlags);
 		[PreserveSig]
 		int GetOSThreadId(out uint pOsTid);
 	}
@@ -1401,17 +1400,17 @@ namespace dndbg.COM.CorDebug {
 	[Guid("FAA8637B-3BBE-4671-8E26-3B59875B922A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugMergedAssemblyRecord {
-		void GetSimpleName([In] uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugMergedAssemblyRecord szName);
+		void GetSimpleName(uint cchName, out uint pcchName, [MarshalAs(UnmanagedType.Interface)] ICorDebugMergedAssemblyRecord szName);
 		void GetVersion(out ushort pMajor, out ushort pMinor, out ushort pBuild, out ushort pRevision);
-		void GetCulture([In] uint cchCulture, out uint pcchCulture, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugMergedAssemblyRecord szCulture);
-		void GetPublicKey([In] uint cbPublicKey, out uint pcbPublicKey, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugMergedAssemblyRecord pbPublicKey);
-		void GetPublicKeyToken([In] uint cbPublicKeyToken, out uint pcbPublicKeyToken, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugMergedAssemblyRecord pbPublicKeyToken);
+		void GetCulture(uint cchCulture, out uint pcchCulture, [MarshalAs(UnmanagedType.Interface)] ICorDebugMergedAssemblyRecord szCulture);
+		void GetPublicKey(uint cbPublicKey, out uint pcbPublicKey, [MarshalAs(UnmanagedType.Interface)] ICorDebugMergedAssemblyRecord pbPublicKey);
+		void GetPublicKeyToken(uint cbPublicKeyToken, out uint pcbPublicKeyToken, [MarshalAs(UnmanagedType.Interface)] ICorDebugMergedAssemblyRecord pbPublicKeyToken);
 		void GetIndex(out uint pIndex);
 	}
 	[Guid("7CEF8BA9-2EF7-42BF-973F-4171474F87D9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugMetaDataLocator {
-		void GetMetaData([MarshalAs(UnmanagedType.LPWStr)] [In] string wszImagePath, [In] uint dwImageTimeStamp, [In] uint dwImageSize, [In] uint cchPathBuffer, out uint pcchPathBuffer, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugMetaDataLocator wszPathBuffer);
+		void GetMetaData([MarshalAs(UnmanagedType.LPWStr)] string wszImagePath, uint dwImageTimeStamp, uint dwImageSize, uint cchPathBuffer, out uint pcchPathBuffer, [MarshalAs(UnmanagedType.Interface)] ICorDebugMetaDataLocator wszPathBuffer);
 	}
 	[Guid("DBA2D8C1-E5C5-4069-8C13-10A7C6ABF43D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1423,26 +1422,26 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetAssembly([MarshalAs(UnmanagedType.Interface)] out ICorDebugAssembly ppAssembly);
 		[PreserveSig]
-		int GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		int GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		[PreserveSig]
-		int EnableJITDebugging([In] int bTrackJITInfo, [In] int bAllowJitOpts);
+		int EnableJITDebugging(int bTrackJITInfo, int bAllowJitOpts);
 		[PreserveSig]
-		int EnableClassLoadCallbacks([In] int bClassLoadCallbacks);
+		int EnableClassLoadCallbacks(int bClassLoadCallbacks);
 		[PreserveSig]
-		int GetFunctionFromToken([In] uint methodDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
-		void GetFunctionFromRVA([In] ulong rva, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
+		int GetFunctionFromToken(uint methodDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
+		void GetFunctionFromRVA(ulong rva, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
 		[PreserveSig]
-		int GetClassFromToken([In] uint typeDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugClass ppClass);
+		int GetClassFromToken(uint typeDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugClass ppClass);
 		void CreateBreakpoint([MarshalAs(UnmanagedType.Interface)] out ICorDebugModuleBreakpoint ppBreakpoint);
 		void GetEditAndContinueSnapshot([MarshalAs(UnmanagedType.Interface)] out ICorDebugEditAndContinueSnapshot ppEditAndContinueSnapshot);
 		[PreserveSig]
-		int GetMetaDataInterface([In] ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppObj);
+		int GetMetaDataInterface(ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object ppObj);
 		[PreserveSig]
 		int GetToken(out uint pToken);
 		[PreserveSig]
 		int IsDynamic(out int pDynamic);
 		[PreserveSig]
-		int GetGlobalVariableValue([In] uint fieldDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetGlobalVariableValue(uint fieldDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
 		int GetSize(out uint pcBytes);
 		[PreserveSig]
@@ -1452,24 +1451,24 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugModule2 {
 		[PreserveSig]
-		int SetJMCStatus([In] int bIsJustMyCode, [In] uint cTokens, [In] IntPtr pTokens);
-		void ApplyChanges([In] uint cbMetadata, [In] IntPtr pbMetadata, [In] uint cbIL, [In] IntPtr pbIL);
+		int SetJMCStatus(int bIsJustMyCode, uint cTokens, IntPtr pTokens);
+		void ApplyChanges(uint cbMetadata, IntPtr pbMetadata, uint cbIL, IntPtr pbIL);
 		[PreserveSig]
-		int SetJITCompilerFlags([In] CorDebugJITCompilerFlags dwFlags);
+		int SetJITCompilerFlags(CorDebugJITCompilerFlags dwFlags);
 		[PreserveSig]
 		int GetJITCompilerFlags(out CorDebugJITCompilerFlags pdwFlags);
 		[PreserveSig]
-		int ResolveAssembly([In] uint tkAssemblyRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugAssembly ppAssembly);
+		int ResolveAssembly(uint tkAssemblyRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugAssembly ppAssembly);
 	}
 	[Guid("86F012BF-FF15-4372-BD30-B6F11CAAE1DD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugModule3 {
-		void CreateReaderForInMemorySymbols([In] ref Guid riid, out IntPtr ppObj);
+		void CreateReaderForInMemorySymbols(ref Guid riid, out IntPtr ppObj);
 	}
 	[Guid("CC7BCAEA-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugModuleBreakpoint : ICorDebugBreakpoint {
-		void Activate([In] int bActive);
+		void Activate(int bActive);
 		void IsActive(out int pbActive);
 		void GetModule([MarshalAs(UnmanagedType.Interface)] out ICorDebugModule ppModule);
 	}
@@ -1483,22 +1482,22 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CC7BCB09-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugModuleEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugModule modules, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugModule modules, out uint pceltFetched);
 	}
 	[Guid("A1B8A756-3CB6-4CCB-979F-3DF999673A59"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugMutableDataTarget : ICorDebugDataTarget {
 		void GetPlatform(out CorDebugPlatform pTargetPlatform);
-		void ReadVirtual([In] ulong address, out byte pBuffer, [In] uint bytesRequested, out uint pBytesRead);
-		void GetThreadContext([In] uint dwThreadId, [In] uint contextFlags, [In] uint contextSize, out byte pContext);
-		void WriteVirtual([In] ulong address, [In] ref byte pBuffer, [In] uint bytesRequested);
-		void SetThreadContext([In] uint dwThreadId, [In] uint contextSize, [In] ref byte pContext);
-		void ContinueStatusChanged([In] uint dwThreadId, [In] uint continueStatus);
+		void ReadVirtual(ulong address, out byte pBuffer, uint bytesRequested, out uint pBytesRead);
+		void GetThreadContext(uint dwThreadId, uint contextFlags, uint contextSize, out byte pContext);
+		void WriteVirtual(ulong address, ref byte pBuffer, uint bytesRequested);
+		void SetThreadContext(uint dwThreadId, uint contextSize, ref byte pContext);
+		void ContinueStatusChanged(uint dwThreadId, uint continueStatus);
 	}
 	[Guid("03E26314-4F76-11D3-88C6-006097945418"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1514,31 +1513,31 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetIP(out uint pnOffset);
 		[PreserveSig]
-		int SetIP([In] uint nOffset);
+		int SetIP(uint nOffset);
 		void GetRegisterSet([MarshalAs(UnmanagedType.Interface)] out ICorDebugRegisterSet ppRegisters);
-		void GetLocalRegisterValue([In] CorDebugRegister reg, [In] uint cbSigBlob, [In] UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
-		void GetLocalDoubleRegisterValue([In] CorDebugRegister highWordReg, [In] CorDebugRegister lowWordReg, [In] uint cbSigBlob, [In] UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
-		void GetLocalMemoryValue([In] ulong address, [In] uint cbSigBlob, [In] UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
-		void GetLocalRegisterMemoryValue([In] CorDebugRegister highWordReg, [In] ulong lowWordAddress, [In] uint cbSigBlob, [In] UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
-		void GetLocalMemoryRegisterValue([In] ulong highWordAddress, [In] CorDebugRegister lowWordRegister, [In] uint cbSigBlob, [In] UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetLocalRegisterValue(CorDebugRegister reg, uint cbSigBlob, UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetLocalDoubleRegisterValue(CorDebugRegister highWordReg, CorDebugRegister lowWordReg, uint cbSigBlob, UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetLocalMemoryValue(ulong address, uint cbSigBlob, UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetLocalRegisterMemoryValue(CorDebugRegister highWordReg, ulong lowWordAddress, uint cbSigBlob, UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetLocalMemoryRegisterValue(ulong highWordAddress, CorDebugRegister lowWordRegister, uint cbSigBlob, UIntPtr pvSigBlob, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
-		int CanSetIP([In] uint nOffset);
+		int CanSetIP(uint nOffset);
 	}
 	[Guid("35389FF1-3684-4C55-A2EE-210F26C60E5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugNativeFrame2 {
 		void IsChild(out int pIsChild);
-		void IsMatchingParentFrame([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugNativeFrame2 pPotentialParentFrame, out int pIsParent);
+		void IsMatchingParentFrame([MarshalAs(UnmanagedType.Interface)] ICorDebugNativeFrame2 pPotentialParentFrame, out int pIsParent);
 		void GetStackParameterSize(out uint pSize);
 	}
 	[Guid("CC7BCB02-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugObjectEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugObjectEnum objects, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] ICorDebugObjectEnum objects, out uint pceltFetched);
 	}
 	[Guid("18AD3D6E-B7D2-11D2-BD04-0000F80849BD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1550,83 +1549,83 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetClass([MarshalAs(UnmanagedType.Interface)] out ICorDebugClass ppClass);
 		[PreserveSig]
-		int GetFieldValue([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugClass pClass, [In] uint fieldDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
-		void GetVirtualMethod([In] uint memberRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
+		int GetFieldValue([MarshalAs(UnmanagedType.Interface)] ICorDebugClass pClass, uint fieldDef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		void GetVirtualMethod(uint memberRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction);
 		void GetContext([MarshalAs(UnmanagedType.Interface)] out ICorDebugContext ppContext);
 		[PreserveSig]
 		int IsValueClass(out int pbIsValueClass);
-		void GetManagedCopy([MarshalAs(UnmanagedType.IUnknown)] out object ppObject);
-		void SetFromManagedCopy([MarshalAs(UnmanagedType.IUnknown)] [In] object pObject);
+		void GetManagedCopy([MarshalAs(UnmanagedType.Interface)] out object ppObject);
+		void SetFromManagedCopy([MarshalAs(UnmanagedType.Interface)] object pObject);
 	}
 	[Guid("49E4A320-4A9B-4ECA-B105-229FB7D5009F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugObjectValue2 {
-		void GetVirtualMethodAndType([In] uint memberRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
+		void GetVirtualMethodAndType(uint memberRef, [MarshalAs(UnmanagedType.Interface)] out ICorDebugFunction ppFunction, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
 	}
 	[Guid("3D6F5F64-7538-11D3-8D5B-00104B35E7EF"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugProcess : ICorDebugController {
 		[PreserveSig]
-		int Stop([In] uint dwTimeoutIgnored);
+		int Stop(uint dwTimeoutIgnored);
 		[PreserveSig]
-		int Continue([In] int fIsOutOfBand);
+		int Continue(int fIsOutOfBand);
 		[PreserveSig]
 		int IsRunning(out int pbRunning);
 		[PreserveSig]
-		int HasQueuedCallbacks([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugThread pThread, out int pbQueued);
+		int HasQueuedCallbacks([MarshalAs(UnmanagedType.Interface)] ICorDebugThread pThread, out int pbQueued);
 		[PreserveSig]
 		int EnumerateThreads([MarshalAs(UnmanagedType.Interface)] out ICorDebugThreadEnum ppThreads);
 		[PreserveSig]
-		int SetAllThreadsDebugState([In] CorDebugThreadState state, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugThread pExceptThisThread);
+		int SetAllThreadsDebugState(CorDebugThreadState state, [MarshalAs(UnmanagedType.Interface)] ICorDebugThread pExceptThisThread);
 		[PreserveSig]
 		int Detach();
 		[PreserveSig]
-		int Terminate([In] uint exitCode);
-		void CanCommitChanges([In] uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] [In] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
-		void CommitChanges([In] uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] [In] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
+		int Terminate(uint exitCode);
+		void CanCommitChanges(uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
+		void CommitChanges(uint cSnapshots, [MarshalAs(UnmanagedType.Interface)] ref ICorDebugEditAndContinueSnapshot pSnapshots, [MarshalAs(UnmanagedType.Interface)] out ICorDebugErrorInfoEnum pError);
 		[PreserveSig]
 		int GetID(out int pdwProcessId);
 		[PreserveSig]
 		int GetHandle(out IntPtr phProcessHandle);
 		[PreserveSig]
-		int GetThread([In] uint dwThreadId, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread ppThread);
+		int GetThread(uint dwThreadId, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread ppThread);
 		void EnumerateObjects([MarshalAs(UnmanagedType.Interface)] out ICorDebugObjectEnum ppObjects);
 		[PreserveSig]
-		int IsTransitionStub([In] ulong address, out int pbTransitionStub);
+		int IsTransitionStub(ulong address, out int pbTransitionStub);
 		[PreserveSig]
-		int IsOSSuspended([In] uint threadID, out int pbSuspended);
-		void GetThreadContext([In] uint threadID, [In] uint contextSize, [MarshalAs(UnmanagedType.Interface)] [In] [Out] ICorDebugProcess context);
-		void SetThreadContext([In] uint threadID, [In] uint contextSize, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugProcess context);
+		int IsOSSuspended(uint threadID, out int pbSuspended);
+		void GetThreadContext(uint threadID, uint contextSize, [MarshalAs(UnmanagedType.Interface)] ICorDebugProcess context);
+		void SetThreadContext(uint threadID, uint contextSize, [MarshalAs(UnmanagedType.Interface)] ICorDebugProcess context);
 		[PreserveSig]
-		int ReadMemory([In] ulong address, [In] uint size, [In] IntPtr buffer, out IntPtr read);
+		int ReadMemory(ulong address, uint size, IntPtr buffer, out IntPtr read);
 		[PreserveSig]
-		int WriteMemory([In] ulong address, [In] uint size, [In] IntPtr buffer, out IntPtr written);
+		int WriteMemory(ulong address, uint size, IntPtr buffer, out IntPtr written);
 		[PreserveSig]
-		int ClearCurrentException([In] uint threadID);
+		int ClearCurrentException(uint threadID);
 		[PreserveSig]
-		int EnableLogMessages([In] int fOnOff);
-		void ModifyLogSwitch([In] [MarshalAs(UnmanagedType.LPWStr)] string pLogSwitchName, [In] int lLevel);
+		int EnableLogMessages(int fOnOff);
+		void ModifyLogSwitch([MarshalAs(UnmanagedType.LPWStr)] string pLogSwitchName, int lLevel);
 		[PreserveSig]
 		int EnumerateAppDomains([MarshalAs(UnmanagedType.Interface)] out ICorDebugAppDomainEnum ppAppDomains);
 		void GetObject([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppObject);
 		[PreserveSig]
-		int ThreadForFiberCookie([In] uint fiberCookie, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread ppThread);
+		int ThreadForFiberCookie(uint fiberCookie, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread ppThread);
 		[PreserveSig]
 		int GetHelperThreadID(out uint pThreadID);
 	}
 	[Guid("AD1B3588-0EF0-4744-A496-AA09A9F80371"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugProcess2 {
-		void GetThreadForTaskID([In] ulong taskid, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread2 ppThread);
+		void GetThreadForTaskID(ulong taskid, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread2 ppThread);
 		[PreserveSig]
 		int GetVersion(out COR_VERSION version);
-		void SetUnmanagedBreakpoint([In] ulong address, [In] uint bufsize, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugProcess2 buffer, out uint bufLen);
-		void ClearUnmanagedBreakpoint([In] ulong address);
+		void SetUnmanagedBreakpoint(ulong address, uint bufsize, [MarshalAs(UnmanagedType.Interface)] ICorDebugProcess2 buffer, out uint bufLen);
+		void ClearUnmanagedBreakpoint(ulong address);
 		[PreserveSig]
-		int SetDesiredNGENCompilerFlags([In] CorDebugJITCompilerFlags pdwFlags);
+		int SetDesiredNGENCompilerFlags(CorDebugJITCompilerFlags pdwFlags);
 		[PreserveSig]
 		int GetDesiredNGENCompilerFlags(out CorDebugJITCompilerFlags pdwFlags);
-		void GetReferenceValueFromGCHandle([In] UIntPtr handle, [MarshalAs(UnmanagedType.Interface)] out ICorDebugReferenceValue pOutValue);
+		void GetReferenceValueFromGCHandle(UIntPtr handle, [MarshalAs(UnmanagedType.Interface)] out ICorDebugReferenceValue pOutValue);
 	}
 	[Guid("2EE06488-C0D4-42B1-B26D-F3795EF606FB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1641,26 +1640,26 @@ namespace dndbg.COM.CorDebug {
 		void EnumerateHeap([MarshalAs(UnmanagedType.Interface)] out ICorDebugHeapEnum ppObjects);
 		void EnumerateHeapRegions([MarshalAs(UnmanagedType.Interface)] out ICorDebugHeapSegmentEnum ppRegions);
 		[PreserveSig]
-		int GetObject([In] ulong addr, [MarshalAs(UnmanagedType.Interface)] out ICorDebugObjectValue pObject);
-		void EnumerateGCReferences([In] int enumerateWeakReferences, [MarshalAs(UnmanagedType.Interface)] out ICorDebugGCReferenceEnum ppEnum);
-		void EnumerateHandles([In] CorGCReferenceType types, [MarshalAs(UnmanagedType.Interface)] out ICorDebugGCReferenceEnum ppEnum);
-		void GetTypeID([In] ulong obj, out COR_TYPEID pId);
-		void GetTypeForTypeID([In] COR_TYPEID id, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
-		void GetArrayLayout([In] COR_TYPEID id, out COR_ARRAY_LAYOUT pLayout);
-		void GetTypeLayout([In] COR_TYPEID id, out COR_TYPE_LAYOUT pLayout);
-		void GetTypeFields([In] COR_TYPEID id, uint celt, ref COR_FIELD fields, ref uint pceltNeeded);
+		int GetObject(ulong addr, [MarshalAs(UnmanagedType.Interface)] out ICorDebugObjectValue pObject);
+		void EnumerateGCReferences(int enumerateWeakReferences, [MarshalAs(UnmanagedType.Interface)] out ICorDebugGCReferenceEnum ppEnum);
+		void EnumerateHandles(CorGCReferenceType types, [MarshalAs(UnmanagedType.Interface)] out ICorDebugGCReferenceEnum ppEnum);
+		void GetTypeID(ulong obj, out COR_TYPEID pId);
+		void GetTypeForTypeID(COR_TYPEID id, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType ppType);
+		void GetArrayLayout(COR_TYPEID id, out COR_ARRAY_LAYOUT pLayout);
+		void GetTypeLayout(COR_TYPEID id, out COR_TYPE_LAYOUT pLayout);
+		void GetTypeFields(COR_TYPEID id, uint celt, ref COR_FIELD fields, ref uint pceltNeeded);
 		[PreserveSig]
-		int EnableNGENPolicy([In] CorDebugNGENPolicy ePolicy);
+		int EnableNGENPolicy(CorDebugNGENPolicy ePolicy);
 	}
 	[Guid("11588775-7205-4CEB-A41A-93753C3153E9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugProcess6 {
-		void DecodeEvent([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugProcess6 pRecord, [In] uint countBytes, [In] CorDebugRecordFormat format, [In] uint dwFlags, [In] uint dwThreadId, [MarshalAs(UnmanagedType.Interface)] out ICorDebugDebugEvent ppEvent);
-		void ProcessStateChanged([In] CorDebugStateChange change);
-		void GetCode([In] ulong codeAddress, [MarshalAs(UnmanagedType.Interface)] out ICorDebugCode ppCode);
+		void DecodeEvent([MarshalAs(UnmanagedType.Interface)] ICorDebugProcess6 pRecord, uint countBytes, CorDebugRecordFormat format, uint dwFlags, uint dwThreadId, [MarshalAs(UnmanagedType.Interface)] out ICorDebugDebugEvent ppEvent);
+		void ProcessStateChanged(CorDebugStateChange change);
+		void GetCode(ulong codeAddress, [MarshalAs(UnmanagedType.Interface)] out ICorDebugCode ppCode);
 		void EnableVirtualModuleSplitting(int enableSplitting);
 		void MarkDebuggerAttached(int fIsAttached);
-		void GetExportStepInfo([MarshalAs(UnmanagedType.LPWStr)] [In] string pszExportName, out CorDebugCodeInvokeKind pInvokeKind, out CorDebugCodeInvokePurpose pInvokePurpose);
+		void GetExportStepInfo([MarshalAs(UnmanagedType.LPWStr)] string pszExportName, out CorDebugCodeInvokeKind pInvokeKind, out CorDebugCodeInvokePurpose pInvokePurpose);
 	}
 	[Guid("9B2C54E4-119F-4D6F-B402-527603266D69"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1672,16 +1671,16 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugProcess8 {
 		[PreserveSig]
-		int EnableExceptionCallbacksOutsideOfMyCode([In] int enableExceptionsOutsideOfJMC);
+		int EnableExceptionCallbacksOutsideOfMyCode(int enableExceptionsOutsideOfJMC);
 	}
 	[Guid("CC7BCB05-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugProcessEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
-		void Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess processes, out uint pceltFetched);
+		void Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess processes, out uint pceltFetched);
 	}
 	[Guid("CC7BCAF9-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1695,7 +1694,7 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetValue(out ulong pValue);
 		[PreserveSig]
-		int SetValue([In] ulong value);
+		int SetValue(ulong value);
 		[PreserveSig]
 		int Dereference([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		void DereferenceStrong([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
@@ -1704,28 +1703,28 @@ namespace dndbg.COM.CorDebug {
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugRegisterSet {
 		void GetRegistersAvailable(out ulong pAvailable);
-		void GetRegisters([In] ulong mask, [In] uint regCount, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugRegisterSet regBuffer);
-		void SetRegisters([In] ulong mask, [In] uint regCount, [In] ref ulong regBuffer);
-		void GetThreadContext([In] uint contextSize, [MarshalAs(UnmanagedType.Interface)] [In] [Out] ICorDebugRegisterSet context);
-		void SetThreadContext([In] uint contextSize, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugRegisterSet context);
+		void GetRegisters(ulong mask, uint regCount, [MarshalAs(UnmanagedType.Interface)] ICorDebugRegisterSet regBuffer);
+		void SetRegisters(ulong mask, uint regCount, ref ulong regBuffer);
+		void GetThreadContext(uint contextSize, [MarshalAs(UnmanagedType.Interface)] ICorDebugRegisterSet context);
+		void SetThreadContext(uint contextSize, [MarshalAs(UnmanagedType.Interface)] ICorDebugRegisterSet context);
 	}
 	[Guid("6DC7BA3F-89BA-4459-9EC1-9D60937B468D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugRegisterSet2 {
-		void GetRegistersAvailable([In] uint numChunks, out byte availableRegChunks);
-		void GetRegisters([In] uint maskCount, [In] ref byte mask, [In] uint regCount, out ulong regBuffer);
-		void SetRegisters([In] uint maskCount, [In] ref byte mask, [In] uint regCount, [In] ref ulong regBuffer);
+		void GetRegistersAvailable(uint numChunks, out byte availableRegChunks);
+		void GetRegisters(uint maskCount, ref byte mask, uint regCount, out ulong regBuffer);
+		void SetRegisters(uint maskCount, ref byte mask, uint regCount, ref ulong regBuffer);
 	}
 	[Guid("D5EBB8E2-7BBE-4C1D-98A6-A3C04CBDEF64"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugRemote {
-		void CreateProcessEx([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugRemoteTarget pRemoteTarget, [MarshalAs(UnmanagedType.LPWStr)] [In] string lpApplicationName, [MarshalAs(UnmanagedType.LPWStr)] [In] string lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, [In] int bInheritHandles, [In] ProcessCreationFlags dwCreationFlags, [In] IntPtr lpEnvironment, [MarshalAs(UnmanagedType.LPWStr)] [In] string lpCurrentDirectory, [In] ref STARTUPINFO lpStartupInfo, [In] ref PROCESS_INFORMATION lpProcessInformation, [In] CorDebugCreateProcessFlags debuggingFlags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
-		void DebugActiveProcessEx([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugRemoteTarget pRemoteTarget, [In] uint dwProcessId, [In] int fWin32Attach, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
+		void CreateProcessEx([MarshalAs(UnmanagedType.Interface)] ICorDebugRemoteTarget pRemoteTarget, [MarshalAs(UnmanagedType.LPWStr)] string lpApplicationName, [MarshalAs(UnmanagedType.LPWStr)] string lpCommandLine, IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, int bInheritHandles, ProcessCreationFlags dwCreationFlags, IntPtr lpEnvironment, [MarshalAs(UnmanagedType.LPWStr)] string lpCurrentDirectory, ref STARTUPINFO lpStartupInfo, ref PROCESS_INFORMATION lpProcessInformation, CorDebugCreateProcessFlags debuggingFlags, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
+		void DebugActiveProcessEx([MarshalAs(UnmanagedType.Interface)] ICorDebugRemoteTarget pRemoteTarget, uint dwProcessId, int fWin32Attach, [MarshalAs(UnmanagedType.Interface)] out ICorDebugProcess ppProcess);
 	}
 	[Guid("C3ED8383-5A49-4CF5-B4B7-01864D9E582D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugRemoteTarget {
-		void GetHostName([In] uint cchHostName, out uint pcchHostName, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugRemoteTarget szHostName);
+		void GetHostName(uint cchHostName, out uint pcchHostName, [MarshalAs(UnmanagedType.Interface)] ICorDebugRemoteTarget szHostName);
 	}
 	[Guid("879CAC0A-4A53-4668-B8E3-CB8473CB187F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1742,15 +1741,15 @@ namespace dndbg.COM.CorDebug {
 	[Guid("A0647DE9-55DE-4816-929C-385271C64CF7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugStackWalk {
-		void GetContext([In] uint contextFlags, [In] uint contextBufSize, out uint contextSize, out byte contextBuf);
-		void SetContext([In] CorDebugSetContextFlag flag, [In] uint contextSize, [In] ref byte context);
+		void GetContext(uint contextFlags, uint contextBufSize, out uint contextSize, out byte contextBuf);
+		void SetContext(CorDebugSetContextFlag flag, uint contextSize, ref byte context);
 		void Next();
 		void GetFrame([MarshalAs(UnmanagedType.Interface)] out ICorDebugFrame pFrame);
 	}
 	[Guid("CBF9DA63-F68D-4BBB-A21C-15A45EAADF5B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugStaticFieldSymbol {
-		void GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		void GetSize(out uint pcbSize);
 		void GetAddress(out ulong pRVA);
 	}
@@ -1762,33 +1761,33 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int Deactivate();
 		[PreserveSig]
-		int SetInterceptMask([In] CorDebugIntercept mask);
+		int SetInterceptMask(CorDebugIntercept mask);
 		[PreserveSig]
-		int SetUnmappedStopMask([In] CorDebugUnmappedStop mask);
+		int SetUnmappedStopMask(CorDebugUnmappedStop mask);
 		[PreserveSig]
-		int Step([In] int bStepIn);
+		int Step(int bStepIn);
 		[PreserveSig]
-		int StepRange([In] int bStepIn, [MarshalAs(UnmanagedType.LPArray)] [In] StepRange[] ranges, [In] uint cRangeCount);
+		int StepRange(int bStepIn, [MarshalAs(UnmanagedType.LPArray)] [In] StepRange[] ranges, uint cRangeCount);
 		[PreserveSig]
 		int StepOut();
 		[PreserveSig]
-		int SetRangeIL([In] int bIL);
+		int SetRangeIL(int bIL);
 	}
 	[Guid("C5B6E9C3-E7D1-4A8E-873B-7F047F0706F7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugStepper2 {
 		[PreserveSig]
-		int SetJMC([In] int fIsJMCStepper);
+		int SetJMC(int fIsJMCStepper);
 	}
 	[Guid("CC7BCB04-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugStepperEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugStepper steppers, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugStepper steppers, out uint pceltFetched);
 	}
 	[Guid("CC7BCAFD-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1802,28 +1801,28 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetLength(out uint pcchString);
 		[PreserveSig]
-		int GetString([In] uint cchString, out uint pcchString, [In] IntPtr szString);
+		int GetString(uint cchString, out uint pcchString, IntPtr szString);
 	}
 	[Guid("3948A999-FD8A-4C38-A708-8A71E9B04DBB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugSymbolProvider {
-		void GetStaticFieldSymbols([In] uint cbSignature, [In] ref byte typeSig, [In] uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider pSymbols);
-		void GetInstanceFieldSymbols([In] uint cbSignature, [In] ref byte typeSig, [In] uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider pSymbols);
-		void GetMethodLocalSymbols([In] uint nativeRVA, [In] uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider pSymbols);
-		void GetMethodParameterSymbols([In] uint nativeRVA, [In] uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider pSymbols);
-		void GetMergedAssemblyRecords([In] uint cRequestedRecords, out uint pcFetchedRecords, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider pRecords);
-		void GetMethodProps([In] uint codeRva, out uint pMethodToken, out uint pcGenericParams, [In] uint cbSignature, out uint pcbSignature, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider signature);
-		void GetTypeProps([In] uint vtableRva, [In] uint cbSignature, out uint pcbSignature, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugSymbolProvider signature);
-		void GetCodeRange([In] uint codeRva, out uint pCodeStartAddress, ref uint pCodeSize);
-		void GetAssemblyImageBytes([In] ulong rva, [In] uint length, [MarshalAs(UnmanagedType.Interface)] out ICorDebugMemoryBuffer ppMemoryBuffer);
-		void GetObjectSize([In] uint cbSignature, [In] ref byte typeSig, out uint pObjectSize);
+		void GetStaticFieldSymbols(uint cbSignature, ref byte typeSig, uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider pSymbols);
+		void GetInstanceFieldSymbols(uint cbSignature, ref byte typeSig, uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider pSymbols);
+		void GetMethodLocalSymbols(uint nativeRVA, uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider pSymbols);
+		void GetMethodParameterSymbols(uint nativeRVA, uint cRequestedSymbols, out uint pcFetchedSymbols, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider pSymbols);
+		void GetMergedAssemblyRecords(uint cRequestedRecords, out uint pcFetchedRecords, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider pRecords);
+		void GetMethodProps(uint codeRva, out uint pMethodToken, out uint pcGenericParams, uint cbSignature, out uint pcbSignature, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider signature);
+		void GetTypeProps(uint vtableRva, uint cbSignature, out uint pcbSignature, [MarshalAs(UnmanagedType.Interface)] ICorDebugSymbolProvider signature);
+		void GetCodeRange(uint codeRva, out uint pCodeStartAddress, ref uint pCodeSize);
+		void GetAssemblyImageBytes(ulong rva, uint length, [MarshalAs(UnmanagedType.Interface)] out ICorDebugMemoryBuffer ppMemoryBuffer);
+		void GetObjectSize(uint cbSignature, ref byte typeSig, out uint pObjectSize);
 		void GetAssemblyImageMetadata([MarshalAs(UnmanagedType.Interface)] out ICorDebugMemoryBuffer ppMemoryBuffer);
 	}
 	[Guid("F9801807-4764-4330-9E67-4F685094165E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugSymbolProvider2 {
 		void GetGenericDictionaryInfo([MarshalAs(UnmanagedType.Interface)] out ICorDebugMemoryBuffer ppMemoryBuffer);
-		void GetFrameProps([In] uint codeRva, out uint pCodeStartRva, out uint pParentFrameStartRva);
+		void GetFrameProps(uint codeRva, out uint pCodeStartRva, out uint pParentFrameStartRva);
 	}
 	[Guid("938C6D66-7FB6-4F69-B389-425B8987329B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1837,7 +1836,7 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetAppDomain([MarshalAs(UnmanagedType.Interface)] out ICorDebugAppDomain ppAppDomain);
 		[PreserveSig]
-		int SetDebugState([In] CorDebugThreadState state);
+		int SetDebugState(CorDebugThreadState state);
 		[PreserveSig]
 		int GetDebugState(out CorDebugThreadState pState);
 		[PreserveSig]
@@ -1862,20 +1861,20 @@ namespace dndbg.COM.CorDebug {
 	[Guid("2BD956D9-7B07-4BEF-8A98-12AA862417C5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugThread2 {
-		void GetActiveFunctions([In] uint cFunctions, out uint pcFunctions, [MarshalAs(UnmanagedType.Interface)] [In] [Out] ICorDebugThread2 pFunctions);
+		void GetActiveFunctions(uint cFunctions, out uint pcFunctions, [MarshalAs(UnmanagedType.Interface)] ICorDebugThread2 pFunctions);
 		void GetConnectionID(out uint pdwConnectionId);
 		[PreserveSig]
 		int GetTaskID(out ulong pTaskId);
 		[PreserveSig]
 		int GetVolatileOSThreadID(out int pdwTid);
 		[PreserveSig]
-		int InterceptCurrentException([MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFrame pFrame);
+		int InterceptCurrentException([MarshalAs(UnmanagedType.Interface)] ICorDebugFrame pFrame);
 	}
 	[Guid("F8544EC3-5E4E-46C7-8D3E-A52B8405B1F5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugThread3 {
 		void CreateStackWalk([MarshalAs(UnmanagedType.Interface)] out ICorDebugStackWalk ppStackWalk);
-		void GetActiveInternalFrames([In] uint cInternalFrames, out uint pcInternalFrames, [MarshalAs(UnmanagedType.Interface)] [In] [Out] ICorDebugThread3 ppInternalFrames);
+		void GetActiveInternalFrames(uint cInternalFrames, out uint pcInternalFrames, [MarshalAs(UnmanagedType.Interface)] ICorDebugThread3 ppInternalFrames);
 	}
 	[Guid("1A1F204B-1C66-4637-823F-3EE6C744A69C"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1888,12 +1887,12 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CC7BCB06-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugThreadEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread threads, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugThread threads, out uint pceltFetched);
 	}
 	[Guid("D613F0BB-ACE1-4C19-BD72-E4C08D5DA7F5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1909,24 +1908,24 @@ namespace dndbg.COM.CorDebug {
 		[PreserveSig]
 		int GetBase([MarshalAs(UnmanagedType.Interface)] out ICorDebugType pBase);
 		[PreserveSig]
-		int GetStaticFieldValue([In] uint fieldDef, [MarshalAs(UnmanagedType.Interface)] [In] ICorDebugFrame pFrame, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
+		int GetStaticFieldValue(uint fieldDef, [MarshalAs(UnmanagedType.Interface)] ICorDebugFrame pFrame, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 		[PreserveSig]
 		int GetRank(out uint pnRank);
 	}
 	[Guid("10F27499-9DF2-43CE-8333-A321D7C99CB4"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugTypeEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		void GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType values, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugType values, out uint pceltFetched);
 	}
 	[Guid("5263E909-8CB5-11D3-BD2F-0000F80849BD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugUnmanagedCallback {
-		void DebugEvent([In] UIntPtr pDebugEvent, [In] int fOutOfBand);
+		void DebugEvent(UIntPtr pDebugEvent, int fOutOfBand);
 	}
 	[Guid("CC7BCAF7-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
@@ -1954,34 +1953,34 @@ namespace dndbg.COM.CorDebug {
 	[Guid("CC7BCAEB-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugValueBreakpoint : ICorDebugBreakpoint {
-		void Activate([In] int bActive);
+		void Activate(int bActive);
 		void IsActive(out int pbActive);
 		void GetValue([MarshalAs(UnmanagedType.Interface)] out ICorDebugValue ppValue);
 	}
 	[Guid("CC7BCB0A-8A68-11D2-983C-0000F808342D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugValueEnum : ICorDebugEnum {
-		void Skip([In] uint celt);
+		void Skip(uint celt);
 		void Reset();
 		void Clone([MarshalAs(UnmanagedType.Interface)] out ICorDebugEnum ppEnum);
 		[PreserveSig]
 		int GetCount(out uint pcelt);
 		[PreserveSig]
-		int Next([In] uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue values, out uint pceltFetched);
+		int Next(uint celt, [MarshalAs(UnmanagedType.Interface)] out ICorDebugValue values, out uint pceltFetched);
 	}
 	[Guid("707E8932-1163-48D9-8A93-F5B1F480FBB7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugVariableSymbol {
-		void GetName([In] uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
+		void GetName(uint cchName, out uint pcchName, [Out] [MarshalAs(UnmanagedType.LPWStr)] StringBuilder szName);
 		void GetSize(out uint pcbValue);
-		void GetValue([In] uint offset, [In] uint cbContext, [In] ref byte context, [In] uint cbValue, out uint pcbValue, [MarshalAs(UnmanagedType.Interface)] [Out] ICorDebugVariableSymbol pValue);
-		void SetValue([In] uint offset, [In] uint threadID, [In] uint cbContext, [In] ref byte context, [In] uint cbValue, [In] ref byte pValue);
+		void GetValue(uint offset, uint cbContext, ref byte context, uint cbValue, out uint pcbValue, [MarshalAs(UnmanagedType.Interface)] ICorDebugVariableSymbol pValue);
+		void SetValue(uint offset, uint threadID, uint cbContext, ref byte context, uint cbValue, ref byte pValue);
 		void GetSlotIndex(out uint pSlotIndex);
 	}
 	[Guid("F69126B7-C787-4F6B-AE96-A569786FC670"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ICorDebugVirtualUnwinder {
-		void GetContext([In] uint contextFlags, [In] uint cbContextBuf, out uint contextSize, out byte contextBuf);
+		void GetContext(uint contextFlags, uint cbContextBuf, out uint contextSize, out byte contextBuf);
 		void Next();
 	}
 	enum ILCodeKind {
@@ -1991,27 +1990,26 @@ namespace dndbg.COM.CorDebug {
 	[Guid("0C733A30-2A1C-11CE-ADE5-00AA0044773D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface ISequentialStream {
-		void RemoteRead(out byte pv, [In] uint cb, out uint pcbRead);
-		void RemoteWrite([In] ref byte pv, [In] uint cb, out uint pcbWritten);
+		void RemoteRead(out byte pv, uint cb, out uint pcbRead);
+		void RemoteWrite(ref byte pv, uint cb, out uint pcbWritten);
 	}
 	[Guid("0000000C-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 	[ComImport, SuppressUnmanagedCodeSecurity]
 	interface IStream : ISequentialStream {
-		void RemoteRead(out byte pv, [In] uint cb, out uint pcbRead);
-		void RemoteWrite([In] ref byte pv, [In] uint cb, out uint pcbWritten);
-		void RemoteSeek([In] LARGE_INTEGER dlibMove, [In] uint dwOrigin, out ULARGE_INTEGER plibNewPosition);
-		void SetSize([In] ULARGE_INTEGER libNewSize);
-		void RemoteCopyTo([MarshalAs(UnmanagedType.Interface)] [In] IStream pstm, [In] ULARGE_INTEGER cb, out ULARGE_INTEGER pcbRead, out ULARGE_INTEGER pcbWritten);
-		void Commit([In] uint grfCommitFlags);
+		void RemoteRead(out byte pv, uint cb, out uint pcbRead);
+		void RemoteWrite(ref byte pv, uint cb, out uint pcbWritten);
+		void RemoteSeek(LARGE_INTEGER dlibMove, uint dwOrigin, out ULARGE_INTEGER plibNewPosition);
+		void SetSize(ULARGE_INTEGER libNewSize);
+		void RemoteCopyTo([MarshalAs(UnmanagedType.Interface)] IStream pstm, ULARGE_INTEGER cb, out ULARGE_INTEGER pcbRead, out ULARGE_INTEGER pcbWritten);
+		void Commit(uint grfCommitFlags);
 		void Revert();
-		void LockRegion([In] ULARGE_INTEGER libOffset, [In] ULARGE_INTEGER cb, [In] uint dwLockType);
-		void UnlockRegion([In] ULARGE_INTEGER libOffset, [In] ULARGE_INTEGER cb, [In] uint dwLockType);
-		void Stat(out tagSTATSTG pstatstg, [In] uint grfStatFlag);
+		void LockRegion(ULARGE_INTEGER libOffset, ULARGE_INTEGER cb, uint dwLockType);
+		void UnlockRegion(ULARGE_INTEGER libOffset, ULARGE_INTEGER cb, uint dwLockType);
+		void Stat(out tagSTATSTG pstatstg, uint grfStatFlag);
 		void Clone([MarshalAs(UnmanagedType.Interface)] out IStream ppstm);
 	}
 	struct tagSTATSTG {
-		[MarshalAs(UnmanagedType.LPWStr)]
-		public string pwcsName;
+		public IntPtr pwcsName;
 		public uint type;
 		public ULARGE_INTEGER cbSize;
 		public FILETIME mtime;
