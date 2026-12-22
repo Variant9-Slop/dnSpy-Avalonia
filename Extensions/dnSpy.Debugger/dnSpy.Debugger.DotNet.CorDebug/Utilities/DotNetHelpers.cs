@@ -106,6 +106,17 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 					yield return Path.Combine(progDirX86, dotnetDirName);
 			}
 			else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+				var pathEnvVar = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+				foreach (var path in pathEnvVar.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries)) {
+					if (GetDotNetDirectory(path) is string dotNetDir)
+						yield return dotNetDir;
+				}
+				if (Environment.GetEnvironmentVariable("DOTNET_ROOT") is string dotNetRoot)
+					yield return dotNetRoot;
+				if (GetInstallLocationFromFile() is string installLocation)
+					yield return installLocation;
+
+				// Check default locations
 				yield return "/usr/share/dotnet/";
 				yield return "/usr/local/share/dotnet/";
 				yield return "/opt/dotnet/";
@@ -122,6 +133,29 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 				string? sharedPath = Path.GetDirectoryName(runtimePath);
 				if (Path.GetDirectoryName(sharedPath) is string dir)
 					yield return dir;
+			}
+		}
+
+		// The dotnet executable in the PATH is usually a symbolic link to the one in the installation directory
+		static string? GetDotNetDirectory(string path) {
+			try {
+				var file = new FileInfo(Path.Combine(path, DotNetExeName));
+				if (!file.Exists)
+					return null;
+				return Path.GetDirectoryName((file.ResolveLinkTarget(returnFinalTarget: true) ?? file).FullName);
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return null;
+			}
+		}
+
+		static string? GetInstallLocationFromFile() {
+			try {
+				using (var reader = File.OpenText("/etc/dotnet/install_location"))
+					return reader.ReadLine();
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return null;
 			}
 		}
 
