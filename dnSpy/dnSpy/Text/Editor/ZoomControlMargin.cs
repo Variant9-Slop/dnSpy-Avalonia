@@ -76,6 +76,8 @@ namespace dnSpy.Text.Editor {
 			Styles.Add(new Style(a => a.OfType<ComboBoxItem>()) { Setters = { new Setter(PaddingProperty, new Thickness(4, 0)) } });
 			MinHeight = 0;
 			Margin = new Thickness(0);
+			// The box is only as high as the scroll bar, which leaves no room above and below the text
+			Padding = new Thickness(4, 0);
 			Width = 60;
 			UpdateVisibility();
 		}

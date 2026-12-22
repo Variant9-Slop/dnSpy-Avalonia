@@ -201,6 +201,8 @@ namespace dnSpy.Hex.Editor {
 
 			zoomControl.MinHeight = 0;
 			zoomControl.Margin = new Thickness(0);
+			// The box is only as high as the scroll bar, which leaves no room above and below the text
+			zoomControl.Padding = new Thickness(4, 0);
 			zoomControl.Width = 60;
 			UpdateVisibility();
 		}

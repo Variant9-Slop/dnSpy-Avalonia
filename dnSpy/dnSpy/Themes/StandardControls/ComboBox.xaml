@@ -205,7 +205,7 @@
             <Setter Property="Foreground" Value="{DynamicResource CommonControlsComboBoxListItemTextHover}" />
         </Style>
         <Style Selector="^[IsEditable=True]">
-            <Setter Property="Padding" Value="2" />
+            <Setter Property="Padding" Value="4,2" />
             <Setter Property="IsTabStop" Value="False" />
             <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
         </Style>
