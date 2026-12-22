@@ -477,7 +477,7 @@ namespace dnSpy.Debugger.Impl {
 			Dispatcher.VerifyAccess();
 			if (e.ErrorMessage is not null) {
 				RaiseUserMessage_DbgThread(UserMessageKind.CouldNotConnect, e.ErrorMessage ?? "???");
-				OnDisconnected_DbgThread(engine);
+				OnDisconnected_DbgThread(engine, -1);
 				return;
 			}
 
@@ -548,10 +548,10 @@ namespace dnSpy.Debugger.Impl {
 
 		void OnDisconnected_DbgThread(DbgEngine engine, DbgMessageDisconnected e) {
 			Dispatcher.VerifyAccess();
-			OnDisconnected_DbgThread(engine);
+			OnDisconnected_DbgThread(engine, e.ExitCode);
 		}
 
-		void OnDisconnected_DbgThread(DbgEngine engine) {
+		void OnDisconnected_DbgThread(DbgEngine engine, int engineExitCode) {
 			Dispatcher.VerifyAccess();
 			DbgProcessImpl? processToDispose = null;
 			DbgRuntimeImpl? runtime = null;
@@ -614,7 +614,7 @@ namespace dnSpy.Debugger.Impl {
 			if (processToDispose is not null) {
 				processToDispose.UpdateState_DbgThread(DbgProcessState.Terminated);
 				ProcessesChanged?.Invoke(this, new DbgCollectionChangedEventArgs<DbgProcess>(processToDispose, added: false));
-				int exitCode = processToDispose.GetExitCode();
+				int exitCode = processToDispose.GetExitCode(engineExitCode);
 				RaiseMessage_DbgThread(ref builder, new DbgMessageProcessExitedEventArgs(processToDispose, exitCode));
 			}
 

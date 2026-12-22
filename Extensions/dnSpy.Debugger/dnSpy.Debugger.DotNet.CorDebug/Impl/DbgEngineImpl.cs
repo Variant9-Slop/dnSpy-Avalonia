@@ -427,7 +427,10 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			Debug2.Assert(sender is not null && sender == dnDebugger);
 
 			if (dnDebugger.ProcessState == DebuggerProcessState.Terminated) {
-				if (hProcess_debuggee is null || hProcess_debuggee.IsClosed || hProcess_debuggee.IsInvalid || !Native.NativeMethods.GetExitCodeProcess(hProcess_debuggee.DangerousGetHandle(), out int exitCode))
+				int exitCode;
+				if (!OperatingSystem.IsWindows())
+					exitCode = dnDebugger.LinuxExitCode ?? -1;
+				else if (hProcess_debuggee is null || hProcess_debuggee.IsClosed || hProcess_debuggee.IsInvalid || !Native.NativeMethods.GetExitCodeProcess(hProcess_debuggee.DangerousGetHandle(), out exitCode))
 					exitCode = -1;
 				clrDac = NullClrDac.Instance;
 				ClrDacTerminated?.Invoke(this, EventArgs.Empty);
@@ -783,11 +786,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 					dbgOptions.DebugOptions.NGENPolicy = CorDebugNGENPolicy.DISABLE_LOCAL_NIC;
 
 				dbgOptions.DebugOptions.DebugOptionsProvider = new DebugOptionsProviderImpl(debuggerSettings);
-				// dbgshim can't redirect the output off Windows
 				if (OperatingSystem.IsWindows() && debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(options.Filename))
 					dbgOptions.RedirectConsoleOutput = true;
 
-				redirectConsoleOutput = dbgOptions.RedirectConsoleOutput;
+				// On Linux, the output of all programs is redirected
+				redirectConsoleOutput = dbgOptions.RedirectConsoleOutput || OperatingSystem.IsLinux();
 				dnDebugger = DnDebugger.DebugProcess(dbgOptions);
 				OnDebugProcess(dnDebugger);
 				HookDnDebuggerEvents();
@@ -927,8 +930,12 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			Debug.Assert(Array.IndexOf(objectFactory.Process.Runtimes, runtime) < 0);
 			this.objectFactory = objectFactory;
 			runtime.GetOrCreateData(() => new RuntimeData(this));
-			if (redirectConsoleOutput)
-				CorDebugThread(() => dnDebugger.OnRedirectedOutput += DnDebugger_OnRedirectedOutput);
+			if (redirectConsoleOutput) {
+				CorDebugThread(() => {
+					dnDebugger.OnRedirectedOutput += DnDebugger_OnRedirectedOutput;
+					dnDebugger.StartLinuxOutput();
+				});
+			}
 		}
 
 		protected override void CloseCore(DbgDispatcher dispatcher) {

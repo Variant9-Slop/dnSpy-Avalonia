@@ -47,6 +47,7 @@ namespace dndbg.Engine {
 		readonly List<(DnModule module, CorClass cls)> customNotificationList;
 		PipeReaderInfo? outputPipe;
 		PipeReaderInfo? errorPipe;
+		LinuxProgram? linuxProgram;
 		DebugOptions debugOptions;
 
 		sealed class StepInfo {
@@ -84,6 +85,11 @@ namespace dndbg.Engine {
 				return DebuggerProcessState.Running;
 			}
 		}
+
+		/// <summary>
+		/// Exit code of the program if it was started on Linux and has ended, or null if it isn't known
+		/// </summary>
+		public int? LinuxExitCode { get; private set; }
 
 		public void SetProcessTerminated() => forceProcessTerminated = true;
 		bool forceProcessTerminated;
@@ -1052,6 +1058,7 @@ namespace dndbg.Engine {
 			if (!hasTerminated) {
 				hasTerminated = true;
 				corDebug.Terminate();
+				LinuxExitCode = linuxProgram?.WaitForExit();
 				ResetDebuggerStates();
 				CallOnProcessStateChanged();
 				foreach (var kv in stepInfos)
@@ -1112,9 +1119,10 @@ namespace dndbg.Engine {
 			var pipeInfo = CreatePipes(options);
 			try {
 				var dbg2 = CoreCLRHelper.CreateDnDebugger(options, clrType, pipeInfo.outputPipe?.DangerousGetClientHandle() ?? default,
-					pipeInfo.errorPipe?.DangerousGetClientHandle() ?? default, () => false, (cd, coreclrFilename, pid, version) => {
+					pipeInfo.errorPipe?.DangerousGetClientHandle() ?? default, () => false, (cd, coreclrFilename, pid, version, linuxProgram) => {
 					var dbg = new DnDebugger(cd, options.DebugOptions!, options.DebugMessageDispatcher!, coreclrFilename, null, version, isAttach: false);
 					(dbg.outputPipe, dbg.errorPipe) = pipeInfo;
+					dbg.linuxProgram = linuxProgram;
 					if (options.BreakProcessKind != BreakProcessKind.None)
 						new BreakProcessHelper(dbg, options.BreakProcessKind);
 					cd.DebugActiveProcess((int)pid, 0, out var comProcess);
@@ -1171,6 +1179,12 @@ namespace dndbg.Engine {
 		}
 
 		public event EventHandler<RedirectedOutputEventArgs>? OnRedirectedOutput;
+
+		/// <summary>
+		/// Starts raising <see cref="OnRedirectedOutput"/> for a program started on Linux, first with what it has already written
+		/// </summary>
+		public void StartLinuxOutput() => linuxProgram?.SetOutputHandler(e => OnRedirectedOutput?.Invoke(this, e));
+
 		async void ReadPipesAsync() {
 			var waitTasks = new Task[2];
 			var outputPipe = this.outputPipe!;

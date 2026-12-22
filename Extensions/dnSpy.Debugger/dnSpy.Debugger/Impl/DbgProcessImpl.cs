@@ -580,7 +580,9 @@ namespace dnSpy.Debugger.Impl {
 		}
 		bool shouldDetach;
 
-		internal int GetExitCode() {
+		internal int GetExitCode(int engineExitCode) {
+			if (!System.OperatingSystem.IsWindows())
+				return engineExitCode;
 			if (!hProcess.IsInvalid && NativeMethods.GetExitCodeProcess(hProcess.DangerousGetHandle(), out int processExitCode))
 				return processExitCode;
 			return -1;

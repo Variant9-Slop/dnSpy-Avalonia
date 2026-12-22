@@ -25,6 +25,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaHost;
 using dnlib.PE;
@@ -333,7 +334,7 @@ namespace dndbg.Engine {
 			return CreateDebuggingInterfaceFromVersion(dbgShimState, otherVersion, coreclrFilename);
 		}
 
-		public unsafe static DnDebugger CreateDnDebugger(DebugProcessOptions options, CoreCLRTypeDebugInfo info, IntPtr outputHandle, IntPtr errorHandle, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, DnDebugger> createDnDebugger) {
+		public unsafe static DnDebugger CreateDnDebugger(DebugProcessOptions options, CoreCLRTypeDebugInfo info, IntPtr outputHandle, IntPtr errorHandle, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, LinuxProgram?, DnDebugger> createDnDebugger) {
 			var dbgShimState = GetOrCreateDbgShimState(info.HostFilename, info.DbgShimFilename);
 			if (dbgShimState is null)
 				throw new Exception($"Could not load {dbgshimFilename}: '{info.DbgShimFilename}' . Make sure you use the {IntPtr.Size * 8}-bit version");
@@ -411,7 +412,7 @@ namespace dndbg.Engine {
 				const int index = 0;
 				var version = GetVersionStringFromModule(dbgShimState, pi.dwProcessId, psa[index], out string coreclrFilename);
 				var corDebug = CreateDebuggingInterfaceFromVersion(dbgShimState, version, coreclrFilename);
-				var dbg = createDnDebugger(corDebug, coreclrFilename, pi.dwProcessId, version);
+				var dbg = createDnDebugger(corDebug, coreclrFilename, pi.dwProcessId, version, null);
 				for (uint i = 0; i < dwArrayLength; i++)
 					NativeMethods.SetEvent(pha[i]);
 				calledSetEvent = true;
@@ -446,7 +447,7 @@ namespace dndbg.Engine {
 
 		// dbgshim has no startup event off Windows. It calls us back on one of its own threads when the runtime has been
 		// loaded, and the runtime doesn't continue until the callback returns.
-		static unsafe DnDebugger CreateDnDebuggerUnix(DbgShimState dbgShimState, DebugProcessOptions options, CoreCLRTypeDebugInfo info, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, DnDebugger> createDnDebugger) {
+		static unsafe DnDebugger CreateDnDebuggerUnix(DbgShimState dbgShimState, DebugProcessOptions options, CoreCLRTypeDebugInfo info, Func<bool> keepWaiting, Func<ICorDebug, string, uint, string?, LinuxProgram?, DnDebugger> createDnDebugger) {
 			if (dbgShimState.CreateProcessForLaunch is null ||
 				dbgShimState.ResumeProcess is null ||
 				dbgShimState.CloseResumeHandle is null ||
@@ -455,20 +456,21 @@ namespace dndbg.Engine {
 				throw new Exception($"{dbgshimFilename} is too old: '{dbgShimState.Filename}'");
 
 			uint pid = 0;
+			LinuxProgram? program = null;
 			var resumeHandle = IntPtr.Zero;
 			var unregisterToken = IntPtr.Zero;
 			var pCordb = IntPtr.Zero;
 			int startupResult = 0;
 			bool error = true;
-			using var runtimeStarted = new ManualResetEventSlim();
+			var runtimeStarted = new TaskCompletionSource();
 			using var continueRuntime = new ManualResetEventSlim();
 			RuntimeStartupCallback callback = (pCordbArg, parameter, hrArg) => {
 				pCordb = pCordbArg;
 				startupResult = hrArg;
-				runtimeStarted.Set();
+				runtimeStarted.TrySetResult();
 				continueRuntime.Wait();
 			};
-			try {
+			int CreateSuspendedProcess() {
 				int hr;
 				var cmdline = (CreateCommandLine(options, info) + "\0").ToCharArray();
 				var env = Encoding.UTF8.GetBytes(Win32EnvironmentStringBuilder.CreateEnvironmentUnicodeString(options.Environment!));
@@ -478,8 +480,15 @@ namespace dndbg.Engine {
 					hr = dbgShimState.CreateProcessForLaunch(pCmdline, true, pEnv, currentDirectory, out pid, out resumeHandle);
 				if (hr < 0)
 					throw new Exception($"Could not execute '{info.HostFilename ?? options.Filename}': 0x{hr:X8}");
+				return (int)pid;
+			}
+			try {
+				if (OperatingSystem.IsLinux())
+					program = LinuxProgram.Start(CreateSuspendedProcess);
+				else
+					CreateSuspendedProcess();
 
-				hr = dbgShimState.RegisterForRuntimeStartup(pid, callback, IntPtr.Zero, out unregisterToken);
+				int hr = dbgShimState.RegisterForRuntimeStartup(pid, callback, IntPtr.Zero, out unregisterToken);
 				if (hr < 0)
 					throw new Exception($"RegisterForRuntimeStartup failed: 0x{hr:X8}");
 
@@ -487,22 +496,26 @@ namespace dndbg.Engine {
 				if (hr < 0)
 					throw new Exception($"ResumeProcess failed: 0x{hr:X8}");
 
-				while (!runtimeStarted.Wait(info.ConnectionTimeout)) {
+				var startedOrExited = program is null ? new[] { runtimeStarted.Task } : new[] { runtimeStarted.Task, program.Exited };
+				while (Task.WaitAny(startedOrExited, info.ConnectionTimeout) < 0) {
 					if (!keepWaiting())
 						throw new TimeoutException("Waiting for CoreCLR timed out");
 				}
+				if (!runtimeStarted.Task.IsCompleted)
+					throw new Exception(program!.GetStartupError());
 
 				var corDebug = ToCorDebug(pCordb, startupResult);
 				var clrInfos = GetCoreCLRInfos((int)pid, null, dbgShimState.Filename);
 				if (clrInfos.Length == 0)
 					throw new Exception("Process started but no CoreCLR found");
 				var clrInfo = clrInfos[0].CoreCLRTypeInfo;
-				var dbg = createDnDebugger(corDebug, clrInfo.CoreCLRFilename!, pid, clrInfo.Version);
+				var dbg = createDnDebugger(corDebug, clrInfo.CoreCLRFilename!, pid, clrInfo.Version, program);
 				error = false;
 				return dbg;
 			}
 			finally {
-				if (error && pid != 0)
+				// Another process can get the process id of a program that has ended
+				if (error && pid != 0 && program?.Exited.IsCompleted != true)
 					DnDebugger.KillProcess((int)pid);
 				continueRuntime.Set();
 				// Waits for a running callback to return
