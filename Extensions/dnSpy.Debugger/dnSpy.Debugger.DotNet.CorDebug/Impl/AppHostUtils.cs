@@ -77,6 +77,14 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			return true;
 		}
 
+		// Windows apphosts can't run on other operating systems, but the DLL next to them can run in the dotnet host
+		internal static bool TryGetWindowsAppHostDll(string filename, [NotNullWhen(true)] out string? dllFilename) {
+			dllFilename = null;
+			return !OperatingSystem.IsWindows() &&
+				PortableExecutableFileHelpers.IsExecutable(filename) &&
+				IsDotNetAppHostV1(filename, out dllFilename);
+		}
+
 		// Older .NET Core 3.0 previews
 		internal static bool IsDotNetBundleV1(string filename) {
 			try {

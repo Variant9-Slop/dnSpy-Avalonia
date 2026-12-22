@@ -41,11 +41,13 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 					if (pid == currentProcessId)
 						continue;
 					// Prevent slow exceptions by filtering out processes we can't access
-					using (var fh = NativeMethods.OpenProcess(NativeMethods.PROCESS_ALL_ACCESS, false, (uint)process.Id)) {
-						if (fh.IsInvalid)
-							continue;
+					if (OperatingSystem.IsWindows()) {
+						using (var fh = NativeMethods.OpenProcess(NativeMethods.PROCESS_ALL_ACCESS, false, (uint)process.Id)) {
+							if (fh.IsInvalid)
+								continue;
+						}
 					}
-					if (Environment.Is64BitOperatingSystem) {
+					if (OperatingSystem.IsWindows() && Environment.Is64BitOperatingSystem) {
 						try {
 							if (NativeMethods.IsWow64Process(process.Handle, out bool isWow64Process)) {
 								if ((IntPtr.Size == 4) != isWow64Process)

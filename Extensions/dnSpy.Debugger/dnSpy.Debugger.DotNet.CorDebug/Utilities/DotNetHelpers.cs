@@ -23,7 +23,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Text.RegularExpressions;
 using dndbg.COM.MetaHost;
 using dnlib.DotNet;
@@ -31,6 +30,7 @@ using dnlib.PE;
 using dnSpy.Debugger.DotNet.CorDebug.Native;
 using dnSpy.Debugger.Shared;
 using Microsoft.Win32;
+using static dndbg.Engine.CorDebugExtensions;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 	static class DotNetHelpers {
@@ -106,6 +106,17 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 					yield return Path.Combine(progDirX86, dotnetDirName);
 			}
 			else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+				var pathEnvVar = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+				foreach (var path in pathEnvVar.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries)) {
+					if (GetDotNetDirectory(path) is string dotNetDir)
+						yield return dotNetDir;
+				}
+				if (Environment.GetEnvironmentVariable("DOTNET_ROOT") is string dotNetRoot)
+					yield return dotNetRoot;
+				if (GetInstallLocationFromFile() is string installLocation)
+					yield return installLocation;
+
+				// Check default locations
 				yield return "/usr/share/dotnet/";
 				yield return "/usr/local/share/dotnet/";
 				yield return "/opt/dotnet/";
@@ -122,6 +133,29 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 				string? sharedPath = Path.GetDirectoryName(runtimePath);
 				if (Path.GetDirectoryName(sharedPath) is string dir)
 					yield return dir;
+			}
+		}
+
+		// The dotnet executable in the PATH is usually a symbolic link to the one in the installation directory
+		static string? GetDotNetDirectory(string path) {
+			try {
+				var file = new FileInfo(Path.Combine(path, DotNetExeName));
+				if (!file.Exists)
+					return null;
+				return Path.GetDirectoryName((file.ResolveLinkTarget(returnFinalTarget: true) ?? file).FullName);
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return null;
+			}
+		}
+
+		static string? GetInstallLocationFromFile() {
+			try {
+				using (var reader = File.OpenText("/etc/dotnet/install_location"))
+					return reader.ReadLine();
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return null;
 			}
 		}
 
@@ -148,7 +182,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 			if (File.Exists(path))
 				return path;
 			// If dnSpy is ran from source, the file will be located in a different directory
-			return Path.Combine(basePath, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", filename);
+			path = Path.Combine(basePath, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", filename);
+			// .NET built by a Linux distribution has the distribution's RID, eg. fedora.45-x64
+			if (OperatingSystem.IsLinux() && !File.Exists(path))
+				path = Path.Combine(basePath, "runtimes", "linux-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(), "native", filename);
+			return path;
 #else
 #error Unknown target framework
 #endif
@@ -204,9 +242,12 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 		public static IEnumerable<string> GetInstalledFrameworkVersions() {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHost);
+			if (hr < 0)
+				Marshal.ThrowExceptionForHR(hr);
+			var mh = (ICLRMetaHost)metaHost;
 
-			int hr = mh.EnumerateInstalledRuntimes(out var iter);
+			hr = mh.EnumerateInstalledRuntimes(out var iter);
 			if (hr < 0)
 				yield break;
 			for (;;) {
@@ -216,12 +257,13 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 
 				var rtInfo = (ICLRRuntimeInfo)obj;
 				uint chBuffer = 0;
-				var sb = new StringBuilder(300);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
-				sb.EnsureCapacity((int)chBuffer);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
+				var buffer = new char[300];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
+				if (buffer.Length < chBuffer)
+					buffer = new char[chBuffer];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
 
-				yield return sb.ToString();
+				yield return buffer.ToStringUntilNul();
 			}
 		}
 	}

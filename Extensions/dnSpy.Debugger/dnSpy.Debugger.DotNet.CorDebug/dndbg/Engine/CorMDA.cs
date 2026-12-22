@@ -18,7 +18,6 @@
 */
 
 using System;
-using System.Text;
 using dndbg.COM.CorDebug;
 
 namespace dndbg.Engine {
@@ -41,36 +40,36 @@ namespace dndbg.Engine {
 		public string? Name {
 			get {
 				int hr = obj.GetName(0, out uint cchName, null);
-				StringBuilder? sb = null;
+				char[]? buffer = null;
 				if (hr >= 0) {
-					sb = new StringBuilder((int)cchName);
-					hr = obj.GetName((uint)sb.Capacity, out cchName, sb);
+					buffer = new char[cchName];
+					hr = obj.GetName((uint)buffer.Length, out cchName, buffer);
 				}
-				return hr < 0 ? null : sb!.ToString();
+				return hr < 0 ? null : buffer!.ToStringUntilNul();
 			}
 		}
 
 		public string? Description {
 			get {
 				int hr = obj.GetDescription(0, out uint cchName, null);
-				StringBuilder? sb = null;
+				char[]? buffer = null;
 				if (hr >= 0) {
-					sb = new StringBuilder((int)cchName);
-					hr = obj.GetDescription((uint)sb.Capacity, out cchName, sb);
+					buffer = new char[cchName];
+					hr = obj.GetDescription((uint)buffer.Length, out cchName, buffer);
 				}
-				return hr < 0 ? null : sb!.ToString();
+				return hr < 0 ? null : buffer!.ToStringUntilNul();
 			}
 		}
 
 		public string? XML {
 			get {
 				int hr = obj.GetXML(0, out uint cchName, null);
-				StringBuilder? sb = null;
+				char[]? buffer = null;
 				if (hr >= 0) {
-					sb = new StringBuilder((int)cchName);
-					hr = obj.GetXML((uint)sb.Capacity, out cchName, sb);
+					buffer = new char[cchName];
+					hr = obj.GetXML((uint)buffer.Length, out cchName, buffer);
 				}
-				return hr < 0 ? null : sb!.ToString();
+				return hr < 0 ? null : buffer!.ToStringUntilNul();
 			}
 		}
 

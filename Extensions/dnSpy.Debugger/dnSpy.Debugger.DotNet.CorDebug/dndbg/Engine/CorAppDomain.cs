@@ -18,7 +18,6 @@
 */
 
 using System;
-using System.Text;
 using dndbg.COM.CorDebug;
 
 namespace dndbg.Engine {
@@ -39,11 +38,11 @@ namespace dndbg.Engine {
 			int hr = appDomain.GetName(0, out uint cchName, null);
 			if (hr < 0)
 				return null;
-			var sb = new StringBuilder((int)cchName);
-			hr = appDomain.GetName(cchName, out cchName, sb);
+			var name = new char[cchName];
+			hr = appDomain.GetName(cchName, out cchName, name);
 			if (hr < 0)
 				return null;
-			return sb.ToString();
+			return name.ToStringUntilNul();
 		}
 
 		public CorAppDomain(ICorDebugAppDomain appDomain)

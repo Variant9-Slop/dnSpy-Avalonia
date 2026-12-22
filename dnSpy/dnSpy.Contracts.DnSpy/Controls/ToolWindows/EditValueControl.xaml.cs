@@ -194,6 +194,9 @@ namespace dnSpy.Contracts.Controls.ToolWindows {
 
 		void RemoveEditControl() {
 			DisposeEditValue();
+			// Binding it again would rebuild the content, which can fail if it's called because the control got unloaded
+			if (readOnlyContentBinding is not null)
+				return;
 			ClearValue(ContentProperty);
 			readOnlyContentBinding = Bind(ContentProperty, this.GetObservable(ReadOnlyContentProperty));
 		}

@@ -19,27 +19,32 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Runtime.InteropServices;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Debugger.Attach;
 using dnSpy.Debugger.DotNet.CorDebug.Impl;
 using dnSpy.Debugger.DotNet.CorDebug.Impl.Attach;
 using dnSpy.Debugger.DotNet.CorDebug.Native;
 using DEMH = dndbg.COM.MetaHost;
+using static dndbg.Engine.CorDebugExtensions;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 	[ExportAttachProgramOptionsProviderFactory(PredefinedAttachProgramOptionsProviderNames.DotNetFramework)]
 	sealed class DotNetFrameworkAttachProgramOptionsProviderFactory : AttachProgramOptionsProviderFactory {
-		public override AttachProgramOptionsProvider? Create(bool allFactories) => new DotNetFrameworkAttachProgramOptionsProvider();
+		public override AttachProgramOptionsProvider? Create(bool allFactories) =>
+			OperatingSystem.IsWindows() ? new DotNetFrameworkAttachProgramOptionsProvider() : null;
 	}
 
 	sealed class DotNetFrameworkAttachProgramOptionsProvider : AttachProgramOptionsProvider {
 		public override IEnumerable<AttachProgramOptions> Create(AttachProgramOptionsProviderContext context) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var riid = typeof(DEMH.ICLRMetaHost).GUID;
-			var mh = (DEMH.ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHost);
+			if (hr < 0)
+				Marshal.ThrowExceptionForHR(hr);
+			var mh = (DEMH.ICLRMetaHost)metaHost;
 			foreach (var process in DebuggableProcesses.GetProcesses(context.ProcessIds, context.IsValidProcess, context.CancellationToken)) {
-				int hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
+				hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
 				if (hr >= 0) {
 					for (;;) {
 						context.CancellationToken.ThrowIfCancellationRequested();
@@ -49,12 +54,13 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 
 						var rtInfo = (DEMH.ICLRRuntimeInfo)obj;
 						uint chBuffer = 0;
-						var sb = new StringBuilder(300);
-						hr = rtInfo.GetVersionString(sb, ref chBuffer);
-						sb.EnsureCapacity((int)chBuffer);
-						hr = rtInfo.GetVersionString(sb, ref chBuffer);
+						var buffer = new char[300];
+						hr = rtInfo.GetVersionString(buffer, ref chBuffer);
+						if (buffer.Length < chBuffer)
+							buffer = new char[chBuffer];
+						hr = rtInfo.GetVersionString(buffer, ref chBuffer);
 
-						yield return new DotNetFrameworkAttachProgramOptions(process.Id, sb.ToString());
+						yield return new DotNetFrameworkAttachProgramOptions(process.Id, buffer.ToStringUntilNul());
 					}
 				}
 			}

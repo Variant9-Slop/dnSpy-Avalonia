@@ -20,7 +20,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Text;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaData;
 using dnlib.DotNet;
@@ -97,11 +96,11 @@ namespace dndbg.Engine {
 			int hr = assembly.GetName(0, out uint cchName, null);
 			if (hr < 0)
 				return null;
-			var sb = new StringBuilder((int)cchName);
-			hr = assembly.GetName(cchName, out cchName, sb);
+			var name = new char[cchName];
+			hr = assembly.GetName(cchName, out cchName, name);
 			if (hr < 0)
 				return null;
-			return sb.ToString();
+			return name.ToStringUntilNul();
 		}
 
 		public bool Equals(CorAssembly? other) => other is not null && RawObject == other.RawObject;

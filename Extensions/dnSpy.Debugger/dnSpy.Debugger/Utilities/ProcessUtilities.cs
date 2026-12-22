@@ -25,6 +25,9 @@ using dnSpy.Debugger.Native;
 namespace dnSpy.Debugger.Utilities {
 	static class ProcessUtilities {
 		public static int GetBitness(IntPtr hProcess) {
+			// Only processes with our bitness can be debugged
+			if (!OperatingSystem.IsWindows())
+				return IntPtr.Size * 8;
 			if (!Environment.Is64BitOperatingSystem) {
 				Debug.Assert(IntPtr.Size == 4);
 				return IntPtr.Size * 8;

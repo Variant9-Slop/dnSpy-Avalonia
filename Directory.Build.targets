@@ -4,6 +4,10 @@
          signature needs SHA-1, which some systems' OpenSSL rejects -->
     <PublicSign Condition=" '$(SignAssembly)' == 'true' ">true</PublicSign>
   </PropertyGroup>
+  <PropertyGroup Condition=" '$(MSBuildProjectName)' == 'ICSharpCode.Decompiler' ">
+    <!-- No assertions in Debug builds, see dnSpyEx/dnSpy#558 -->
+    <DisableImplicitConfigurationDefines Condition=" '$(Configuration)' == 'Debug' ">true</DisableImplicitConfigurationDefines>
+  </PropertyGroup>
   <ItemGroup>
     <!-- Remove unwanted files, eg. resources of unused files, unused native files -->
     <GarbageFile Include="cs\Microsoft.CodeAnalysis.Workspaces.Desktop.resources.dll" />

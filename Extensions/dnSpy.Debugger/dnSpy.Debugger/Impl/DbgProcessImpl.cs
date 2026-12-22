@@ -146,9 +146,13 @@ namespace dnSpy.Debugger.Impl {
 
 			const int dwDesiredAccess = NativeMethods.PROCESS_VM_OPERATION | NativeMethods.PROCESS_VM_READ |
 				NativeMethods.PROCESS_VM_WRITE | NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION;
-			hProcess = NativeMethods.OpenProcess(dwDesiredAccess, false, pid);
-			if (hProcess.IsInvalid)
-				throw new InvalidOperationException($"Couldn't open process {pid}, error: 0x{Marshal.GetLastWin32Error():X8}");
+			if (System.OperatingSystem.IsWindows()) {
+				hProcess = NativeMethods.OpenProcess(dwDesiredAccess, false, pid);
+				if (hProcess.IsInvalid)
+					throw new InvalidOperationException($"Couldn't open process {pid}, error: 0x{Marshal.GetLastWin32Error():X8}");
+			}
+			else
+				hProcess = new SafeProcessHandle();
 
 			Bitness = ProcessUtilities.GetBitness(hProcess.DangerousGetHandle());
 			Architecture = GetArchitecture(Bitness);
@@ -321,7 +325,6 @@ namespace dnSpy.Debugger.Impl {
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;
-			var hProcessLocal = hProcess.DangerousGetHandle();
 			ulong pageSize = (ulong)Environment.SystemPageSize;
 			while (count != 0) {
 				int len = (int)Math.Min((uint)pageSize, count);
@@ -331,9 +334,7 @@ namespace dnSpy.Debugger.Impl {
 				if ((ulong)len > pageSizeLeft)
 					len = (int)pageSizeLeft;
 
-				bool b = NativeMethods.ReadProcessMemory(hProcessLocal, (void*)address, dest, new IntPtr(len), out var sizeRead);
-
-				int read = !b ? 0 : (int)sizeRead.ToInt64();
+				int read = TryReadMemory(address, dest, len);
 				Debug.Assert(read <= len);
 				Debug.Assert(read == 0 || read == len);
 				if (read != len)
@@ -348,6 +349,48 @@ namespace dnSpy.Debugger.Impl {
 					break;
 				}
 			}
+		}
+
+		// Returns the number of bytes read. The caller must not read across a page boundary since it can fail
+		// if one of the pages isn't readable.
+		internal int TryReadMemory(ulong address, byte* destination, int size) {
+			if (hProcess.IsClosed)
+				return 0;
+			if (!hProcess.IsInvalid) {
+				bool b = NativeMethods.ReadProcessMemory(hProcess.DangerousGetHandle(), (void*)address, destination, new IntPtr(size), out var sizeRead);
+				return !b ? 0 : (int)sizeRead.ToInt64();
+			}
+			foreach (var engine in GetEngines()) {
+				int read = engine.ReadMemory(address, destination, size);
+				if (read != 0)
+					return read;
+			}
+			return 0;
+		}
+
+		// Returns the number of bytes written. The caller must not write across a page boundary.
+		internal int TryWriteMemory(ulong address, byte* source, int size) {
+			if (hProcess.IsClosed)
+				return 0;
+			if (!hProcess.IsInvalid) {
+				var hProcessLocal = hProcess.DangerousGetHandle();
+				bool restoreOldProtect = NativeMethods.VirtualProtectEx(hProcessLocal, (void*)address, new IntPtr(size), NativeMethods.PAGE_EXECUTE_READWRITE, out uint oldProtect);
+				bool b = NativeMethods.WriteProcessMemory(hProcessLocal, (void*)address, source, new IntPtr(size), out var sizeWritten);
+				if (restoreOldProtect)
+					NativeMethods.VirtualProtectEx(hProcessLocal, (void*)address, new IntPtr(size), oldProtect, out oldProtect);
+				return !b ? 0 : (int)sizeWritten.ToInt64();
+			}
+			foreach (var engine in GetEngines()) {
+				int written = engine.WriteMemory(address, source, size);
+				if (written != 0)
+					return written;
+			}
+			return 0;
+		}
+
+		DbgEngine[] GetEngines() {
+			lock (lockObj)
+				return engineInfos.Select(a => a.Engine).ToArray();
 		}
 
 		unsafe void Clear(byte* destination, int size) => Memset.Clear(destination, 0, size);
@@ -374,7 +417,6 @@ namespace dnSpy.Debugger.Impl {
 
 			ulong endAddr = Bitness == 32 ? (ulong)uint.MaxValue + 1 : 0UL;
 			uint count = (uint)size;
-			var hProcessLocal = hProcess.DangerousGetHandle();
 			ulong pageSize = (ulong)Environment.SystemPageSize;
 			while (count != 0) {
 				int len = (int)Math.Min((uint)pageSize, count);
@@ -384,10 +426,7 @@ namespace dnSpy.Debugger.Impl {
 				if ((ulong)len > pageSizeLeft)
 					len = (int)pageSizeLeft;
 
-				bool restoreOldProtect = NativeMethods.VirtualProtectEx(hProcessLocal, (void*)address, new IntPtr(len), NativeMethods.PAGE_EXECUTE_READWRITE, out uint oldProtect);
-				NativeMethods.WriteProcessMemory(hProcessLocal, (void*)address, src, new IntPtr(len), out var sizeWritten);
-				if (restoreOldProtect)
-					NativeMethods.VirtualProtectEx(hProcessLocal, (void*)address, new IntPtr(len), oldProtect, out oldProtect);
+				TryWriteMemory(address, src, len);
 
 				address += (ulong)len;
 				count -= (uint)len;
@@ -541,8 +580,10 @@ namespace dnSpy.Debugger.Impl {
 		}
 		bool shouldDetach;
 
-		internal int GetExitCode() {
-			if (NativeMethods.GetExitCodeProcess(hProcess.DangerousGetHandle(), out int processExitCode))
+		internal int GetExitCode(int engineExitCode) {
+			if (!System.OperatingSystem.IsWindows())
+				return engineExitCode;
+			if (!hProcess.IsInvalid && NativeMethods.GetExitCodeProcess(hProcess.DangerousGetHandle(), out int processExitCode))
 				return processExitCode;
 			return -1;
 		}

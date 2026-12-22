@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -46,6 +47,7 @@ namespace dndbg.Engine {
 		readonly List<(DnModule module, CorClass cls)> customNotificationList;
 		PipeReaderInfo? outputPipe;
 		PipeReaderInfo? errorPipe;
+		LinuxProgram? linuxProgram;
 		DebugOptions debugOptions;
 
 		sealed class StepInfo {
@@ -83,6 +85,11 @@ namespace dndbg.Engine {
 				return DebuggerProcessState.Running;
 			}
 		}
+
+		/// <summary>
+		/// Exit code of the program if it was started on Linux and has ended, or null if it isn't known
+		/// </summary>
+		public int? LinuxExitCode { get; private set; }
 
 		public void SetProcessTerminated() => forceProcessTerminated = true;
 		bool forceProcessTerminated;
@@ -218,7 +225,10 @@ namespace dndbg.Engine {
 		static ICorDebug CreateCorDebug(string debuggeeVersion, out string clrPath) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHost);
+			if (hr < 0)
+				Marshal.ThrowExceptionForHR(hr);
+			var mh = (ICLRMetaHost)metaHost;
 
 			riid = typeof(ICLRRuntimeInfo).GUID;
 			var rtInfo = (ICLRRuntimeInfo)mh.GetRuntime(debuggeeVersion, ref riid);
@@ -231,17 +241,18 @@ namespace dndbg.Engine {
 
 		static string GetCLRPathDesktop(ICLRRuntimeInfo rtInfo, string debuggeeVersion) {
 			uint chBuffer = 0;
-			var sb = new StringBuilder(300);
-			int hr = rtInfo.GetRuntimeDirectory(sb, ref chBuffer);
-			sb.EnsureCapacity((int)chBuffer);
-			hr = rtInfo.GetRuntimeDirectory(sb, ref chBuffer);
+			var buffer = new char[300];
+			int hr = rtInfo.GetRuntimeDirectory(buffer, ref chBuffer);
+			if (buffer.Length < chBuffer)
+				buffer = new char[chBuffer];
+			hr = rtInfo.GetRuntimeDirectory(buffer, ref chBuffer);
 
 			string[] files;
 			if (debuggeeVersion.StartsWith("v2."))
 				files = clrFiles_v2;
 			else
 				files = clrFiles_v4;
-			var basePath = sb.ToString();
+			var basePath = buffer.ToStringUntilNul();
 			if (basePath.Length != 0) {
 				foreach (var file in files) {
 					var filename = Path.Combine(basePath, file);
@@ -1047,6 +1058,7 @@ namespace dndbg.Engine {
 			if (!hasTerminated) {
 				hasTerminated = true;
 				corDebug.Terminate();
+				LinuxExitCode = linuxProgram?.WaitForExit();
 				ResetDebuggerStates();
 				CallOnProcessStateChanged();
 				foreach (var kv in stepInfos)
@@ -1107,9 +1119,10 @@ namespace dndbg.Engine {
 			var pipeInfo = CreatePipes(options);
 			try {
 				var dbg2 = CoreCLRHelper.CreateDnDebugger(options, clrType, pipeInfo.outputPipe?.DangerousGetClientHandle() ?? default,
-					pipeInfo.errorPipe?.DangerousGetClientHandle() ?? default, () => false, (cd, coreclrFilename, pid, version) => {
+					pipeInfo.errorPipe?.DangerousGetClientHandle() ?? default, () => false, (cd, coreclrFilename, pid, version, linuxProgram) => {
 					var dbg = new DnDebugger(cd, options.DebugOptions!, options.DebugMessageDispatcher!, coreclrFilename, null, version, isAttach: false);
 					(dbg.outputPipe, dbg.errorPipe) = pipeInfo;
+					dbg.linuxProgram = linuxProgram;
 					if (options.BreakProcessKind != BreakProcessKind.None)
 						new BreakProcessHelper(dbg, options.BreakProcessKind);
 					cd.DebugActiveProcess((int)pid, 0, out var comProcess);
@@ -1166,6 +1179,12 @@ namespace dndbg.Engine {
 		}
 
 		public event EventHandler<RedirectedOutputEventArgs>? OnRedirectedOutput;
+
+		/// <summary>
+		/// Starts raising <see cref="OnRedirectedOutput"/> for a program started on Linux, first with what it has already written
+		/// </summary>
+		public void StartLinuxOutput() => linuxProgram?.SetOutputHandler(e => OnRedirectedOutput?.Invoke(this, e));
+
 		async void ReadPipesAsync() {
 			var waitTasks = new Task[2];
 			var outputPipe = this.outputPipe!;
@@ -1296,9 +1315,12 @@ namespace dndbg.Engine {
 		static IEnumerable<(string versionString, ICLRRuntimeInfo rtInfo)> GetCLRRuntimeInfos(Process process) {
 			var clsid = new Guid("9280188D-0E8E-4867-B30C-7FA83884E8DE");
 			var riid = typeof(ICLRMetaHost).GUID;
-			var mh = (ICLRMetaHost)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+			int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHost);
+			if (hr < 0)
+				Marshal.ThrowExceptionForHR(hr);
+			var mh = (ICLRMetaHost)metaHost;
 
-			int hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
+			hr = mh.EnumerateLoadedRuntimes(process.Handle, out var iter);
 			if (hr < 0)
 				yield break;
 			for (;;) {
@@ -1308,12 +1330,13 @@ namespace dndbg.Engine {
 
 				var rtInfo = (ICLRRuntimeInfo)obj;
 				uint chBuffer = 0;
-				var sb = new StringBuilder(300);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
-				sb.EnsureCapacity((int)chBuffer);
-				hr = rtInfo.GetVersionString(sb, ref chBuffer);
+				var buffer = new char[300];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
+				if (buffer.Length < chBuffer)
+					buffer = new char[chBuffer];
+				hr = rtInfo.GetVersionString(buffer, ref chBuffer);
 
-				yield return (sb.ToString(), rtInfo);
+				yield return (buffer.ToStringUntilNul(), rtInfo);
 			}
 		}
 
@@ -1639,8 +1662,12 @@ namespace dndbg.Engine {
 					hr = process.CorProcess.RawObject.Terminate(uint.MaxValue);
 					if (hr != 0) {
 						Debug.Assert(hr == CordbgErrors.CORDBG_E_UNRECOVERABLE_ERROR || hr == CordbgErrors.CORDBG_E_PROCESS_NOT_SYNCHRONIZED);
-						bool b = NativeMethods.TerminateProcess(process.CorProcess.Handle, uint.MaxValue);
-						Debug.Assert(b);
+						if (OperatingSystem.IsWindows()) {
+							bool b = NativeMethods.TerminateProcess(process.CorProcess.Handle, uint.MaxValue);
+							Debug.Assert(b);
+						}
+						else
+							KillProcess(process.ProcessId);
 						forceNotify = true;
 					}
 				}
@@ -1650,6 +1677,16 @@ namespace dndbg.Engine {
 			if (forceNotify) {
 				// Make sure listeners get notified of the termination
 				ProcessesTerminated();
+			}
+		}
+
+		internal static void KillProcess(int pid) {
+			try {
+				using (var process = Process.GetProcessById(pid))
+					process.Kill();
+			}
+			catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is Win32Exception) {
+				// It has already exited or can't be killed
 			}
 		}
 

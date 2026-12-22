@@ -19,7 +19,6 @@
 
 using System;
 using System.Runtime.InteropServices;
-using System.Text;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaHost;
 using dnSpy.Debugger.DotNet.CorDebug.Utilities;
@@ -38,30 +37,33 @@ namespace dndbg.Engine {
 			try {
 				var clsid = new Guid("2EBCD49A-1B47-4A61-B13A-4A03701E594B");
 				var riid = typeof(ICLRMetaHostPolicy).GUID;
-				var mhp = (ICLRMetaHostPolicy)NativeMethods.CLRCreateInstance(ref clsid, ref riid);
+				int hr = NativeMethods.CLRCreateInstance(ref clsid, ref riid, out object metaHostPolicy);
+				if (hr < 0)
+					Marshal.ThrowExceptionForHR(hr);
+				var mhp = (ICLRMetaHostPolicy)metaHostPolicy;
 
 				// GetRequestedRuntime() automatically reads the *.config file if it exists so
 				// we don't need to send in a stream with its contents.
 				const IStream? configStream = null;
 				const int STRING_LEN = 1024;
-				var sbVersion = new StringBuilder(STRING_LEN);
-				uint versionLength = (uint)sbVersion.Capacity;
-				var sbImageVersion = new StringBuilder(STRING_LEN);
-				uint imageVersionLength = (uint)sbImageVersion.Capacity;
+				var version = new char[STRING_LEN];
+				uint versionLength = (uint)version.Length;
+				var imageVersion = new char[STRING_LEN];
+				uint imageVersionLength = (uint)imageVersion.Length;
 				riid = typeof(ICLRRuntimeInfo).GUID;
 
 				mhp.GetRequestedRuntime(
 						METAHOST_POLICY_FLAGS.METAHOST_POLICY_HIGHCOMPAT,
 						filename,
 						configStream,
-						sbVersion,
+						version,
 						ref versionLength,
-						sbImageVersion,
+						imageVersion,
 						ref imageVersionLength,
 						out uint configFlags,
 						ref riid);
 
-				return sbVersion.ToString();
+				return version.ToStringUntilNul();
 			}
 			catch (COMException) {
 			}

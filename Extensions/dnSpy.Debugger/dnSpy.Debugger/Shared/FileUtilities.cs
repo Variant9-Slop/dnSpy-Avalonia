@@ -87,9 +87,41 @@ namespace dnSpy.Debugger.Shared {
 		public static int GetNativeFileBitness(string file) {
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 				return GetPeFileBitness(file);
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+				return GetElfFileBitness(file);
 
 			Debug.Fail("Unsupported OS");
 			throw new InvalidOperationException("Unsupported OS");
+		}
+
+		/// <summary>
+		/// Checks if we're running on Linux and the file is a native Linux executable or library
+		/// </summary>
+		/// <param name="file">Filename</param>
+		/// <returns></returns>
+		public static bool IsLinuxExecutable(string file) {
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !File.Exists(file))
+				return false;
+			try {
+				return GetElfFileBitness(file) != -1;
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return false;
+			}
+		}
+
+		static int GetElfFileBitness(string file) {
+			using (var f = File.OpenRead(file)) {
+				var r = new BinaryReader(f);
+				if (r.ReadUInt32() != 0x464C457F)
+					return -1;
+				// EI_CLASS
+				switch (r.ReadByte()) {
+				case 1:		return 32;
+				case 2:		return 64;
+				default:	return -1;
+				}
+			}
 		}
 
 		static int GetPeFileBitness(string file) {

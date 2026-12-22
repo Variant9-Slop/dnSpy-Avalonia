@@ -74,7 +74,7 @@ namespace dnSpy.Debugger.Impl {
 
 		readonly object lockObj;
 		readonly DbgRuntimeImpl runtime;
-		readonly SafeAccessTokenHandle hThread;
+		readonly SafeAccessTokenHandle? hThread;
 		readonly HashSet<DbgObject> autoCloseObjects;
 		DbgAppDomainImpl? appDomain;
 		string kind;
@@ -97,7 +97,8 @@ namespace dnSpy.Debugger.Impl {
 			this.suspendedCount = suspendedCount;
 			this.state = state ?? emptyState;
 			const int dwDesiredAccess = NativeMethods.THREAD_QUERY_INFORMATION;
-			hThread = NativeMethods.OpenThread(dwDesiredAccess, false, (uint)id);
+			if (OperatingSystem.IsWindows())
+				hThread = NativeMethods.OpenThread(dwDesiredAccess, false, (uint)id);
 		}
 
 		public override event PropertyChangedEventHandler? PropertyChanged;
@@ -205,7 +206,7 @@ namespace dnSpy.Debugger.Impl {
 		}
 
 		internal int GetExitCode() {
-			if (NativeMethods.GetExitCodeThread(hThread.DangerousGetHandle(), out int threadExitCode))
+			if (hThread is not null && NativeMethods.GetExitCodeThread(hThread.DangerousGetHandle(), out int threadExitCode))
 				return threadExitCode;
 			return -1;
 		}
@@ -267,7 +268,7 @@ namespace dnSpy.Debugger.Impl {
 		}
 
 		protected override void CloseCore(DbgDispatcher dispatcher) {
-			hThread.Dispose();
+			hThread?.Dispose();
 			DbgObject[] objsToClose;
 			lock (lockObj) {
 				objsToClose = autoCloseObjects.Count == 0 ? Array.Empty<DbgObject>() : autoCloseObjects.ToArray();

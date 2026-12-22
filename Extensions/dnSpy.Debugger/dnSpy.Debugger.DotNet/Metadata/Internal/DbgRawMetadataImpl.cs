@@ -102,9 +102,13 @@ namespace dnSpy.Debugger.DotNet.Metadata.Internal {
 
 			try {
 				// Prevent allocation on the LOH. We'll also be able to free the memory as soon as it's not needed.
-				address = NativeMethods.VirtualAlloc(IntPtr.Zero, new IntPtr(moduleSize), NativeMethods.MEM_COMMIT, NativeMethods.PAGE_READWRITE);
-				if (address == IntPtr.Zero)
-					throw new OutOfMemoryException();
+				if (OperatingSystem.IsWindows()) {
+					address = NativeMethods.VirtualAlloc(IntPtr.Zero, new IntPtr(moduleSize), NativeMethods.MEM_COMMIT, NativeMethods.PAGE_READWRITE);
+					if (address == IntPtr.Zero)
+						throw new OutOfMemoryException();
+				}
+				else
+					address = (IntPtr)NativeMemory.Alloc((nuint)moduleSize);
 				process.ReadMemory(moduleAddress, address.ToPointer(), size);
 				(metadataAddress, metadataSize) = GetMetadataInfo();
 			}
@@ -181,11 +185,15 @@ namespace dnSpy.Debugger.DotNet.Metadata.Internal {
 			ForceDispose();
 		}
 
-		internal void ForceDispose() {
+		internal unsafe void ForceDispose() {
 			GC.SuppressFinalize(this);
 			if (process is not null && address != IntPtr.Zero && Interlocked.Exchange(ref freedAddress, 1) == 0) {
-				bool b = NativeMethods.VirtualFree(address, IntPtr.Zero, NativeMethods.MEM_RELEASE);
-				Debug.Assert(b);
+				if (OperatingSystem.IsWindows()) {
+					bool b = NativeMethods.VirtualFree(address, IntPtr.Zero, NativeMethods.MEM_RELEASE);
+					Debug.Assert(b);
+				}
+				else
+					NativeMemory.Free((void*)address);
 			}
 			if (process is null) {
 				try {

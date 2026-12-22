@@ -47,7 +47,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			callDispatcherRunEvent = new AutoResetEvent(false);
 			debuggerThread = new Thread(() => DebuggerThreadProc(autoResetEvent));
 			debuggerThread.IsBackground = true;
-			debuggerThread.SetApartmentState(ApartmentState.STA);
+			if (OperatingSystem.IsWindows())
+				debuggerThread.SetApartmentState(ApartmentState.STA);
 			debuggerThread.Start();
 
 			try {

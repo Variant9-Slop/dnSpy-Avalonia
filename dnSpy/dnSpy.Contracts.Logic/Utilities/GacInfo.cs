@@ -335,7 +335,8 @@ namespace dnSpy.Contracts.Utilities {
 				if (info.Version == majorVersion)
 					return GetAssemblies(info);
 			}
-			Debug.Fail("Invalid version");
+			// There's no GAC if neither .NET Framework nor Mono is installed
+			Debug.Assert(majorVersion == 2 || majorVersion == 4, "Invalid version");
 			return Array.Empty<GacFileInfo>();
 		}
 

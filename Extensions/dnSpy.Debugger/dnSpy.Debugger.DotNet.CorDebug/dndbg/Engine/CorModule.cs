@@ -19,7 +19,6 @@
 
 using System;
 using System.IO;
-using System.Text;
 using System.Threading;
 using dndbg.COM.CorDebug;
 using dndbg.COM.MetaData;
@@ -154,11 +153,11 @@ namespace dndbg.Engine {
 			int hr = module.GetName(0, out uint cchName, null);
 			if (hr < 0)
 				return null;
-			var sb = new StringBuilder((int)cchName);
-			hr = module.GetName(cchName, out cchName, sb);
+			var name = new char[cchName];
+			hr = module.GetName(cchName, out cchName, name);
 			if (hr < 0)
 				return null;
-			return sb.ToString();
+			return name.ToStringUntilNul();
 		}
 
 		public CorFunction? GetFunctionFromToken(uint token) {
