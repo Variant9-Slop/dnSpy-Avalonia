@@ -550,8 +550,9 @@ namespace dnSpy.Tabs {
 				return;
 
 			if (tabControl.Items.Count == 1) {
-				tabControl.Items.RemoveAt(index);
+				// Unselect it first: a removed item keeps its IsSelected value
 				tabControl.SelectedIndex = -1;
+				tabControl.Items.RemoveAt(index);
 			}
 			else if (index == 0) {
 				tabControl.SelectedIndex = index + 1;
