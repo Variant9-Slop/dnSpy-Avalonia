@@ -428,6 +428,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="9,0,9,1" />
+        <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="ItemContainerTheme" Value="{StaticResource ToolBarMenuItem}" />
         <Setter Property="Template">
             <ControlTemplate>
