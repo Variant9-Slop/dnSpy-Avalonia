@@ -1,10 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
-<!-- Target dir is the same as dnSpy.exe so we'll overwrite some files when creating
-a self-contained .NET app (System.Security.Permissions (wrong lower version), WindowsBase
-(wrong file (15KB, should be 1.1MB))).
-
-The workaround is to add WindowsDesktop above.
--->
+<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\..\DnSpyCommon.props" />
 
@@ -22,9 +16,6 @@ The workaround is to add WindowsDesktop above.
     <OutputType>Exe</OutputType>
     <Prefer32Bit>false</Prefer32Bit>
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
-    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
   </PropertyGroup>
 
   <ItemGroup>

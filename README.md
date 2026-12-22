@@ -11,7 +11,7 @@ Known differences with dnSpyEx:
 - Extensions from dnSpy or dnSpyEx are not compatible and will need to be rewritten to target this fork
 - There are minor visual differences, such as text lines being 1px taller or menus/drop-downs not having shadows
 - `ImageList` resources, TIFF images and JPEG XR images are not supported
-- Some projects are not ported yet, including `dnSpy.Console` and the example plugins
+- The example plugins are not ported yet
 
 Additionally, on the Linux build:
 - .NET Framework programs cannot be debugged, though you may have some success under Wine
