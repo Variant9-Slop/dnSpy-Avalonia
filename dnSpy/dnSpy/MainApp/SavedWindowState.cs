@@ -21,6 +21,7 @@ using System;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Settings;
 
@@ -89,8 +90,9 @@ namespace dnSpy.MainApp {
 				window.WindowState = settings.WindowState;
 			window.IsFullScreen = settings.IsFullScreen;
 			window.Opened += Window_Opened;
-			window.PositionChanged += (s, e) => UpdateNormalBounds();
-			window.Resized += (s, e) => UpdateNormalBounds();
+			// When the window is maximized, Windows reports its new position and size before its new state
+			window.PositionChanged += (s, e) => Dispatcher.UIThread.Post(UpdateNormalBounds);
+			window.Resized += (s, e) => Dispatcher.UIThread.Post(UpdateNormalBounds);
 		}
 
 		void Window_Opened(object? sender, EventArgs e) {
