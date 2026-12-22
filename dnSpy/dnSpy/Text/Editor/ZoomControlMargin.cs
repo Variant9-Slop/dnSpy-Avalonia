@@ -23,7 +23,10 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Styling;
 using dnSpy.Contracts.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Editor.OptionsExtensionMethods;
@@ -66,7 +69,11 @@ namespace dnSpy.Text.Editor {
 			wpfTextViewHost.TextView.Options.OptionChanged += Options_OptionChanged;
 
 			IsEditable = true;
-			ItemsSource = CreateZoomLevelItems();
+			ItemsSource = zoomLevels;
+			// The drop-down shows the numbers; the text box shows the selected one as a percentage
+			TextSearch.SetTextBinding(this, CompiledBinding.Create<double, double>(a => a, converter: zoomLevelConverter, converterCulture: CultureInfo.CurrentUICulture));
+			// Its items have no space above and below the text
+			Styles.Add(new Style(a => a.OfType<ComboBoxItem>()) { Setters = { new Setter(PaddingProperty, new Thickness(4, 0)) } });
 			MinHeight = 0;
 			Margin = new Thickness(0);
 			Width = 60;
@@ -76,12 +83,6 @@ namespace dnSpy.Text.Editor {
 		void UpdateVisibility() => IsVisible = Enabled;
 
 		static readonly double[] zoomLevels = new double[] { 20, 50, 70, 100, 150, 200, 400 };
-		static string[] CreateZoomLevelItems() {
-			var items = new string[zoomLevels.Length];
-			for (int i = 0; i < items.Length; i++)
-				items[i] = zoomLevelConverter.Convert(zoomLevels[i], typeof(string), null, CultureInfo.CurrentUICulture) as string ?? zoomLevels[i].ToString("F0");
-			return items;
-		}
 
 		public ITextViewMargin? GetTextViewMargin(string marginName) =>
 			StringComparer.OrdinalIgnoreCase.Equals(PredefinedMarginNames.ZoomControl, marginName) ? this : null;
@@ -122,6 +123,7 @@ namespace dnSpy.Text.Editor {
 			if (Enabled) {
 				if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Enter) {
 					TryUpdateZoomLevel();
+					IsDropDownOpen = false;
 					wpfTextViewHost.TextView.VisualElement.Focus();
 					e.Handled = true;
 					return;
@@ -131,6 +133,7 @@ namespace dnSpy.Text.Editor {
 					if (originalZoomLevel is not null)
 						TextViewZoomLevel = originalZoomLevel.Value;
 					UpdateTextWithZoomLevel();
+					IsDropDownOpen = false;
 					wpfTextViewHost.TextView.VisualElement.Focus();
 					e.Handled = true;
 					return;

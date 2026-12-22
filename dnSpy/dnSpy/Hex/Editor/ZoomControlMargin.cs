@@ -23,7 +23,10 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Styling;
 using dnSpy.Contracts.Hex.Editor;
 using dnSpy.Contracts.Hex.Editor.OptionsExtensionMethods;
 using dnSpy.Contracts.Hex.Operations;
@@ -58,18 +61,16 @@ namespace dnSpy.Hex.Editor {
 			protected override Type StyleKeyOverride => typeof(ComboBox);
 
 			static readonly double[] zoomLevels = new double[] { 20, 50, 70, 100, 150, 200, 400 };
-			static string[] CreateZoomLevelItems() {
-				var items = new string[zoomLevels.Length];
-				for (int i = 0; i < items.Length; i++)
-					items[i] = zoomLevelConverter.Convert(zoomLevels[i], typeof(string), null, CultureInfo.CurrentUICulture) as string ?? zoomLevels[i].ToString("F0");
-				return items;
-			}
 
 			readonly ZoomControlMargin owner;
 			public TheZoomControl(ZoomControlMargin owner) {
 				this.owner = owner;
 				IsEditable = true;
-				ItemsSource = CreateZoomLevelItems();
+				ItemsSource = zoomLevels;
+				// The drop-down shows the numbers; the text box shows the selected one as a percentage
+				TextSearch.SetTextBinding(this, CompiledBinding.Create<double, double>(a => a, converter: zoomLevelConverter, converterCulture: CultureInfo.CurrentUICulture));
+				// Its items have no space above and below the text
+				Styles.Add(new Style(a => a.OfType<ComboBoxItem>()) { Setters = { new Setter(PaddingProperty, new Thickness(4, 0)) } });
 				IsVisibleInWindowChanged += ZoomControlMargin_IsVisibleInWindowChanged;
 			}
 
@@ -112,6 +113,7 @@ namespace dnSpy.Hex.Editor {
 				if (owner.Enabled) {
 					if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.Enter) {
 						TryUpdateZoomLevel();
+						IsDropDownOpen = false;
 						owner.wpfHexViewHost.HexView.VisualElement.Focus();
 						e.Handled = true;
 						return;
@@ -121,6 +123,7 @@ namespace dnSpy.Hex.Editor {
 						if (originalZoomLevel is not null)
 							HexViewZoomLevel = originalZoomLevel.Value;
 						UpdateTextWithZoomLevel();
+						IsDropDownOpen = false;
 						owner.wpfHexViewHost.HexView.VisualElement.Focus();
 						e.Handled = true;
 						return;
