@@ -31,7 +31,7 @@ namespace dnSpy.Text.Formatting {
 		readonly LinePartsCollection linePartsCollection;
 		public int Length => linePartsCollection.Length;
 		readonly string text;
-		int maxLengthLeft;
+		int endColumn;
 		int linePartIndex;
 		int totalBadChars;
 
@@ -42,7 +42,7 @@ namespace dnSpy.Text.Formatting {
 
 		public TextRun GetTextRun(int textSourceCharacterIndex) {
 			var linePart = linePartsCollection.GetLinePartFromColumn(textSourceCharacterIndex, ref linePartIndex);
-			if (linePart is null)
+			if (linePart is null || textSourceCharacterIndex >= endColumn)
 				return endOfLine;
 			var part = linePart.Value;
 			if (part.AdornmentElement is not null)
@@ -52,8 +52,8 @@ namespace dnSpy.Text.Formatting {
 				int baseOffset = part.Span.Start + offs;
 				int length = part.ColumnLength - offs;
 				Debug.Assert(length >= 0);
-				if (length > maxLengthLeft)
-					length = maxLengthLeft;
+				if (length > endColumn - textSourceCharacterIndex)
+					length = endColumn - textSourceCharacterIndex;
 				var text = this.text;
 				for (int i = 0; i < length; i++) {
 					uint cp = text[baseOffset + i];
@@ -68,7 +68,7 @@ namespace dnSpy.Text.Formatting {
 						totalBadChars++;
 						Debug.Assert(totalBadChars <= WpfUnicodeUtils.MAX_BAD_CHARS);
 						if (totalBadChars == WpfUnicodeUtils.MAX_BAD_CHARS) {
-							maxLengthLeft = i;
+							endColumn = textSourceCharacterIndex + i;
 							length = i;
 							break;
 						}
@@ -76,7 +76,6 @@ namespace dnSpy.Text.Formatting {
 				}
 				if (length == 0)
 					return endOfLine;
-				maxLengthLeft -= length;
 				return new TextCharacters(text.AsMemory(baseOffset, length), part.TextRunProperties!);
 			}
 		}
@@ -104,6 +103,19 @@ namespace dnSpy.Text.Formatting {
 
 		public SnapshotPoint ConvertColumnToBufferPosition(int column) => linePartsCollection.ConvertColumnToBufferPosition(column);
 
+		/// <summary>
+		/// Gets the character at a column, or 0 if it's in an adornment or past the end of the text
+		/// </summary>
+		/// <param name="column">Column</param>
+		/// <param name="linePartsIndex">Index of the line part to search first, updated by this method</param>
+		/// <returns></returns>
+		public char GetCharacter(int column, ref int linePartsIndex) {
+			var linePart = linePartsCollection.GetLinePartFromColumn(column, ref linePartsIndex);
+			if (linePart is null || linePart.Value.AdornmentElement is not null)
+				return '\0';
+			return text[linePart.Value.Span.Start + column - linePart.Value.Column];
+		}
+
 		public int GetColumnOfFirstNonWhitespace() {
 			int column = 0;
 			foreach (var part in linePartsCollection.LineParts) {
@@ -120,8 +132,8 @@ namespace dnSpy.Text.Formatting {
 			return column;
 		}
 
-		public void SetMaxLineLength(int maxLineLength) {
-			maxLengthLeft = maxLineLength;
+		public void SetEndColumn(int endColumn) {
+			this.endColumn = endColumn;
 			totalBadChars = 0;
 		}
 	}

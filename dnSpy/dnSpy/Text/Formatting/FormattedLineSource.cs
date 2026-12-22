@@ -105,7 +105,6 @@ namespace dnSpy.Text.Formatting {
 			var textSource = new LinePartsTextSource(linePartsCollection);
 			var lines = new Collection<IFormattedLine>();
 
-			TextLineBreak? previousLineBreak = null;
 			double autoIndent = BaseIndentation;
 			int column = 0;
 			int linePartsIndex = 0;
@@ -117,12 +116,9 @@ namespace dnSpy.Text.Formatting {
 					TextAndAdornmentSequencer.BufferGraph.CreateMappingPoint(textSource.ConvertColumnToBufferPosition(column), PointTrackingMode.Negative), lineSegment)
 					?? defaultTextParagraphProperties;
 
-				// An infinite width doesn't wrap (a width of 0 would wrap at every opportunity)
-				double paragraphWidth = WordWrapWidth == 0 ? double.PositiveInfinity : Math.Max(1, WordWrapWidth - autoIndent - wrapGlyphWidth);
-
-				textSource.SetMaxLineLength(MAX_LINE_LENGTH);
-				// Never null: the text source always returns at least an end-of-line run
-				var textLine = textFormatter.FormatLine(textSource, column, paragraphWidth, paragraphProperties, previousLineBreak)!;
+				var textLine = WordWrapWidth == 0 ?
+					FormatLine(textSource, column, column + MAX_LINE_LENGTH, double.PositiveInfinity, paragraphProperties) :
+					FormatWrappedLine(textSource, column, linePartsIndex, Math.Max(1, WordWrapWidth - autoIndent - wrapGlyphWidth), paragraphProperties);
 
 				int startColumn = column;
 				int length = textLine.GetLength(textSource.EndOfLine);
@@ -175,11 +171,75 @@ namespace dnSpy.Text.Formatting {
 					// Base indentation should always be included
 					autoIndent += BaseIndentation;
 				}
-
-				previousLineBreak = textLine.TextLineBreak;
 			}
 
 			return lines;
+		}
+
+		// Formats the text up to maxEndColumn, or less if it doesn't fit. An infinite width doesn't wrap (a width of 0 would wrap
+		// at every opportunity).
+		TextLine FormatLine(LinePartsTextSource textSource, int column, int maxEndColumn, double width, TextParagraphProperties paragraphProperties) {
+			textSource.SetEndColumn(maxEndColumn);
+			// Never null: the text source always returns at least an end-of-line run
+			return textFormatter.FormatLine(textSource, column, width, paragraphProperties)!;
+		}
+
+		TextLine FormatWrappedLine(LinePartsTextSource textSource, int column, int linePartsIndex, double width, TextParagraphProperties paragraphProperties) {
+			// The formatter reads all text it can get, so it only gets a bit more than what fits in a row, or more if that isn't enough
+			for (int maxLength = (int)Math.Min(MAX_LINE_LENGTH, width / ColumnWidth + 32); ; maxLength = Math.Min(MAX_LINE_LENGTH, maxLength * 2)) {
+				int maxEndColumn = column + maxLength;
+				// The formatter can wrap inside whitespace if it's at the end of the text
+				int index = linePartsIndex;
+				while (char.IsWhiteSpace(textSource.GetCharacter(maxEndColumn - 1, ref index)))
+					maxEndColumn++;
+
+				var textLine = FormatLine(textSource, column, maxEndColumn, width, paragraphProperties);
+				int endColumn = column + textLine.GetLength(textSource.EndOfLine);
+				if (endColumn >= textSource.Length)
+					return textLine;
+				if (endColumn != maxEndColumn || maxLength == MAX_LINE_LENGTH) {
+					int wrapColumn = GetWrapColumn(textSource, column, endColumn, linePartsIndex, width - textLine.WidthIncludingTrailingWhitespace, paragraphProperties);
+					if (wrapColumn == endColumn)
+						return textLine;
+					textLine.Dispose();
+					return FormatLine(textSource, column, wrapColumn, double.PositiveInfinity, paragraphProperties);
+				}
+				textLine.Dispose();
+			}
+		}
+
+		// Gets the column where the row wraps, which is the formatter's (endColumn) or one of WordWrapUtilities' opportunities
+		int GetWrapColumn(LinePartsTextSource textSource, int startColumn, int endColumn, int linePartsIndex, double remainingWidth, TextParagraphProperties paragraphProperties) {
+			int wrapColumn = startColumn;
+			char prev = '\0';
+			char next = textSource.GetCharacter(startColumn, ref linePartsIndex);
+			for (int column = startColumn + 1; column <= endColumn; column++) {
+				prev = next;
+				next = textSource.GetCharacter(column, ref linePartsIndex);
+				if (WordWrapUtilities.CanWrapBetween(prev, next))
+					wrapColumn = column;
+			}
+			// The formatter splits a word only if it found no other place to wrap the row
+			if (!WordWrapUtilities.CanFormatterWrapBetween(prev, next))
+				return wrapColumn == startColumn ? endColumn : wrapColumn;
+
+			wrapColumn = endColumn;
+			// There can be more than one character per column if the font is proportional
+			int maxEndColumn = (int)Math.Min(textSource.Length, endColumn + 2 * remainingWidth / ColumnWidth);
+			TextLine? remainingLine = null;
+			for (int column = endColumn + 1; column < maxEndColumn; column++) {
+				prev = next;
+				next = textSource.GetCharacter(column, ref linePartsIndex);
+				if (WordWrapUtilities.CanWrapBetween(prev, next)) {
+					remainingLine ??= FormatLine(textSource, endColumn, maxEndColumn, double.PositiveInfinity, paragraphProperties);
+					// Text that fits exactly can be a bit wider because of rounding errors
+					if (remainingLine.GetDistanceFromCharacterHit(new CharacterHit(column)) > remainingWidth + 0.01)
+						break;
+					wrapColumn = column;
+				}
+			}
+			remainingLine?.Dispose();
+			return wrapColumn;
 		}
 
 		LinePartsCollection CreateLinePartsCollection(ITextAndAdornmentCollection coll, SnapshotSpan lineExtent) {
