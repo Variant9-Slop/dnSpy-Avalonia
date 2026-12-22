@@ -2,6 +2,9 @@
   "solution": {
     "path": "dnSpy.sln",
     "projects": [
+      "Build\\AppHostPatcher\\AppHostPatcher.csproj",
+      "Build\\ConvertToNetstandardReferences\\ConvertToNetstandardReferences.csproj",
+      "Build\\MakeEverythingPublic\\MakeEverythingPublic.csproj",
       "Build\\WpfIconsToAvalonia\\WpfIconsToAvalonia.csproj",
       "dnSpy\\dnSpy-x86\\dnSpy-x86.csproj",
       "dnSpy\\dnSpy.Contracts.Debugger.DotNet.CorDebug\\dnSpy.Contracts.Debugger.DotNet.CorDebug.csproj",
@@ -27,6 +30,7 @@
       "Extensions\\dnSpy.Analyzer\\dnSpy.Analyzer.csproj",
       "Extensions\\dnSpy.AsmEditor\\dnSpy.AsmEditor.csproj",
       "Extensions\\dnSpy.BamlDecompiler\\dnSpy.BamlDecompiler.csproj",
+      "Extensions\\dnSpy.Debugger\\AppHostInfoGenerator\\AppHostInfoGenerator.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.CorDebug\\dnSpy.Debugger.DotNet.CorDebug.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Dac\\dnSpy.Debugger.DotNet.Dac.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Interpreter\\dnSpy.Debugger.DotNet.Interpreter.csproj",
