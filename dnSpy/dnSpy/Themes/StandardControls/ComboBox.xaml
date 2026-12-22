@@ -131,10 +131,8 @@
                                           HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
                                           VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
                                           IsScrollChainingEnabled="False">
-                                <Grid Background="{DynamicResource CommonControlsComboBoxListBackground}">
-                                    <ItemsPresenter Name="PART_ItemsPresenter"
-                                                    ItemsPanel="{TemplateBinding ItemsPanel}" />
-                                </Grid>
+                                <ItemsPresenter Name="PART_ItemsPresenter"
+                                                ItemsPanel="{TemplateBinding ItemsPanel}" />
                             </ScrollViewer>
                         </Border>
                     </Popup>
@@ -156,13 +154,6 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsComboBoxBorderDisabled}" />
             </Style>
         </Style>
-        <Style Selector="^:dropdownopen">
-            <Setter Property="Background" Value="{DynamicResource CommonControlsComboBoxBackgroundPressed}" />
-            <Setter Property="Foreground" Value="{DynamicResource CommonControlsComboBoxTextPressed}" />
-            <Style Selector="^ /template/ Border#Border">
-                <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsComboBoxBorderPressed}" />
-            </Style>
-        </Style>
         <Style Selector="^[IsEditable=False]:focus-within:not(:dropdownopen) /template/ Border#SelectedContentBorder">
             <Setter Property="Background" Value="{DynamicResource CommonControlsComboBoxListItemBackgroundHover}" />
         </Style>
@@ -181,7 +172,8 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsComboBoxBorderHover}" />
             </Style>
         </Style>
-        <Style Selector="^:focus-within">
+        <!-- An open drop-down has the focus, but it's another window, so it doesn't set the combo box's focus-within -->
+        <Style Selector="^:focus-within, ^:dropdownopen">
             <Setter Property="Background" Value="{DynamicResource CommonControlsComboBoxBackgroundFocused}" />
             <Setter Property="Foreground" Value="{DynamicResource CommonControlsComboBoxTextFocused}" />
             <Style Selector="^ /template/ ToggleButton#DropDownButton">
@@ -193,7 +185,7 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsComboBoxBorderFocused}" />
             </Style>
         </Style>
-        <Style Selector="^[IsEditable=True]:focus-within">
+        <Style Selector="^[IsEditable=True]:focus-within, ^[IsEditable=True]:dropdownopen">
             <Setter Property="Background" Value="{DynamicResource CommonControlsTextBoxBackground}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CommonControlsTextBoxBorder}" />
             <Setter Property="Foreground" Value="{DynamicResource CommonControlsTextBoxText}" />
