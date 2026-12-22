@@ -210,7 +210,10 @@
         </Setter>
     </ControlTheme>
 
-    <!-- Expanders: the header is a circle with an arrow, pointing in the expand direction -->
+    <!--
+        Expanders: the header is a circle with an arrow, pointing in the expand direction. The arrow's size includes its
+        stroke, which Path doesn't measure, so the arrow is centered in the circle.
+    -->
     <ControlTheme x:Key="ExpanderDownHeaderStyle" TargetType="ToggleButton">
         <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="Template">
@@ -231,6 +234,8 @@
                                   VerticalAlignment="Center"
                                   Stroke="{DynamicResource Expander.Static.Arrow.Stroke}"
                                   StrokeThickness="2"
+                                  Width="9"
+                                  Height="7"
                                   Data="M 1,1.5 L 4.5,5 L 8,1.5" />
                         </Grid>
                         <ContentPresenter Name="PART_ContentPresenter"
@@ -246,7 +251,7 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:checked /template/ Path#arrow">
-            <Setter Property="Data" Value="M 1,4.5  L 4.5,1  L 8,4.5" />
+            <Setter Property="Data" Value="M 1,5.5  L 4.5,2  L 8,5.5" />
         </Style>
         <Style Selector="^:pointerover">
             <Style Selector="^ /template/ Ellipse#circle">
@@ -301,6 +306,8 @@
                                   VerticalAlignment="Center"
                                   Stroke="{DynamicResource Expander.Static.Arrow.Stroke}"
                                   StrokeThickness="2"
+                                  Width="9"
+                                  Height="7"
                                   Data="M 1,1.5 L 4.5,5 L 8,1.5" />
                         </Grid>
                         <ContentPresenter Name="PART_ContentPresenter"
@@ -316,7 +323,7 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:checked /template/ Path#arrow">
-            <Setter Property="Data" Value="M 1,4.5  L 4.5,1  L 8,4.5" />
+            <Setter Property="Data" Value="M 1,5.5  L 4.5,2  L 8,5.5" />
         </Style>
         <Style Selector="^:pointerover">
             <Style Selector="^ /template/ Ellipse#circle">
@@ -371,6 +378,8 @@
                                   VerticalAlignment="Center"
                                   Stroke="{DynamicResource Expander.Static.Arrow.Stroke}"
                                   StrokeThickness="2"
+                                  Width="9"
+                                  Height="7"
                                   Data="M 1,1.5 L 4.5,5 L 8,1.5" />
                         </Grid>
                         <ContentPresenter Name="PART_ContentPresenter"
@@ -386,7 +395,7 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:checked /template/ Path#arrow">
-            <Setter Property="Data" Value="M 1,4.5  L 4.5,1  L 8,4.5" />
+            <Setter Property="Data" Value="M 1,5.5  L 4.5,2  L 8,5.5" />
         </Style>
         <Style Selector="^:pointerover">
             <Style Selector="^ /template/ Ellipse#circle">
@@ -441,6 +450,8 @@
                                   VerticalAlignment="Center"
                                   Stroke="{DynamicResource Expander.Static.Arrow.Stroke}"
                                   StrokeThickness="2"
+                                  Width="9"
+                                  Height="7"
                                   Data="M 1,1.5 L 4.5,5 L 8,1.5" />
                         </Grid>
                         <ContentPresenter Name="PART_ContentPresenter"
@@ -456,7 +467,7 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:checked /template/ Path#arrow">
-            <Setter Property="Data" Value="M 1,4.5  L 4.5,1  L 8,4.5" />
+            <Setter Property="Data" Value="M 1,5.5  L 4.5,2  L 8,5.5" />
         </Style>
         <Style Selector="^:pointerover">
             <Style Selector="^ /template/ Ellipse#circle">
