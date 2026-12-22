@@ -1,3 +1,32 @@
+# dnSpyEx for Avalonia
+
+This is an unofficial fork of [dnSpyEx](https://github.com/dnSpyEx/dnSpy) that replaces the Windows-only WPF UI with [Avalonia](https://avaloniaui.net) and updates it to work on Linux.
+
+This fork is designed to mimic the original UI/UX as closely as possible, so on Windows it should behave almost identical to dnSpyEx. On Linux, some features may be unsupported. macOS is untested but should build and run, though debugging is unlikely to work.
+
+This project is currently up-to-date with dnSpyEx v6.6.0 and does not accept external contributions. Issues with this fork should be reported here, not upstream.
+
+Known differences with dnSpyEx:
+- Does not build for .NET Framework, though you can still load and debug .NET Framework binaries on Windows
+- Extensions from dnSpy or dnSpyEx are not compatible and will need to be rewritten to target this fork
+- There are minor visual differences, such as text lines being 1px taller or menus/drop-downs not having shadows
+- `ImageList` resources, TIFF images and JPEG XR images are not supported
+- Some projects are not ported yet, including `dnSpy.Console` and the example plugins
+
+Additionally, on the Linux build:
+- .NET Framework programs cannot be debugged, though you may have some success under Wine
+- Unity games can likely not be debugged
+- .NET Framework, WPF (including XAML) may be not be decompiled as well, since their assemblies are not automatically loaded
+- Debugger CLI programs can't read keyboard input (yet)
+- The Threads window shows less accurate or no categories for certain threads
+- A single dnSpyEx process can only debug a single .NET runtime version, ever. If you debug a .NET 8 binary, you need to restart dnSpyEx before debugging a .NET 10 binary.
+
+To build it, install the .NET 10 SDK and build `dnSpy.Ported.slnf` as a normal .NET program. If you use Nix, you can run the flake with `nix run github:variant9-slop/dnspy-avalonia`. If you use a window manager such as Hyprland or Niri or otherwise experience problems with window decorations, you can turn of client-side window decorations in the settings.
+
+Below follows the original README from dnSpyEx.
+
+---
+
 # dnSpyEx
 
 dnSpyEx is an unofficial continuation of the [dnSpy](https://github.com/dnSpy/dnSpy) project which is a debugger and .NET assembly editor. You can use it to edit and debug assemblies even if you don't have any source code available. Main features:
