@@ -33,16 +33,22 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 		public override ulong PageSize => (ulong)Environment.SystemPageSize;
 
 		readonly DbgProcessImpl process;
+		readonly LinuxMemoryAreas memoryAreas;
 
 		public DbgProcessHexBufferStream(DbgProcessImpl process) {
 			this.process = process ?? throw new ArgumentNullException(nameof(process));
 			// User mode addresses are at most 48 bits
 			Span = HexSpan.FromBounds(HexPosition.Zero, process.Bitness == 32 ? uint.MaxValue + 1UL : 1UL << 48);
 			Name = $"<MEMORY: pid {process.Id}>";
+			memoryAreas = new LinuxMemoryAreas(process.Id, Span.End);
 		}
 
-		// The engine can't tell which pages are mapped. Read() returns 0 if a page can't be read.
-		public override HexSpanInfo GetSpanInfo(HexPosition position) => GetSpanInfo(position, Span);
+		// If the memory areas aren't known, all of the address space is data. Read() returns 0 if a page can't be read.
+		public override HexSpanInfo GetSpanInfo(HexPosition position) {
+			if (position < Span.End && memoryAreas.TryGetSpanInfo(position) is HexSpanInfo info)
+				return info;
+			return GetSpanInfo(position, Span);
+		}
 
 		public override HexPosition Read(HexPosition position, byte[] destination, long destinationIndex, long length) {
 			long total = 0;
