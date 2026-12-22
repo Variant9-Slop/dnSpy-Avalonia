@@ -394,7 +394,7 @@ namespace dnSpy.AsmEditor.MethodBody {
 				});
 			}
 
-			ctxMenu.Placement = PlacementMode.Bottom;
+			ctxMenu.Placement = PlacementMode.BottomEdgeAlignedLeft;
 			ctxMenu.PlacementTarget = parameter as Control;
 			ctxMenu.Open(parameter as Control);
 		}

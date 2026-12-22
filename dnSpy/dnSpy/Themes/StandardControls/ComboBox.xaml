@@ -115,7 +115,7 @@
                                  IsVisible="{TemplateBinding IsEditable}" />
                     </Grid>
                     <Popup Name="PART_Popup"
-                           Placement="Bottom"
+                           Placement="BottomEdgeAlignedLeft"
                            MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
                            MaxHeight="{TemplateBinding MaxDropDownHeight}"
                            IsLightDismissEnabled="True"
