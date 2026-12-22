@@ -28,6 +28,7 @@
       "Extensions\\dnSpy.AsmEditor\\dnSpy.AsmEditor.csproj",
       "Extensions\\dnSpy.BamlDecompiler\\dnSpy.BamlDecompiler.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.CorDebug\\dnSpy.Debugger.DotNet.CorDebug.csproj",
+      "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Dac\\dnSpy.Debugger.DotNet.Dac.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Interpreter\\dnSpy.Debugger.DotNet.Interpreter.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Metadata\\dnSpy.Debugger.DotNet.Metadata.csproj",
       "Extensions\\dnSpy.Debugger\\dnSpy.Debugger.DotNet.Mono\\dnSpy.Debugger.DotNet.Mono.csproj",

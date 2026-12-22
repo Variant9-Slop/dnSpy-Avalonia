@@ -21,28 +21,26 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using dnSpy.Contracts.Disassembly;
-using Microsoft.Diagnostics.Runtime;
+using dnSpy.Debugger.DotNet.Dac;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 	sealed class ClrDacImpl : ClrDac {
-		DataTarget dataTarget;
-		ClrRuntime clrRuntime;
+		DacProcess dacProcess;
 		IClrDacDebugger clrDacDebugger;
-		readonly Dictionary<int, ClrThread> toClrThread;
+		readonly Dictionary<int, DacThread> toClrThread;
 		bool toClrThreadInitd;
 
-		public ClrDacImpl(DataTarget dataTarget, ClrRuntime clrRuntime, IClrDacDebugger clrDacDebugger) {
-			this.dataTarget = dataTarget ?? throw new ArgumentNullException(nameof(dataTarget));
-			this.clrRuntime = clrRuntime ?? throw new ArgumentNullException(nameof(clrRuntime));
+		public ClrDacImpl(DacProcess dacProcess, IClrDacDebugger clrDacDebugger) {
+			this.dacProcess = dacProcess ?? throw new ArgumentNullException(nameof(dacProcess));
 			this.clrDacDebugger = clrDacDebugger ?? throw new ArgumentNullException(nameof(clrDacDebugger));
-			toClrThread = new Dictionary<int, ClrThread>();
+			toClrThread = new Dictionary<int, DacThread>();
 			clrDacDebugger.ClrDacPaused += ClrDacDebugger_ClrDacPaused;
 			clrDacDebugger.ClrDacRunning += ClrDacDebugger_ClrDacRunning;
 			clrDacDebugger.ClrDacTerminated += ClrDacDebugger_ClrDacTerminated;
 		}
 
 		void Flush() {
-			clrRuntime.Flush();
+			dacProcess.Flush();
 			toClrThread.Clear();
 			toClrThreadInitd = false;
 		}
@@ -55,9 +53,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			clrDacDebugger.ClrDacRunning -= ClrDacDebugger_ClrDacRunning;
 			clrDacDebugger.ClrDacTerminated -= ClrDacDebugger_ClrDacTerminated;
 			Flush();
-			dataTarget.Dispose();
-			dataTarget = null!;
-			clrRuntime = null!;
+			dacProcess.Dispose();
+			dacProcess = null!;
 			clrDacDebugger = null!;
 		}
 
@@ -65,11 +62,9 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			if (!toClrThreadInitd) {
 				toClrThreadInitd = true;
 				Debug.Assert(toClrThread.Count == 0);
-				foreach (var thread in clrRuntime.Threads) {
-					if (thread.OSThreadId == 0)
-						continue;
-					Debug.Assert(!toClrThread.ContainsKey((int)thread.OSThreadId));
-					toClrThread[(int)thread.OSThreadId] = thread;
+				foreach (var thread in dacProcess.GetThreads()) {
+					Debug.Assert(!toClrThread.ContainsKey(thread.OSThreadId));
+					toClrThread[thread.OSThreadId] = thread;
 				}
 			}
 			if (toClrThread.TryGetValue(tid, out var thread2))
@@ -77,29 +72,30 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			return null;
 		}
 
-		ClrDacThreadInfo CreateClrDacThreadInfo(ClrThread thread) {
+		ClrDacThreadInfo CreateClrDacThreadInfo(DacThread thread) {
 			var flags = ClrDacThreadFlags.None;
-			if (thread.IsFinalizer) flags |= ClrDacThreadFlags.IsFinalizer;
-			if (thread.IsAlive) flags |= ClrDacThreadFlags.IsAlive;
-			if (clrRuntime.ServerGC && thread.IsGC) flags |= ClrDacThreadFlags.IsGC;
-			if (thread.IsDebuggerHelper) flags |= ClrDacThreadFlags.IsDebuggerHelper;
-			if (thread.IsThreadpoolTimer) flags |= ClrDacThreadFlags.IsThreadpoolTimer;
-			if (thread.IsThreadpoolCompletionPort) flags |= ClrDacThreadFlags.IsThreadpoolCompletionPort;
-			if (thread.IsThreadpoolWorker) flags |= ClrDacThreadFlags.IsThreadpoolWorker;
-			if (thread.IsThreadpoolWait) flags |= ClrDacThreadFlags.IsThreadpoolWait;
-			if (thread.IsThreadpoolGate) flags |= ClrDacThreadFlags.IsThreadpoolGate;
-			if (thread.IsSuspendingEE) flags |= ClrDacThreadFlags.IsSuspendingEE;
-			if (thread.IsShutdownHelper) flags |= ClrDacThreadFlags.IsShutdownHelper;
-			if (thread.IsAbortRequested) flags |= ClrDacThreadFlags.IsAbortRequested;
-			if (thread.IsAborted) flags |= ClrDacThreadFlags.IsAborted;
-			if (thread.IsGCSuspendPending) flags |= ClrDacThreadFlags.IsGCSuspendPending;
-			if (thread.IsUserSuspended) flags |= ClrDacThreadFlags.IsUserSuspended;
-			if (thread.IsDebugSuspended) flags |= ClrDacThreadFlags.IsDebugSuspended;
-			if (thread.IsBackground) flags |= ClrDacThreadFlags.IsBackground;
-			if (thread.IsUnstarted) flags |= ClrDacThreadFlags.IsUnstarted;
-			if (thread.IsCoInitialized) flags |= ClrDacThreadFlags.IsCoInitialized;
-			if (thread.IsSTA) flags |= ClrDacThreadFlags.IsSTA;
-			if (thread.IsMTA) flags |= ClrDacThreadFlags.IsMTA;
+			var dacFlags = thread.Flags;
+			if ((dacFlags & DacThreadFlags.IsFinalizer) != 0) flags |= ClrDacThreadFlags.IsFinalizer;
+			if ((dacFlags & DacThreadFlags.IsAlive) != 0) flags |= ClrDacThreadFlags.IsAlive;
+			if (dacProcess.IsServerGC && (dacFlags & DacThreadFlags.IsGC) != 0) flags |= ClrDacThreadFlags.IsGC;
+			if ((dacFlags & DacThreadFlags.IsDebuggerHelper) != 0) flags |= ClrDacThreadFlags.IsDebuggerHelper;
+			if ((dacFlags & DacThreadFlags.IsThreadpoolTimer) != 0) flags |= ClrDacThreadFlags.IsThreadpoolTimer;
+			if ((dacFlags & DacThreadFlags.IsThreadpoolCompletionPort) != 0) flags |= ClrDacThreadFlags.IsThreadpoolCompletionPort;
+			if ((dacFlags & DacThreadFlags.IsThreadpoolWorker) != 0) flags |= ClrDacThreadFlags.IsThreadpoolWorker;
+			if ((dacFlags & DacThreadFlags.IsThreadpoolWait) != 0) flags |= ClrDacThreadFlags.IsThreadpoolWait;
+			if ((dacFlags & DacThreadFlags.IsThreadpoolGate) != 0) flags |= ClrDacThreadFlags.IsThreadpoolGate;
+			if ((dacFlags & DacThreadFlags.IsSuspendingEE) != 0) flags |= ClrDacThreadFlags.IsSuspendingEE;
+			if ((dacFlags & DacThreadFlags.IsShutdownHelper) != 0) flags |= ClrDacThreadFlags.IsShutdownHelper;
+			if ((dacFlags & DacThreadFlags.IsAbortRequested) != 0) flags |= ClrDacThreadFlags.IsAbortRequested;
+			if ((dacFlags & DacThreadFlags.IsAborted) != 0) flags |= ClrDacThreadFlags.IsAborted;
+			if ((dacFlags & DacThreadFlags.IsGCSuspendPending) != 0) flags |= ClrDacThreadFlags.IsGCSuspendPending;
+			if ((dacFlags & DacThreadFlags.IsUserSuspended) != 0) flags |= ClrDacThreadFlags.IsUserSuspended;
+			if ((dacFlags & DacThreadFlags.IsDebugSuspended) != 0) flags |= ClrDacThreadFlags.IsDebugSuspended;
+			if ((dacFlags & DacThreadFlags.IsBackground) != 0) flags |= ClrDacThreadFlags.IsBackground;
+			if ((dacFlags & DacThreadFlags.IsUnstarted) != 0) flags |= ClrDacThreadFlags.IsUnstarted;
+			if ((dacFlags & DacThreadFlags.IsCoInitialized) != 0) flags |= ClrDacThreadFlags.IsCoInitialized;
+			if ((dacFlags & DacThreadFlags.IsSTA) != 0) flags |= ClrDacThreadFlags.IsSTA;
+			if ((dacFlags & DacThreadFlags.IsMTA) != 0) flags |= ClrDacThreadFlags.IsMTA;
 			return new ClrDacThreadInfo(thread.ManagedThreadId, flags);
 		}
 
@@ -110,27 +106,27 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 				return false;
 			}
 
-			string name;
+			string? name;
 
-			name = clrRuntime.GetJitHelperFunctionName(address);
+			name = dacProcess.GetJitHelperName(address);
 			if (name is not null) {
 				result = new SymbolResolverResult(SymbolKind.Function, name, address);
 				return true;
 			}
 
-			name = clrRuntime.GetMethodTableName(address);
+			name = dacProcess.GetMethodTableName(address);
 			if (name is not null) {
 				result = new SymbolResolverResult(SymbolKind.Data, "methodtable(" + name + ")", address);
 				return true;
 			}
 
-			var method = clrRuntime.GetMethodByAddress(address);
-			if (method is null && (address & ((uint)clrRuntime.PointerSize - 1)) == 0) {
-				if (clrRuntime.ReadPointer(address, out ulong newAddress) && newAddress >= MIN_ADDR)
-					method = clrRuntime.GetMethodByAddress(newAddress);
+			var method = dacProcess.GetMethodByAddress(address);
+			if (method is null && (address & ((uint)dacProcess.PointerSize - 1)) == 0) {
+				if (dacProcess.TryReadPointer(address, out ulong newAddress) && newAddress >= MIN_ADDR)
+					method = dacProcess.GetMethodByAddress(newAddress);
 			}
 			if (method is not null) {
-				result = new SymbolResolverResult(SymbolKind.Function, method.ToString()!, address);
+				result = new SymbolResolverResult(SymbolKind.Function, method.Signature, address);
 				return true;
 			}
 

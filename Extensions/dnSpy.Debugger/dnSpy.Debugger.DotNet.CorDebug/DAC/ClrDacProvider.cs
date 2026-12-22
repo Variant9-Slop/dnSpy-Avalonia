@@ -20,8 +20,7 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
-using System.IO;
-using Microsoft.Diagnostics.Runtime;
+using dnSpy.Debugger.DotNet.Dac;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 	abstract class ClrDacProvider {
@@ -39,48 +38,10 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 		}
 
 		ClrDac? CreateCore(int pid, string clrPath, IClrDacDebugger clrDacDebugger) {
-			DataTarget? dataTarget = null;
-			bool failed = true;
-			try {
-				// The timeout isn't used if Passive is used
-				dataTarget = DataTarget.AttachToProcess(pid, 0, AttachFlag.Passive);
-				var clrInfo = GetClrInfo(dataTarget, clrPath);
-				if (clrInfo is null)
-					return null;
-
-				// Use this overload to make sure it doesn't try to download the dac file which
-				// will block this thread for several seconds or much longer.
-				var clrRuntime = clrInfo.CreateRuntime(clrInfo.LocalMatchingDac);
-
-				var clrDac = new ClrDacImpl(dataTarget, clrRuntime, clrDacDebugger);
-				failed = false;
-				return clrDac;
-			}
-			catch (ClrDiagnosticsException) {
+			var dacProcess = DacProcess.TryOpen(pid, clrPath);
+			if (dacProcess is null)
 				return null;
-			}
-			catch (IOException) {
-				return null;
-			}
-			catch (InvalidOperationException) {
-				return null;
-			}
-			finally {
-				if (failed)
-					dataTarget?.Dispose();
-			}
-		}
-
-		static ClrInfo? GetClrInfo(DataTarget dt, string clrPath) {
-			foreach (var clrInfo in dt.ClrVersions) {
-				if (!StringComparer.OrdinalIgnoreCase.Equals(clrInfo.ModuleInfo.FileName, clrPath))
-					continue;
-				Debug.Assert(File.Exists(clrInfo.LocalMatchingDac));
-				if (!File.Exists(clrInfo.LocalMatchingDac))
-					continue;
-				return clrInfo;
-			}
-			return null;
+			return new ClrDacImpl(dacProcess, clrDacDebugger);
 		}
 	}
 }
