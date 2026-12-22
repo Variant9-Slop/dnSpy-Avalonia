@@ -96,7 +96,7 @@ namespace dnSpy.Debugger.Attach {
 
 			var process = processProvider.GetProcess(attachProgramOptions.ProcessId);
 			if (process is not null) {
-				if (attachProgramOptions.CommandLine is null)
+				if (attachProgramOptions.CommandLine is null && System.OperatingSystem.IsWindows())
 					commandLine = Win32CommandLineProvider.TryGetCommandLine(process.Handle);
 				if (attachProgramOptions.Title is null)
 					title = process.MainWindowTitle;

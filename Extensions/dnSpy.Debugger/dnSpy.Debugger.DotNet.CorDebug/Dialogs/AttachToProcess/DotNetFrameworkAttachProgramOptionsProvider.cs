@@ -31,7 +31,8 @@ using static dndbg.Engine.CorDebugExtensions;
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.AttachToProcess {
 	[ExportAttachProgramOptionsProviderFactory(PredefinedAttachProgramOptionsProviderNames.DotNetFramework)]
 	sealed class DotNetFrameworkAttachProgramOptionsProviderFactory : AttachProgramOptionsProviderFactory {
-		public override AttachProgramOptionsProvider? Create(bool allFactories) => new DotNetFrameworkAttachProgramOptionsProvider();
+		public override AttachProgramOptionsProvider? Create(bool allFactories) =>
+			OperatingSystem.IsWindows() ? new DotNetFrameworkAttachProgramOptionsProvider() : null;
 	}
 
 	sealed class DotNetFrameworkAttachProgramOptionsProvider : AttachProgramOptionsProvider {

@@ -76,6 +76,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		readonly DbgModuleMemoryRefreshedNotifier2 dbgModuleMemoryRefreshedNotifier;
 		DnDebugger dnDebugger;
 		SafeHandle hProcess_debuggee;
+		volatile CorProcess? corProcess;
 		DbgObjectFactory objectFactory;
 		readonly Dictionary<DnAppDomain, DbgEngineAppDomain> toEngineAppDomain;
 		readonly Dictionary<CorModule, DbgEngineModule> toEngineModule;
@@ -151,8 +152,10 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 			switch (e.Kind) {
 			case DebugCallbackKind.CreateProcess:
 				var cp = (CreateProcessDebugCallbackEventArgs)e;
-				int pid = cp.CorProcess?.ProcessId ?? -1;
-				hProcess_debuggee = Native.NativeMethods.OpenProcess(Native.NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)pid);
+				corProcess = cp.CorProcess;
+				int pid = corProcess?.ProcessId ?? -1;
+				if (OperatingSystem.IsWindows())
+					hProcess_debuggee = Native.NativeMethods.OpenProcess(Native.NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)pid);
 				SendMessage(new DbgMessageConnected(pid, GetMessageFlags()));
 				e.AddPauseReason(DebuggerPauseReason.Other);
 				break;
@@ -780,7 +783,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 					dbgOptions.DebugOptions.NGENPolicy = CorDebugNGENPolicy.DISABLE_LOCAL_NIC;
 
 				dbgOptions.DebugOptions.DebugOptionsProvider = new DebugOptionsProviderImpl(debuggerSettings);
-				if (debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(options.Filename))
+				// dbgshim can't redirect the output off Windows
+				if (OperatingSystem.IsWindows() && debuggerSettings.RedirectGuiConsoleOutput && PortableExecutableFileHelpers.IsGuiApp(options.Filename))
 					dbgOptions.RedirectConsoleOutput = true;
 
 				redirectConsoleOutput = dbgOptions.RedirectConsoleOutput;
@@ -1017,6 +1021,18 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				CloseDotNetValues_CorDebug();
 			}
 			dnDebugger.Continue();
+		}
+
+		public override unsafe int ReadMemory(ulong address, void* destination, int size) {
+			int sizeRead = 0;
+			corProcess?.ReadMemory(address, destination, size, out sizeRead);
+			return sizeRead;
+		}
+
+		public override unsafe int WriteMemory(ulong address, void* source, int size) {
+			int sizeWritten = 0;
+			corProcess?.WriteMemory(address, source, size, out sizeWritten);
+			return sizeWritten;
 		}
 
 		public override void Terminate() => CorDebugThread(TerminateCore);

@@ -24,6 +24,7 @@ using System.Diagnostics;
 using System.Linq;
 using dnSpy.Contracts.Debugger;
 using dnSpy.Contracts.Hex;
+using dnSpy.Debugger.Impl;
 using dnSpy.Debugger.Native;
 using dnSpy.Debugger.UI;
 using Microsoft.Win32.SafeHandles;
@@ -198,11 +199,20 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 			uiDispatcher.VerifyAccess();
 			if (added) {
 				foreach (var p in processes) {
-					const int dwDesiredAccess = NativeMethods.PROCESS_VM_OPERATION | NativeMethods.PROCESS_VM_READ |
-						NativeMethods.PROCESS_VM_WRITE | NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION;
-					var processHandle = NativeMethods.OpenProcess(dwDesiredAccess, false, (int)p.Id);
-					Debug.Assert(!processHandle.IsInvalid);
-					var stream = CreateHexBufferStream_UI(processHandle.DangerousGetHandle());
+					SafeProcessHandle processHandle;
+					HexSimpleBufferStream processStream;
+					if (OperatingSystem.IsWindows()) {
+						const int dwDesiredAccess = NativeMethods.PROCESS_VM_OPERATION | NativeMethods.PROCESS_VM_READ |
+							NativeMethods.PROCESS_VM_WRITE | NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION;
+						processHandle = NativeMethods.OpenProcess(dwDesiredAccess, false, (int)p.Id);
+						Debug.Assert(!processHandle.IsInvalid);
+						processStream = hexBufferStreamFactoryService.CreateSimpleProcessStream(processHandle.DangerousGetHandle());
+					}
+					else {
+						processHandle = new SafeProcessHandle();
+						processStream = new DbgProcessHexBufferStream((DbgProcessImpl)p);
+					}
+					var stream = hexBufferStreamFactoryService.CreateCached(processStream, disposeStream: true);
 					processInfos.Add(new ProcessInfo(p, stream, processHandle));
 				}
 			}
@@ -238,13 +248,6 @@ namespace dnSpy.Debugger.ToolWindows.Memory {
 				if (bufferState.Process is null)
 					bufferState.SetUnderlyingStream(info.Stream, info.Process);
 			}
-		}
-
-		// UI thread
-		HexCachedBufferStream CreateHexBufferStream_UI(IntPtr processHandle) {
-			uiDispatcher.VerifyAccess();
-			var processStream = hexBufferStreamFactoryService.CreateSimpleProcessStream(processHandle);
-			return hexBufferStreamFactoryService.CreateCached(processStream, disposeStream: true);
 		}
 
 		// UI thread

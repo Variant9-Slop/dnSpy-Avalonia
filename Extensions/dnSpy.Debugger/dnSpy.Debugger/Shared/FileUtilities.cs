@@ -87,9 +87,25 @@ namespace dnSpy.Debugger.Shared {
 		public static int GetNativeFileBitness(string file) {
 			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 				return GetPeFileBitness(file);
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+				return GetElfFileBitness(file);
 
 			Debug.Fail("Unsupported OS");
 			throw new InvalidOperationException("Unsupported OS");
+		}
+
+		static int GetElfFileBitness(string file) {
+			using (var f = File.OpenRead(file)) {
+				var r = new BinaryReader(f);
+				if (r.ReadUInt32() != 0x464C457F)
+					return -1;
+				// EI_CLASS
+				switch (r.ReadByte()) {
+				case 1:		return 32;
+				case 2:		return 64;
+				default:	return -1;
+				}
+			}
 		}
 
 		static int GetPeFileBitness(string file) {

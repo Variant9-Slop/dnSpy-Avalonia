@@ -168,7 +168,7 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 		// UI thread
 		ThreadPriority CalculateThreadPriority_UI() {
 			Context.UIDispatcher.VerifyAccess();
-			Debug2.Assert(hThread is not null);
+			Debug2.Assert(hThread is not null || !OperatingSystem.IsWindows());
 			if (hThread is null || hThread.IsInvalid)
 				return ThreadPriority.Normal;
 			return (ThreadPriority)NativeMethods.GetThreadPriority(hThread.DangerousGetHandle());
@@ -177,7 +177,7 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 		// UI thread
 		ulong CalculateAffinityMask_UI() {
 			Context.UIDispatcher.VerifyAccess();
-			Debug2.Assert(hThread is not null);
+			Debug2.Assert(hThread is not null || !OperatingSystem.IsWindows());
 			if (hThread is null || hThread.IsInvalid)
 				return 0;
 			var affinityMask = NativeMethods.SetThreadAffinityMask(hThread.DangerousGetHandle(), new IntPtr(-1));
@@ -326,7 +326,8 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 			if (hThread is not null)
 				return;
 			const int dwDesiredAccess = NativeMethods.THREAD_QUERY_INFORMATION | NativeMethods.THREAD_SET_INFORMATION;
-			hThread = NativeMethods.OpenThread(dwDesiredAccess, false, (uint)Thread.Id);
+			if (OperatingSystem.IsWindows())
+				hThread = NativeMethods.OpenThread(dwDesiredAccess, false, (uint)Thread.Id);
 		}
 
 		// UI thread

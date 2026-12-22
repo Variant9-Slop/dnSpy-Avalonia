@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -1647,8 +1648,12 @@ namespace dndbg.Engine {
 					hr = process.CorProcess.RawObject.Terminate(uint.MaxValue);
 					if (hr != 0) {
 						Debug.Assert(hr == CordbgErrors.CORDBG_E_UNRECOVERABLE_ERROR || hr == CordbgErrors.CORDBG_E_PROCESS_NOT_SYNCHRONIZED);
-						bool b = NativeMethods.TerminateProcess(process.CorProcess.Handle, uint.MaxValue);
-						Debug.Assert(b);
+						if (OperatingSystem.IsWindows()) {
+							bool b = NativeMethods.TerminateProcess(process.CorProcess.Handle, uint.MaxValue);
+							Debug.Assert(b);
+						}
+						else
+							KillProcess(process.ProcessId);
 						forceNotify = true;
 					}
 				}
@@ -1658,6 +1663,16 @@ namespace dndbg.Engine {
 			if (forceNotify) {
 				// Make sure listeners get notified of the termination
 				ProcessesTerminated();
+			}
+		}
+
+		internal static void KillProcess(int pid) {
+			try {
+				using (var process = Process.GetProcessById(pid))
+					process.Kill();
+			}
+			catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is Win32Exception) {
+				// It has already exited or can't be killed
 			}
 		}
 

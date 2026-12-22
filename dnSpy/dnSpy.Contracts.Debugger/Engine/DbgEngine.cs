@@ -177,6 +177,26 @@ namespace dnSpy.Contracts.Debugger.Engine {
 		/// <param name="location">New location</param>
 		/// <returns></returns>
 		public abstract bool CanSetIP(DbgThread thread, DbgCodeLocation location);
+
+		/// <summary>
+		/// Reads memory. It's only called if dnSpy can't open the process and read its memory itself, which it only can on Windows.
+		/// It can be called on any thread.
+		/// </summary>
+		/// <param name="address">Address in the debugged process</param>
+		/// <param name="destination">Destination address</param>
+		/// <param name="size">Number of bytes to read</param>
+		/// <returns>Number of bytes read, 0 if it failed or if the engine doesn't support it</returns>
+		public virtual unsafe int ReadMemory(ulong address, void* destination, int size) => 0;
+
+		/// <summary>
+		/// Writes memory. It's only called if dnSpy can't open the process and write to its memory itself, which it only can on Windows.
+		/// It can be called on any thread.
+		/// </summary>
+		/// <param name="address">Address in the debugged process</param>
+		/// <param name="source">Source address</param>
+		/// <param name="size">Number of bytes to write</param>
+		/// <returns>Number of bytes written, 0 if it failed or if the engine doesn't support it</returns>
+		public virtual unsafe int WriteMemory(ulong address, void* source, int size) => 0;
 	}
 
 	/// <summary>

@@ -33,7 +33,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.DAC {
 			if (clrPath is null)
 				throw new ArgumentNullException(nameof(clrPath));
 			var clrDac = CreateCore(pid, clrPath, clrDacDebugger);
-			Debug2.Assert(clrDac is not null);
+			Debug2.Assert(clrDac is not null || !OperatingSystem.IsWindows());
 			return clrDac ?? NullClrDac.Instance;
 		}
 

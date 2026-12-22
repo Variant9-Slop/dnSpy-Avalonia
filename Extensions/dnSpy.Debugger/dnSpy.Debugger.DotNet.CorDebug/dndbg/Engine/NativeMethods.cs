@@ -41,12 +41,6 @@ namespace dndbg.Engine {
 		public const uint LOAD_LIBRARY_SEARCH_DEFAULT_DIRS = 0x00001000;
 
 		[DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
-		public static extern IntPtr GetProcAddress([In] IntPtr hModule, [In, MarshalAs(UnmanagedType.LPStr)] string lpProcName);
-
-		[DllImport("kernel32", SetLastError = true)]
-		public static extern bool FreeLibrary([In] IntPtr hModule);
-
-		[DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
 		public static extern bool CreateProcess([In] string lpApplicationName, [In] string lpCommandLine, [In] IntPtr lpProcessAttributes, [In] IntPtr lpThreadAttributes, [In] bool bInheritHandles, [In] ProcessCreationFlags dwCreationFlags, [In] string lpEnvironment, [In] string lpCurrentDirectory, [In] ref STARTUPINFO lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
 
 		[DllImport("kernel32", SetLastError = true)]

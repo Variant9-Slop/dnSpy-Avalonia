@@ -168,7 +168,24 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 				return DbgImageLayout.Unknown;
 			if (dnModule.IsInMemory)
 				return DbgImageLayout.File;
+			if (!OperatingSystem.IsWindows() && !IsMappedImage(dnModule))
+				return DbgImageLayout.File;
 			return DbgImageLayout.Memory;
+		}
+
+		// Off Windows, the runtime only maps the sections of ReadyToRun images. Other images are a copy of the file, and
+		// their size is the file size, which is less than SizeOfImage.
+		static bool IsMappedImage(DnModule dnModule) {
+			var headers = dnModule.Process.CorProcess.ReadMemory(dnModule.Address, (int)Math.Min(dnModule.Size, 0x1000));
+			if (headers is null)
+				return true;
+			try {
+				using (var peImage = new PEImage(headers, ImageLayout.File, true))
+					return dnModule.Size >= peImage.ImageNTHeaders.OptionalHeader.SizeOfImage;
+			}
+			catch {
+				return true;
+			}
 		}
 
 		static bool? CalculateIsOptimized(DnModule dnModule) {

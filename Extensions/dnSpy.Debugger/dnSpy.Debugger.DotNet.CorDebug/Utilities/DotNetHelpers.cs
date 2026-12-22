@@ -148,7 +148,11 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 			if (File.Exists(path))
 				return path;
 			// If dnSpy is ran from source, the file will be located in a different directory
-			return Path.Combine(basePath, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", filename);
+			path = Path.Combine(basePath, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", filename);
+			// .NET built by a Linux distribution has the distribution's RID, eg. fedora.45-x64
+			if (OperatingSystem.IsLinux() && !File.Exists(path))
+				path = Path.Combine(basePath, "runtimes", "linux-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(), "native", filename);
+			return path;
 #else
 #error Unknown target framework
 #endif

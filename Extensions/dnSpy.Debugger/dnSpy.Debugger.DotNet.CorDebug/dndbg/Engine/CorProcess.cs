@@ -110,10 +110,12 @@ namespace dndbg.Engine {
 		}
 
 		public unsafe int ReadMemory(ulong address, byte[] buffer, long index, int size, out int sizeRead) {
-			IntPtr sizeRead2 = IntPtr.Zero;
-			int hr;
 			fixed (byte* p = &buffer[index])
-				hr = obj.ReadMemory(address, (uint)size, new IntPtr(p), out sizeRead2);
+				return ReadMemory(address, p, size, out sizeRead);
+		}
+
+		public unsafe int ReadMemory(ulong address, void* buffer, int size, out int sizeRead) {
+			int hr = obj.ReadMemory(address, (uint)size, new IntPtr(buffer), out var sizeRead2);
 			const int ERROR_PARTIAL_COPY = unchecked((int)0x8007012B);
 			if (hr < 0 && hr != ERROR_PARTIAL_COPY) {
 				sizeRead = 0;
