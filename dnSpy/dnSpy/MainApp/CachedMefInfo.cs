@@ -40,7 +40,7 @@ namespace dnSpy.MainApp {
 #if NETFRAMEWORK
 			const string clrDllFilename = "clr.dll";
 #elif NET
-			const string clrDllFilename = "coreclr.dll";
+			var clrDllFilename = OperatingSystem.IsWindows() ? "coreclr.dll" : OperatingSystem.IsMacOS() ? "libcoreclr.dylib" : "libcoreclr.so";
 #else
 #error Unknown target framework
 #endif
