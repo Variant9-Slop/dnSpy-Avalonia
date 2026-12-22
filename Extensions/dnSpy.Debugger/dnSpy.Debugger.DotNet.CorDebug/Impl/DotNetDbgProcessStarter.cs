@@ -32,6 +32,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		public override bool IsSupported(string filename, out ProcessStarterResult result) {
 			result = ProcessStarterResult.None;
 
+			if (AppHostUtils.TryGetWindowsAppHostDll(filename, out var dllFilename))
+				filename = dllFilename;
 			if (!DotNetHelpers.IsDotNetExecutable(filename) || GetPathToDotNetExeHost() is null)
 				return false;
 
@@ -42,6 +44,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Impl {
 		}
 
 		public override bool TryStart(string filename, [NotNullWhen(false)] out string? error) {
+			if (AppHostUtils.TryGetWindowsAppHostDll(filename, out var dllFilename))
+				filename = dllFilename;
 			var dotnetExeFilename = GetPathToDotNetExeHost();
 			Debug2.Assert(dotnetExeFilename is not null);
 			var startInfo = new ProcessStartInfo(dotnetExeFilename);

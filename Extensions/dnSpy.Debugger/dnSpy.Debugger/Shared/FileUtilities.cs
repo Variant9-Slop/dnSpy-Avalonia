@@ -94,6 +94,22 @@ namespace dnSpy.Debugger.Shared {
 			throw new InvalidOperationException("Unsupported OS");
 		}
 
+		/// <summary>
+		/// Checks if we're running on Linux and the file is a native Linux executable or library
+		/// </summary>
+		/// <param name="file">Filename</param>
+		/// <returns></returns>
+		public static bool IsLinuxExecutable(string file) {
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !File.Exists(file))
+				return false;
+			try {
+				return GetElfFileBitness(file) != -1;
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+				return false;
+			}
+		}
+
 		static int GetElfFileBitness(string file) {
 			using (var f = File.OpenRead(file)) {
 				var r = new BinaryReader(f);

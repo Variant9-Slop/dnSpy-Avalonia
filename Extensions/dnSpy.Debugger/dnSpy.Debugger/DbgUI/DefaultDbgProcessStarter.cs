@@ -22,6 +22,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using dnSpy.Contracts.Debugger.StartDebugging;
+using dnSpy.Debugger.Shared;
 
 namespace dnSpy.Debugger.DbgUI {
 	[ExportDbgProcessStarter(PredefinedDbgProcessStarterOrders.DefaultExe)]
@@ -29,7 +30,9 @@ namespace dnSpy.Debugger.DbgUI {
 		public override bool IsSupported(string filename, out ProcessStarterResult result) {
 			result = ProcessStarterResult.None;
 
-			if (!PortableExecutableFileHelpers.IsExecutable(filename))
+			if (FileUtilities.IsLinuxExecutable(filename))
+				return (File.GetUnixFileMode(filename) & UnixFileMode.UserExecute) != 0;
+			if (!OperatingSystem.IsWindows() || !PortableExecutableFileHelpers.IsExecutable(filename))
 				return false;
 
 			if (!StringComparer.OrdinalIgnoreCase.Equals(Path.GetExtension(filename), ".exe"))

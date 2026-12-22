@@ -28,7 +28,9 @@ using dnSpy.Contracts.Debugger.DotNet.CorDebug;
 using dnSpy.Contracts.Debugger.StartDebugging;
 using dnSpy.Contracts.Debugger.StartDebugging.Dialog;
 using dnSpy.Contracts.MVVM;
+using dnSpy.Debugger.DotNet.CorDebug.Impl;
 using dnSpy.Debugger.DotNet.CorDebug.Utilities;
+using dnSpy.Debugger.Shared;
 
 namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 	sealed class DotNetStartDebuggingOptionsPage : DotNetCommonStartDebuggingOptionsPage {
@@ -84,7 +86,10 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 		bool CanPickNewHostFilename => UseHost;
 
 		void PickNewHostFilename() {
-			var newFilename = pickFilename.GetFilename(HostFilename, "exe", PickFilenameConstants.ExecutableFilter);
+			// Executables have no extension off Windows
+			var newFilename = OperatingSystem.IsWindows() ?
+				pickFilename.GetFilename(HostFilename, "exe", PickFilenameConstants.ExecutableFilter) :
+				pickFilename.GetFilename(HostFilename, null);
 			if (newFilename is null)
 				return;
 
@@ -110,7 +115,10 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 			Initialize(GetDefaultOptions(filename, breakKind, options));
 
 		DotNetStartDebuggingOptions GetDefaultOptions(string filename, string breakKind, StartDebuggingOptions? options) {
-			bool isExe = PortableExecutableFileHelpers.IsExecutable(filename);
+			if (AppHostUtils.TryGetWindowsAppHostDll(filename, out var dllFilename))
+				filename = dllFilename;
+			bool isExe = PortableExecutableFileHelpers.IsExecutable(filename) ||
+				(FileUtilities.IsLinuxExecutable(filename) && DotNetGenericDebugEngineGuidProvider.IsDotNetAppHostFilename(filename));
 			if (isExe) {
 				var dncOptions = CreateOptions(breakKind);
 				Initialize(filename, dncOptions);
@@ -146,7 +154,8 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Dialogs.DebugProgram {
 			var flags = StartDebuggingOptionsInfoFlags.None;
 			if (File.Exists(options.Filename)) {
 				var extension = Path.GetExtension(options.Filename);
-				if (!StringComparer.OrdinalIgnoreCase.Equals(extension, ".exe") && !StringComparer.OrdinalIgnoreCase.Equals(extension, ".dll"))
+				if (!StringComparer.OrdinalIgnoreCase.Equals(extension, ".exe") && !StringComparer.OrdinalIgnoreCase.Equals(extension, ".dll") &&
+					!FileUtilities.IsLinuxExecutable(options.Filename))
 					flags |= StartDebuggingOptionsInfoFlags.WrongExtension;
 			}
 			return new StartDebuggingOptionsInfo(options, options.Filename, flags);

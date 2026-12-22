@@ -34,6 +34,7 @@ using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Debugger.Dialogs.DebugProgram;
 using dnSpy.Debugger.Properties;
+using dnSpy.Debugger.Shared;
 
 namespace dnSpy.Debugger.DbgUI {
 	[Export(typeof(StartDebuggingOptionsProvider))]
@@ -71,7 +72,7 @@ namespace dnSpy.Debugger.DbgUI {
 
 		public string? GetCurrentExecutableFilename() {
 			var filename = GetCurrentFilename();
-			if (PortableExecutableFileHelpers.IsExecutable(filename))
+			if (PortableExecutableFileHelpers.IsExecutable(filename) || FileUtilities.IsLinuxExecutable(filename))
 				return filename;
 			return null;
 		}
@@ -134,6 +135,9 @@ namespace dnSpy.Debugger.DbgUI {
 		}
 
 		static bool? IsCompatibleWithCurrentArchitecture(string fileName) {
+			if (FileUtilities.IsLinuxExecutable(fileName))
+				return FileUtilities.GetNativeFileBitness(fileName) == IntPtr.Size * 8;
+
 			int? bitness = null;
 			try {
 				using (var peImage = new PEImage(fileName, false)) {
