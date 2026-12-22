@@ -450,6 +450,12 @@
                 </Grid>
             </DataTemplate>
 
+            <DataTemplate x:Key="{x:Type mainappsettings:AvaloniaAppSettingsPage}" x:DataType="mainappsettings:AvaloniaAppSettingsPage">
+                <StackPanel Margin="5">
+                    <CheckBox Margin="0 5 0 0" IsChecked="{Binding Settings.UseCustomChrome}" Content="{x:Static p:dnSpy_Resources.AvaloniaSettings_UseCustomChrome}" />
+                </StackPanel>
+            </DataTemplate>
+
             <DataTemplate x:Key="{x:Type mainappsettings:FontAppSettingsPage}" x:DataType="mainappsettings:FontAppSettingsPage">
                 <Grid Margin="5">
                     <Grid.Resources>

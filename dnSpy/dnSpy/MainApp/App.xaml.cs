@@ -568,6 +568,7 @@ namespace dnSpy.MainApp {
 				initializeMEFTask = Task.Run(() => InitializeMEF(readSettings, useCache: readSettings));
 			}
 			exportProvider = initializeMEFTask.GetAwaiter().GetResult();
+			MetroWindow.UseCustomChrome = exportProvider.GetExportedValue<AvaloniaSettingsImpl>().UseCustomChrome;
 
 			// The hand-off to a running instance uses Win32 window messages
 			if (OperatingSystem.IsWindows() && args.SingleInstance && !exportProvider.GetExportedValue<AppSettingsImpl>().AllowMoreThanOneInstance)

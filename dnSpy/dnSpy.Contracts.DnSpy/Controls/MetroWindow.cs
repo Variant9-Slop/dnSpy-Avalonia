@@ -34,9 +34,10 @@ namespace dnSpy.Contracts.Controls {
 		internal static event EventHandler<MetroWindowCreatedEventArgs>? MetroWindowCreated;
 
 		/// <summary>
-		/// true if windows have dnSpy's own caption row and border, false if they have the platform's
+		/// true if windows have dnSpy's own caption row and border, false if they have the platform's. It's set from the
+		/// settings before the main window is created and doesn't change after that.
 		/// </summary>
-		internal static bool UseCustomChrome { get; } = true;
+		internal static bool UseCustomChrome { get; set; } = true;
 
 		/// <inheritdoc/>
 		protected override Type StyleKeyOverride => typeof(MetroWindow);

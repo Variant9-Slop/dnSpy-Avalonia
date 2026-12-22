@@ -306,6 +306,24 @@ namespace dnSpy.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Avalonia.
+        /// </summary>
+        public static string AvaloniaOptDlgTab {
+            get {
+                return ResourceManager.GetString("AvaloniaOptDlgTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use dnSpy's own title bar and window border (restart required).
+        /// </summary>
+        public static string AvaloniaSettings_UseCustomChrome {
+            get {
+                return ResourceManager.GetString("AvaloniaSettings_UseCustomChrome", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Background Image.
         /// </summary>
         public static string BackgroundImageOptDlgTab {

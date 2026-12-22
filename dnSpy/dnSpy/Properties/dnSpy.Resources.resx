@@ -1737,6 +1737,12 @@ Filter can be changed in Assembly Explorer options.</value>
   <data name="Window_Bookmarks" xml:space="preserve">
     <value>Bookmarks</value>
   </data>
+  <data name="AvaloniaOptDlgTab" xml:space="preserve">
+    <value>Avalonia</value>
+  </data>
+  <data name="AvaloniaSettings_UseCustomChrome" xml:space="preserve">
+    <value>Use dnSpy's own title bar and window border (restart required)</value>
+  </data>
   <data name="BookmarksOptDlgTab" xml:space="preserve">
     <value>Bookmarks</value>
   </data>
