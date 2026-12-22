@@ -108,7 +108,13 @@
             <ControlTemplate>
                 <Grid Background="{TemplateBinding Background}" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
                     <DockPanel Margin="{TemplateBinding Padding}">
-                        <TableViewColumnHeadersPresenter DockPanel.Dock="Top" Margin="2,0,2,0" />
+                        <Panel DockPanel.Dock="Top" Margin="2,0,2,0">
+                            <!-- The header row's empty part, to the right of the last column -->
+                            <Border Background="{DynamicResource HeaderDefault}"
+                                    BorderBrush="{DynamicResource HeaderSeparatorLine}"
+                                    BorderThickness="0,1,0,1" />
+                            <TableViewColumnHeadersPresenter />
+                        </Panel>
                         <ScrollContentPresenter Name="PART_ContentPresenter"
                                                 HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
                                                 VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}"
