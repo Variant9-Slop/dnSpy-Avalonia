@@ -51,6 +51,7 @@
                 <MergeResourceInclude Source="avares://dnSpy/Themes/ToolBar.xaml" />
                 <MergeResourceInclude Source="avares://dnSpy/Themes/SharpTreeView.xaml" />
                 <MergeResourceInclude Source="avares://dnSpy/Themes/Tabs.xaml" />
+                <MergeResourceInclude Source="avares://dnSpy/Themes/MetroWindow.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <img2:DsImageConverter x:Key="dsImageConverter" />
@@ -1366,15 +1367,15 @@
         <Setter Property="ctrls2:DsTableView.ColumnReorderHeaderOverlayBrush" Value="{DynamicResource HeaderMouseDown}" />
     </Style>
 
-    <!-- dnSpy's windows (MetroWindow's style key is Window) -->
-    <Style Selector="Window">
+    <!-- dnSpy's windows -->
+    <Style Selector="ctrls2|MetroWindow">
         <Setter Property="Icon" Value="avares://dnSpy/Images/dnSpy.ico" />
     </Style>
-    <Style Selector="Window.MainWindowStyle">
+    <Style Selector="ctrls2|MetroWindow.MainWindowStyle">
         <Setter Property="Foreground" Value="{DynamicResource EnvironmentForeground}" />
         <Setter Property="Background" Value="{DynamicResource EnvironmentBackground}" />
     </Style>
-    <Style Selector="Window.DialogWindowStyle">
+    <Style Selector="ctrls2|MetroWindow.DialogWindowStyle">
         <Setter Property="Foreground" Value="{DynamicResource DialogWindowForeground}" />
         <Setter Property="Background" Value="{DynamicResource DialogWindowBackground}" />
         <Setter Property="CanMinimize" Value="False" />

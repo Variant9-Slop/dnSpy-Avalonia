@@ -39,7 +39,7 @@
     </Styles.Resources>
 
     <!-- Windows; dnSpy's windows set their own colors (MainWindowStyle, DialogWindowStyle) -->
-    <Style Selector="Window">
+    <Style Selector=":is(Window)">
         <Setter Property="Foreground" Value="{DynamicResource SystemColorsWindowText}" />
         <Setter Property="Background" Value="{DynamicResource SystemColorsWindow}" />
     </Style>

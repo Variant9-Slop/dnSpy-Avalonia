@@ -34,9 +34,18 @@ namespace dnSpy.Contracts.Controls {
 		internal static event EventHandler<MetroWindowCreatedEventArgs>? MetroWindowCreated;
 
 		/// <summary>
+		/// true if windows have dnSpy's own caption row and border, false if they have the platform's
+		/// </summary>
+		internal static bool UseCustomChrome { get; } = true;
+
+		/// <inheritdoc/>
+		protected override Type StyleKeyOverride => typeof(MetroWindow);
+
+		/// <summary>
 		/// Constructor
 		/// </summary>
 		public MetroWindow() {
+			PseudoClasses.Set(":custom-chrome", UseCustomChrome);
 			// A cancel button without a command closes a modal dialog after its click handlers have run, even if
 			// they handled the click, unless they closed it
 			AddHandler(Button.ClickEvent, Button_Click, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -110,6 +119,34 @@ namespace dnSpy.Contracts.Controls {
 			}
 			else if (change.Property == WindowStateProperty)
 				SetCurrentValue(IsFullScreenProperty, WindowState == WindowState.FullScreen);
+		}
+
+		/// <summary>
+		/// Is debugging property
+		/// </summary>
+		public static readonly StyledProperty<bool> IsDebuggingProperty =
+			AvaloniaProperty.Register<MetroWindow, bool>(nameof(IsDebugging));
+
+		/// <summary>
+		/// Gets/sets whether debugging mode is enabled
+		/// </summary>
+		public bool IsDebugging {
+			get => GetValue(IsDebuggingProperty);
+			set => SetValue(IsDebuggingProperty, value);
+		}
+
+		/// <summary>
+		/// System menu image property
+		/// </summary>
+		public static readonly StyledProperty<ImageReference> SystemMenuImageProperty =
+			AvaloniaProperty.Register<MetroWindow, ImageReference>(nameof(SystemMenuImage));
+
+		/// <summary>
+		/// Gets/sets the system menu image
+		/// </summary>
+		public ImageReference SystemMenuImage {
+			get => GetValue(SystemMenuImageProperty);
+			set => SetValue(SystemMenuImageProperty, value);
 		}
 
 		/// <summary>

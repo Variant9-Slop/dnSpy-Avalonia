@@ -1,0 +1,309 @@
+<!--
+    Copyright (C) 2026 Variant9
+
+    This file is part of dnSpy
+
+    dnSpy is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    dnSpy is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with dnSpy.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctrls="using:dnSpy.Controls"
+                    xmlns:ctrls2="using:dnSpy.Contracts.Controls"
+                    xmlns:img="using:dnSpy.Contracts.Images"
+                    xmlns:p="using:dnSpy.Properties">
+
+    <ControlTheme x:Key="{x:Type ctrls:WinSysButton}" TargetType="ctrls:WinSysButton" BasedOn="{StaticResource {x:Type ctrls:TabButton}}">
+        <Setter Property="Padding" Value="0,3,0,0" />
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="25" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="BorderThickness" Value="1,0,1,1" />
+        <Setter Property="HoverBorderThickness" Value="1,0,1,1" />
+        <Setter Property="PressedBorderThickness" Value="1,0,1,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentMainWindowButtonActiveBorder}" />
+        <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentMainWindowButtonActiveGlyph}" />
+        <Setter Property="HoverBackground" Value="{DynamicResource EnvironmentMainWindowButtonHoverActive}" />
+        <Setter Property="HoverBorderBrush" Value="{DynamicResource EnvironmentMainWindowButtonHoverActiveBorder}" />
+        <Setter Property="HoverForeground" Value="{DynamicResource EnvironmentMainWindowButtonHoverActiveGlyph}" />
+        <Setter Property="PressedBackground" Value="{DynamicResource EnvironmentMainWindowButtonDown}" />
+        <Setter Property="PressedBorderBrush" Value="{DynamicResource EnvironmentMainWindowButtonDownBorder}" />
+        <Setter Property="PressedForeground" Value="{DynamicResource EnvironmentMainWindowButtonDownGlyph}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="Border"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        Background="{TemplateBinding Background}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                    <Path Name="path"
+                          Margin="{TemplateBinding Padding}"
+                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          Fill="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^[WinSysType=Minimize]">
+            <Setter Property="ToolTip.Tip" Value="{x:Static p:dnSpy_Resources.Window_Minimize}" />
+        </Style>
+        <Style Selector="^[WinSysType=Minimize] /template/ Path#path">
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Stretch" Value="None" />
+            <Setter Property="Data" Value="F1M0,6L0,9 9,9 9,6 0,6z" />
+        </Style>
+        <Style Selector="^[WinSysType=Maximize]">
+            <Setter Property="ToolTip.Tip" Value="{x:Static p:dnSpy_Resources.Window_Maximize}" />
+        </Style>
+        <Style Selector="^[WinSysType=Maximize] /template/ Path#path">
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Data" Value="F1M0,0L0,9 9,9 9,0 0,0 0,3 8,3 8,8 1,8 1,3z" />
+        </Style>
+        <Style Selector="^[WinSysType=Restore]">
+            <Setter Property="ToolTip.Tip" Value="{x:Static p:dnSpy_Resources.Window_Restore}" />
+        </Style>
+        <Style Selector="^[WinSysType=Restore] /template/ Path#path">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Data" Value="F1M0,10L0,3 3,3 3,0 10,0 10,2 4,2 4,3 7,3 7,6 6,6 6,5 1,5 1,10z M1,10L7,10 7,7 10,7 10,2 9,2 9,6 6,6 6,9 1,9z" />
+        </Style>
+        <Style Selector="^[WinSysType=Close]">
+            <Setter Property="ToolTip.Tip" Value="{x:Static p:dnSpy_Resources.Window_Close}" />
+        </Style>
+        <Style Selector="^[WinSysType=Close] /template/ Path#path">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Data" Value="F1M0,0L2,0 5,3 8,0 10,0 6,4 10,8 8,8 5,5 2,8 0,8 4,4 0,0z" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type ctrls:SysMenuButton}" TargetType="ctrls:SysMenuButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="PART_ContentPresenter"
+                                  Background="{TemplateBinding Background}"
+                                  Content="{TemplateBinding Content}" />
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!-- The window's own template has the caption row and the border; nothing is drawn around it, not even a shadow -->
+    <ControlTheme x:Key="MetroWindowDecorations" TargetType="WindowDrawnDecorations">
+        <Setter Property="Template">
+            <WindowDrawnDecorationsTemplate>
+                <WindowDrawnDecorationsContent />
+            </WindowDrawnDecorationsTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <!--
+        Without :custom-chrome, it's the base theme's window with the platform's decorations. With it, the window has
+        dnSpy's caption row and border, which are part of its size. On Windows the client area then covers the platform's
+        title bar and Windows keeps its frame; elsewhere the platform draws nothing around the window.
+    -->
+    <ControlTheme x:Key="{x:Type ctrls2:MetroWindow}" TargetType="ctrls2:MetroWindow" BasedOn="{StaticResource {x:Type Window}}">
+        <Setter Property="IsDebugging" Value="{DynamicResource IsDebuggingKey}" />
+        <Style Selector="^:custom-chrome">
+            <Setter Property="WindowDecorations">
+                <OnPlatform x:TypeArguments="WindowDecorations" Default="BorderOnly" Windows="Full" />
+            </Setter>
+            <Setter Property="ExtendClientAreaToDecorationsHint">
+                <OnPlatform x:TypeArguments="x:Boolean" Default="False" Windows="True" />
+            </Setter>
+            <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="31" />
+            <Setter Property="WindowDecorationsTheme" Value="{StaticResource MetroWindowDecorations}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <Border Name="PART_TransparencyFallback" IsHitTestVisible="False" />
+                        <Border Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1">
+                            <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*,Auto">
+                                <ctrls:WindowTitleBar x:Name="titleBar"
+                                                      Grid.ColumnSpan="3"
+                                                      Height="30" />
+                                <TextBlock Name="title"
+                                           Grid.Column="1"
+                                           Text="{TemplateBinding Title}"
+                                           Margin="5,0,0,0"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           IsHitTestVisible="False" />
+                                <VisualLayerManager Name="PART_VisualLayerManager" Grid.Row="1" Grid.ColumnSpan="3">
+                                    <ContentPresenter Name="PART_ContentPresenter"
+                                                      Margin="{TemplateBinding Padding}"
+                                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                      Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                </VisualLayerManager>
+                                <Border Name="resizeGrip"
+                                        Grid.Row="1"
+                                        Grid.ColumnSpan="3"
+                                        Width="17"
+                                        Height="17"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Background="Transparent"
+                                        Cursor="BottomRightCorner"
+                                        IsVisible="False"
+                                        WindowDecorationProperties.ElementRole="ResizeSE">
+                                    <Path HorizontalAlignment="Right"
+                                          VerticalAlignment="Bottom"
+                                          Margin="0,0,2,2"
+                                          Fill="{DynamicResource ResizeGripperForeground}"
+                                          Data="M9,0h2v2h-2z M6,3h2v2h-2z M9,3h2v2h-2z M3,6h2v2h-2z M6,6h2v2h-2z M9,6h2v2h-2z M0,9h2v2h-2z M3,9h2v2h-2z M6,9h2v2h-2z M9,9h2v2h-2z" />
+                                </Border>
+                                <!-- The edges that resize the window are inside it: over the border and the content, below the caption buttons -->
+                                <Grid Name="resizeBorder"
+                                      Grid.RowSpan="2"
+                                      Grid.ColumnSpan="3"
+                                      Margin="-1"
+                                      RowDefinitions="10,*,5"
+                                      ColumnDefinitions="10,*,5">
+                                    <Border Grid.Row="0" Grid.Column="0" Background="Transparent" Cursor="TopLeftCorner" WindowDecorationProperties.ElementRole="ResizeNW" />
+                                    <Border Grid.Row="0" Grid.Column="1" Background="Transparent" Cursor="TopSide" WindowDecorationProperties.ElementRole="ResizeN" />
+                                    <Border Grid.Row="0" Grid.Column="2" Background="Transparent" Cursor="TopRightCorner" WindowDecorationProperties.ElementRole="ResizeNE" />
+                                    <Border Grid.Row="1" Grid.Column="0" Background="Transparent" Cursor="LeftSide" WindowDecorationProperties.ElementRole="ResizeW" />
+                                    <Border Grid.Row="1" Grid.Column="2" Background="Transparent" Cursor="RightSide" WindowDecorationProperties.ElementRole="ResizeE" />
+                                    <Border Grid.Row="2" Grid.Column="0" Background="Transparent" Cursor="BottomLeftCorner" WindowDecorationProperties.ElementRole="ResizeSW" />
+                                    <Border Grid.Row="2" Grid.Column="1" Background="Transparent" Cursor="BottomSide" WindowDecorationProperties.ElementRole="ResizeS" />
+                                    <Border Grid.Row="2" Grid.Column="2" Background="Transparent" Cursor="BottomRightCorner" WindowDecorationProperties.ElementRole="ResizeSE" />
+                                </Grid>
+                                <ctrls:SysMenuButton x:Name="sysMenuButton"
+                                                     Margin="4,7,4,7"
+                                                     VerticalAlignment="Center"
+                                                     WindowDecorationProperties.ElementRole="User">
+                                    <img:DsImage ImageReference="{Binding SystemMenuImage, RelativeSource={RelativeSource TemplatedParent}}" />
+                                </ctrls:SysMenuButton>
+                                <StackPanel Name="buttons" Grid.Column="2" Orientation="Horizontal">
+                                    <ctrls:WinSysButton x:Name="minButton"
+                                                        WinSysType="Minimize"
+                                                        IsVisible="{TemplateBinding CanMinimize}"
+                                                        WindowDecorationProperties.ElementRole="MinimizeButton" />
+                                    <ctrls:WinSysButton x:Name="maxButton"
+                                                        WinSysType="Maximize"
+                                                        IsVisible="{TemplateBinding CanMaximize}"
+                                                        WindowDecorationProperties.ElementRole="MaximizeButton" />
+                                    <ctrls:WinSysButton x:Name="closeButton"
+                                                        WinSysType="Close"
+                                                        WindowDecorationProperties.ElementRole="CloseButton" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^.MainWindowStyle">
+                <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentMainWindowActiveDefaultBorder}" />
+                <Style Selector="^ /template/ ctrls|WindowTitleBar#titleBar">
+                    <Setter Property="Background" Value="{DynamicResource EnvironmentMainWindowActiveCaption}" />
+                </Style>
+                <Style Selector="^ /template/ TextBlock#title">
+                    <Setter Property="Foreground" Value="{DynamicResource EnvironmentMainWindowActiveCaptionText}" />
+                </Style>
+                <Style Selector="^ /template/ ctrls|SysMenuButton#sysMenuButton">
+                    <Setter Property="img:DsImage.BackgroundBrush" Value="{DynamicResource EnvironmentMainWindowActiveCaption}" />
+                </Style>
+                <Style Selector="^[IsDebugging=True]">
+                    <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentMainWindowActiveDebuggingBorder}" />
+                </Style>
+                <Style Selector="^[IsActive=False]">
+                    <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentMainWindowInactiveBorder}" />
+                    <Style Selector="^ /template/ ctrls|WindowTitleBar#titleBar">
+                        <Setter Property="Background" Value="{DynamicResource EnvironmentMainWindowInactiveCaption}" />
+                    </Style>
+                    <Style Selector="^ /template/ TextBlock#title">
+                        <Setter Property="Foreground" Value="{DynamicResource EnvironmentMainWindowInactiveCaptionText}" />
+                    </Style>
+                    <Style Selector="^ /template/ ctrls|SysMenuButton#sysMenuButton">
+                        <Setter Property="img:DsImage.BackgroundBrush" Value="{DynamicResource EnvironmentMainWindowInactiveCaption}" />
+                    </Style>
+                    <Style Selector="^ /template/ ctrls|WinSysButton">
+                        <Setter Property="BorderBrush" Value="{DynamicResource EnvironmentMainWindowButtonInactiveBorder}" />
+                        <Setter Property="GlyphForeground" Value="{DynamicResource EnvironmentMainWindowButtonInactiveGlyph}" />
+                        <Setter Property="HoverBackground" Value="{DynamicResource EnvironmentMainWindowButtonHoverInactive}" />
+                        <Setter Property="HoverBorderBrush" Value="{DynamicResource EnvironmentMainWindowButtonHoverInactiveBorder}" />
+                        <Setter Property="HoverForeground" Value="{DynamicResource EnvironmentMainWindowButtonHoverInactiveGlyph}" />
+                    </Style>
+                </Style>
+            </Style>
+            <Style Selector="^.DialogWindowStyle">
+                <Setter Property="BorderBrush" Value="{DynamicResource DialogWindowActiveDefaultBorder}" />
+                <Style Selector="^ /template/ ctrls|WindowTitleBar#titleBar">
+                    <Setter Property="Background" Value="{DynamicResource DialogWindowActiveCaption}" />
+                </Style>
+                <Style Selector="^ /template/ TextBlock#title">
+                    <Setter Property="Foreground" Value="{DynamicResource DialogWindowActiveCaptionText}" />
+                </Style>
+                <Style Selector="^ /template/ ctrls|SysMenuButton#sysMenuButton">
+                    <Setter Property="IsVisible" Value="False" />
+                </Style>
+                <Style Selector="^[CanResize=True][WindowState=Normal] /template/ Border#resizeGrip">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+                <Style Selector="^[IsDebugging=True]">
+                    <Setter Property="BorderBrush" Value="{DynamicResource DialogWindowActiveDebuggingBorder}" />
+                </Style>
+                <Style Selector="^[IsActive=False]">
+                    <Setter Property="BorderBrush" Value="{DynamicResource DialogWindowInactiveBorder}" />
+                    <Style Selector="^ /template/ ctrls|WindowTitleBar#titleBar">
+                        <Setter Property="Background" Value="{DynamicResource DialogWindowInactiveCaption}" />
+                    </Style>
+                    <Style Selector="^ /template/ TextBlock#title">
+                        <Setter Property="Foreground" Value="{DynamicResource DialogWindowInactiveCaptionText}" />
+                    </Style>
+                    <Style Selector="^ /template/ ctrls|WinSysButton">
+                        <Setter Property="BorderBrush" Value="{DynamicResource DialogWindowButtonInactiveBorder}" />
+                        <Setter Property="GlyphForeground" Value="{DynamicResource DialogWindowButtonInactiveGlyph}" />
+                        <Setter Property="HoverBackground" Value="{DynamicResource DialogWindowButtonHoverInactive}" />
+                        <Setter Property="HoverBorderBrush" Value="{DynamicResource DialogWindowButtonHoverInactiveBorder}" />
+                        <Setter Property="HoverForeground" Value="{DynamicResource DialogWindowButtonHoverInactiveGlyph}" />
+                    </Style>
+                </Style>
+            </Style>
+            <Style Selector="^[CanResize=False] /template/ Grid#resizeBorder">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^[WindowState=Maximized]">
+                <Style Selector="^ /template/ Border#border">
+                    <Setter Property="BorderThickness" Value="0" />
+                </Style>
+                <Style Selector="^ /template/ Grid#resizeBorder">
+                    <Setter Property="IsVisible" Value="False" />
+                </Style>
+                <Style Selector="^ /template/ ctrls|WinSysButton#maxButton">
+                    <Setter Property="WinSysType" Value="Restore" />
+                </Style>
+            </Style>
+            <Style Selector="^[WindowState=FullScreen]">
+                <Style Selector="^ /template/ Border#border">
+                    <Setter Property="BorderThickness" Value="0" />
+                </Style>
+                <Style Selector="^ /template/ :is(Control)#resizeBorder, ^ /template/ :is(Control)#titleBar, ^ /template/ :is(Control)#title, ^ /template/ :is(Control)#sysMenuButton, ^ /template/ :is(Control)#buttons">
+                    <Setter Property="IsVisible" Value="False" />
+                </Style>
+            </Style>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

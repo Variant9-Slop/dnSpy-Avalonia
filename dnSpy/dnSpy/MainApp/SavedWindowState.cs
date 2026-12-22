@@ -83,6 +83,11 @@ namespace dnSpy.MainApp {
 			this.settings = settings;
 			this.defaultWindowLocation = defaultWindowLocation;
 			InitializeBounds();
+			// On X11, a state that's set while the window is being shown can overwrite the window manager's, and Avalonia
+			// then takes the focused window for an inactive one.
+			if (!settings.IsFullScreen)
+				window.WindowState = settings.WindowState;
+			window.IsFullScreen = settings.IsFullScreen;
 			window.Opened += Window_Opened;
 			window.PositionChanged += (s, e) => UpdateNormalBounds();
 			window.Resized += (s, e) => UpdateNormalBounds();
@@ -91,9 +96,6 @@ namespace dnSpy.MainApp {
 		void Window_Opened(object? sender, EventArgs e) {
 			window.Opened -= Window_Opened;
 			UpdateNormalBounds();
-			if (!settings.IsFullScreen)
-				window.WindowState = settings.WindowState;
-			window.IsFullScreen = settings.IsFullScreen;
 		}
 
 		void UpdateNormalBounds() {
@@ -111,6 +113,7 @@ namespace dnSpy.MainApp {
 				window.Position = new PixelPoint((int)rect.X, (int)rect.Y);
 				window.Height = rect.Height;
 				window.Width = rect.Width;
+				normalBounds = rect;
 			}
 		}
 

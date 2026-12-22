@@ -22,8 +22,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctrls="using:dnSpy.Contracts.Controls"
         xmlns:ds="using:dnSpy.MainApp"
+        xmlns:img="using:dnSpy.Contracts.Images"
         Classes="MainWindowStyle"
         Title="{x:Static ds:Constants.DnSpy}"
+        SystemMenuImage="{x:Static img:DsImages.Assembly}"
         MinWidth="250"
         MinHeight="200"
         Height="600" Width="1000">
