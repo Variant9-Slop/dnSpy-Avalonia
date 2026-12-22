@@ -22,6 +22,9 @@ using dnSpy.Contracts.Themes;
 
 namespace dnSpy.Themes {
 	static class ColorInfos {
+		// The text is readable through the selection in every theme
+		const double TextBoxSelectionOpacity = 0.4;
+
 		internal static readonly ColorInfo[] RootColorInfos = new ColorInfo[] {
 			new BrushColorInfo(ColorType.SelectedText, "Selected text") {
 				DefaultBackground = "#FF3399FF",
@@ -693,6 +696,7 @@ namespace dnSpy.Themes {
 			new BrushColorInfo(ColorType.CommonControlsComboBoxTextInputSelection, "CommonControls ComboBox Text Input Selection") {
 				DefaultBackground = "#66007ACC",
 				BackgroundResourceKey = "CommonControlsComboBoxTextInputSelection",
+				BackgroundOpacity = TextBoxSelectionOpacity,
 			},
 			new BrushColorInfo(ColorType.CommonControlsComboBoxTextPressed, "CommonControls ComboBox Text Pressed") {
 				DefaultBackground = "#FF1E1E1E",
@@ -826,6 +830,7 @@ namespace dnSpy.Themes {
 			new BrushColorInfo(ColorType.CommonControlsTextBoxSelection, "CommonControls TextBox Selection") {
 				DefaultBackground = "#FF3399FF",
 				BackgroundResourceKey = "CommonControlsTextBoxSelection",
+				BackgroundOpacity = TextBoxSelectionOpacity,
 			},
 			new BrushColorInfo(ColorType.CommonControlsFocusVisual, "CommonControlsFocusVisual") {
 				DefaultForeground = "#FF1E1E1E",
@@ -1369,6 +1374,7 @@ namespace dnSpy.Themes {
 			new BrushColorInfo(ColorType.CilTextBoxSelection, "CIL TextBox Selection") {
 				DefaultBackground = "#FF3399FF",
 				BackgroundResourceKey = "CilTextBoxSelection",
+				BackgroundOpacity = TextBoxSelectionOpacity,
 			},
 			new BrushColorInfo(ColorType.GridViewBackground, "GridView background") {
 				DefaultBackground = "#F5F5F5",

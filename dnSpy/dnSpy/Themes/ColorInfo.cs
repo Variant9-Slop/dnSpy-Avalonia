@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using dnSpy.Contracts.Themes;
 
 namespace dnSpy.Themes {
@@ -75,6 +76,7 @@ namespace dnSpy.Themes {
 	sealed class BrushColorInfo : ColorInfo {
 		public object? BackgroundResourceKey;
 		public object? ForegroundResourceKey;
+		public double BackgroundOpacity = 1;
 
 		public BrushColorInfo(ColorType colorType, string description)
 			: base(colorType, description) {
@@ -87,7 +89,8 @@ namespace dnSpy.Themes {
 			}
 			if (BackgroundResourceKey is not null) {
 				Debug2.Assert(hlColor.Background is not null);
-				yield return (BackgroundResourceKey, hlColor.Background);
+				yield return (BackgroundResourceKey, BackgroundOpacity == 1 ? hlColor.Background :
+					new ImmutableSolidColorBrush(((ISolidColorBrush)hlColor.Background).Color, BackgroundOpacity));
 			}
 		}
 	}
