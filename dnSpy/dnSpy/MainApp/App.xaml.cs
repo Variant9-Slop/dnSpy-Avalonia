@@ -32,6 +32,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -152,6 +153,8 @@ namespace dnSpy.MainApp {
 			ResourceDictionaryLoader.AddResourceFile(Styles, Resources.MergedDictionaries, DataTemplates, new Uri("avares://dnSpy/Themes/styles.templates.xaml"));
 			ComboBox.IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>(ComboBox_IsDropDownOpenChanged);
 			InputElement.KeyDownEvent.AddClassHandler<ComboBox>(ComboBox_PreviewKeyDown, RoutingStrategies.Tunnel);
+			// A track doesn't resize its thumb by itself when only the viewport size changes
+			Track.ViewportSizeProperty.Changed.AddClassHandler<Track>((track, _) => track.InvalidateArrange());
 		}
 
 		// Enter and Space don't open a closed combo box: they go to the combo box's parents, so Enter presses the window's
