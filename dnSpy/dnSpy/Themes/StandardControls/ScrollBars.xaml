@@ -104,6 +104,7 @@
             <ControlTemplate>
                 <Border Name="Border"
                         BorderBrush="Transparent"
+                        BackgroundSizing="InnerBorderEdge"
                         Background="{DynamicResource EnvironmentScrollBarThumbBackground}" />
             </ControlTemplate>
         </Setter>
