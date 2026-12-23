@@ -83,13 +83,13 @@ jobs:
       - name: Build dnSpy (linux-x64)
         run: ./build.ps1 linux-x64
 
-      # Artifacts are zip files without the executable bit
+      # The default zip artifacts don't keep the executable bit
       - name: Create archive
         run: tar -czf dnSpy-net-linux64.tar.gz -C dnSpy/dnSpy/bin/Release/net10.0/linux-x64/publish .
 
       - uses: actions/upload-artifact@v7.0.1
         if: github.ref == 'refs/heads/avalonia' || startsWith(github.ref, 'refs/tags/')
         with:
-          name: dnSpy-net-linux64
           path: dnSpy-net-linux64.tar.gz
+          archive: false
           if-no-files-found: error
