@@ -1,134 +1,88 @@
 param(
-	[ValidateSet("all","netframework","net","net-x86","net-x64")]
+	[ValidateSet("all","net","net-x86","net-x64","linux-x64")]
 	[string]$buildtfm = 'all',
+	# Has no effect: the script always uses dotnet. Accepted so existing command lines keep working.
 	[switch]$NoMsbuild
 	)
 $ErrorActionPreference = 'Stop'
 
-$netframework_tfm = 'net48'
-$net_tfm = 'net10.0-windows'
+$net_tfm = 'net10.0'
 $configuration = 'Release'
-$net_baseoutput = "dnSpy\dnSpy\bin\$configuration"
-$apphostpatcher_dir = "Build\AppHostPatcher"
-
-#
-# The reason we don't use dotnet build is that dotnet build doesn't support COM references yet https://github.com/dnSpy/dnSpy/issues/1053
-#
-
-function Build-NetFramework {
-	Write-Host 'Building .NET Framework x86 and x64 binaries'
-
-	$outdir = "$net_baseoutput\$netframework_tfm"
-
-	if ($NoMsbuild) {
-		dotnet build -v:m -c $configuration
-		if ($LASTEXITCODE) { exit $LASTEXITCODE }
-	}
-	else {
-		msbuild -v:m -m -restore -t:Build -p:Configuration=$configuration
-		if ($LASTEXITCODE) { exit $LASTEXITCODE }
-	}
-
-	# move all files to a bin sub dir but keep the exe files
-	Rename-Item $outdir bin
-	New-Item -ItemType Directory $outdir > $null
-	Move-Item $net_baseoutput\bin $outdir
-	foreach ($filename in 'dnSpy-x86.exe', 'dnSpy-x86.exe.config', 'dnSpy-x86.pdb',
-			 'dnSpy.exe', 'dnSpy.exe.config', 'dnSpy.pdb',
-			 'dnSpy.Console.exe', 'dnSpy.Console.exe.config', 'dnSpy.Console.pdb') {
-		Move-Item $outdir\bin\$filename $outdir
-	}
-}
+$net_baseoutput = "dnSpy/dnSpy/bin/$configuration"
+$apphostpatcher_dir = "Build/AppHostPatcher"
+# Windows PowerShell doesn't have $IsWindows
+$windows = $env:OS -eq 'Windows_NT'
 
 function Build-Net {
     Write-Host 'Building .NET x86 and x64 binaries'
 
-    $outdir = "$net_baseoutput\$net_tfm"
+    $outdir = "$net_baseoutput/$net_tfm"
 
-    if ($NoMsbuild) {
-        dotnet build -v:m -c $configuration -f $net_tfm
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    }
-    else {
-        msbuild -v:m -m -restore -t:Build -p:Configuration=$configuration -p:TargetFramework=$net_tfm
-        if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    }
+    dotnet build -v:m -c $configuration -f $net_tfm
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
     Write-Host "Patching .NET apphosts"
 
     # move all files to a bin sub dir but keep the exe apphosts
     Rename-Item $outdir bin
     New-Item -ItemType Directory $outdir > $null
-    Move-Item $net_baseoutput\bin $outdir
-    foreach ($exe in 'dnSpy.exe', 'dnSpy-x86.exe', 'dnSpy.Console.exe') {
-        Move-Item $outdir\bin\$exe $outdir
-        & $apphostpatcher_dir\bin\$configuration\$netframework_tfm\AppHostPatcher.exe $outdir\$exe -d bin
+    Move-Item $net_baseoutput/bin $outdir
+    $ext = if ($windows) { '.exe' } else { '' }
+    foreach ($exe in "dnSpy$ext", "dnSpy-x86$ext", "dnSpy.Console$ext") {
+        Move-Item $outdir/bin/$exe $outdir
+        dotnet $apphostpatcher_dir/bin/$configuration/$net_tfm/AppHostPatcher.dll $outdir/$exe -d bin
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
     }
 }
 
 function Build-SelfContainedNet {
-	param([string]$arch)
+	param([string]$rid, [string]$ext)
 
-	Write-Host "Building self contained .NET $arch binaries"
+	Write-Host "Building self contained .NET $rid binaries"
 
-	$rid = "win-$arch"
-	$outdir = "$net_baseoutput\$net_tfm\$rid"
-	$publishDir = "$outdir\publish"
+	$outdir = "$net_baseoutput/$net_tfm/$rid"
+	$publishDir = "$outdir/publish"
 
-	if ($NoMsbuild) {
-		dotnet publish -v:m -c $configuration -f $net_tfm -r $rid --self-contained
-		if ($LASTEXITCODE) { exit $LASTEXITCODE }
-	}
-	else {
-		msbuild -v:m -m -restore -t:Publish -p:Configuration=$configuration -p:TargetFramework=$net_tfm -p:RuntimeIdentifier=$rid -p:SelfContained=True
-		if ($LASTEXITCODE) { exit $LASTEXITCODE }
-	}
+	dotnet publish -v:m -c $configuration -f $net_tfm -r $rid --self-contained
+	if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-    Write-Host "Patching self contained .NET $arch apphosts"
+    Write-Host "Patching self contained .NET $rid apphosts"
 
 	# move all files to a bin sub dir but keep the exe apphosts
 	$tmpbin = 'tmpbin'
 	Rename-Item $publishDir $tmpbin
 	New-Item -ItemType Directory $publishDir > $null
-	Move-Item $outdir\$tmpbin $publishDir
-	Rename-Item $publishDir\$tmpbin bin
-	foreach ($exe in 'dnSpy.exe', 'dnSpy.Console.exe') {
-		Move-Item $publishDir\bin\$exe $publishDir
-		& $apphostpatcher_dir\bin\$configuration\$netframework_tfm\AppHostPatcher.exe $publishDir\$exe -d bin
+	Move-Item $outdir/$tmpbin $publishDir
+	Rename-Item $publishDir/$tmpbin bin
+	foreach ($exe in "dnSpy$ext", "dnSpy.Console$ext") {
+		Move-Item $publishDir/bin/$exe $publishDir
+		dotnet $apphostpatcher_dir/bin/$configuration/$net_tfm/AppHostPatcher.dll $publishDir/$exe -d bin
 		if ($LASTEXITCODE) { exit $LASTEXITCODE }
 	}
 }
 
-$buildNetFramework  = $buildtfm -eq 'all' -or $buildtfm -eq 'netframework'
 $buildNet           = $buildtfm -eq 'all' -or $buildtfm -eq 'net'
 $buildNetX86        = $buildtfm -eq 'all' -or $buildtfm -eq 'net-x86'
 $buildNetX64        = $buildtfm -eq 'all' -or $buildtfm -eq 'net-x64'
+# Files created on Windows have no executable bit, so 'all' leaves the Linux build out there
+$buildLinuxX64      = ($buildtfm -eq 'all' -and !$windows) -or $buildtfm -eq 'linux-x64'
 
-if ($buildNetX86 -or $buildNetX64 -or $buildNet) {
-    Write-Host 'Building AppHostPatcher tool'
-	if ($NoMsbuild) {
-		dotnet build -v:m -c $configuration -f $netframework_tfm $apphostpatcher_dir\AppHostPatcher.csproj
-		if ($LASTEXITCODE) { exit $LASTEXITCODE }
-	}
-	else {
-		msbuild -v:m -m -restore -t:Build -p:Configuration=$configuration -p:TargetFramework=$netframework_tfm $apphostpatcher_dir\AppHostPatcher.csproj
-		if ($LASTEXITCODE) { exit $LASTEXITCODE }
-	}
-}
-
-if ($buildNetFramework) {
-	Build-NetFramework
-}
+Write-Host 'Building AppHostPatcher tool'
+dotnet build -v:m -c $configuration -f $net_tfm $apphostpatcher_dir/AppHostPatcher.csproj
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 if ($buildNet) {
     Build-Net
 }
 
 if ($buildNetX86) {
-	Build-SelfContainedNet x86
+	Build-SelfContainedNet win-x86 .exe
 }
 
 if ($buildNetX64) {
-	Build-SelfContainedNet x64
+	Build-SelfContainedNet win-x64 .exe
+}
+
+if ($buildLinuxX64) {
+	Build-SelfContainedNet linux-x64
 }

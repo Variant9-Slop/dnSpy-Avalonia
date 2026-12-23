@@ -16,7 +16,8 @@
   <UsingTask TaskName="WpfIconsToAvalonia.WpfIconsToAvalonia" AssemblyFile="$(WpfIconsToAvaloniaAssembly)" TaskFactory="TaskHostFactory" />
 
   <ItemGroup>
-    <ProjectReference Include="$(WpfIconsToAvaloniaProject)" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0" />
+    <!-- Without a runtime identifier, which would add a folder to the output path -->
+    <ProjectReference Include="$(WpfIconsToAvaloniaProject)" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
   </ItemGroup>
 
   <!-- Adds the generated files as AvaloniaXaml items before Avalonia's targets read them -->

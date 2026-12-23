@@ -1,0 +1,45 @@
+name: Nix
+on:
+  push:
+    branches:
+      - avalonia
+    paths: &paths
+      - .github/workflows/nix.yml
+      - flake.nix
+      - flake.lock
+      - nuget-deps.json
+      - '**/*.csproj'
+      - '**/*.vbproj'
+      - '**/*.props'
+      - '**/*.targets'
+      # The submodules
+      - Extensions/ILSpy.Decompiler/ICSharpCode.Decompiler
+      - Extensions/ILSpy.Decompiler/NRefactory
+      - Extensions/dnSpy.Debugger/Mono.Debugger.Soft
+      - Extensions/dnSpy.Debugger/netcorefiles
+      - Libraries/ICSharpCode.TreeView
+      - dnSpy/Roslyn/Roslyn.ExpressionCompiler
+      - dnSpy/dnSpy.Images
+  pull_request:
+    branches:
+      - avalonia
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6.0.3
+
+      - uses: cachix/install-nix-action@v32.1.1
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Build the flake
+        run: nix build --print-build-logs

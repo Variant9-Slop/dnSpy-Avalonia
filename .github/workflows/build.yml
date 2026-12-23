@@ -2,14 +2,17 @@ name: GitHub CI
 on:
   push:
     branches:
-      - master
+      - avalonia
   pull_request:
     branches:
-      - master
+      - avalonia
   release:
     types:
       - released
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -20,20 +23,17 @@ jobs:
           shell: pwsh
     strategy:
       matrix:
-        platform: [netframework, net, net-x86, net-x64]
+        platform: [net, net-x86, net-x64]
         include:
-          - platform: netframework
-            package-name: netframework
-            build-dir: net48
           - platform: net
             package-name: net
-            build-dir: net10.0-windows
+            build-dir: net10.0
           - platform: net-x86
             package-name: net-win32
-            build-dir: net10.0-windows\win-x86\publish
+            build-dir: net10.0\win-x86\publish
           - platform: net-x64
             package-name: net-win64
-            build-dir: net10.0-windows\win-x64\publish
+            build-dir: net10.0\win-x64\publish
 
     steps:
       - uses: actions/checkout@v6.0.3
@@ -44,8 +44,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
           dotnet-quality: ga
-
-      - uses: microsoft/setup-msbuild@v3.0.0
 
       - name: Build dnSpy (${{matrix.platform}})
         run: .\build.ps1 ${{matrix.platform}}
@@ -58,9 +56,40 @@ jobs:
         run: Copy-Item -Path dnSpy\dnSpy\bin\Release\${{matrix.build-dir}}\* -Destination C:\builtfiles\dnSpy-${{matrix.platform}} -Recurse
 
       - uses: actions/upload-artifact@v7.0.1
-        if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/avalonia' || startsWith(github.ref, 'refs/tags/')
         with:
           name: dnSpy-${{matrix.package-name}}
           path: C:\builtfiles\dnSpy-${{matrix.platform}}
           if-no-files-found: error
           compression-level: 9
+
+  build-linux:
+    name: Build (linux-x64)
+    runs-on: ubuntu-latest
+    defaults:
+        run:
+          shell: pwsh
+
+    steps:
+      - uses: actions/checkout@v6.0.3
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v5.3.0
+        with:
+          dotnet-version: 10.0.x
+          dotnet-quality: ga
+
+      - name: Build dnSpy (linux-x64)
+        run: ./build.ps1 linux-x64
+
+      # Artifacts are zip files without the executable bit
+      - name: Create archive
+        run: tar -czf dnSpy-net-linux64.tar.gz -C dnSpy/dnSpy/bin/Release/net10.0/linux-x64/publish .
+
+      - uses: actions/upload-artifact@v7.0.1
+        if: github.ref == 'refs/heads/avalonia' || startsWith(github.ref, 'refs/tags/')
+        with:
+          name: dnSpy-net-linux64
+          path: dnSpy-net-linux64.tar.gz
+          if-no-files-found: error
