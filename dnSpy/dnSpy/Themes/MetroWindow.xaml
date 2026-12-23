@@ -132,84 +132,87 @@
                 <ControlTemplate>
                     <Panel>
                         <Border Name="PART_TransparencyFallback" IsHitTestVisible="False" />
-                        <Border Name="border"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1">
-                            <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*,Auto">
-                                <ctrls:WindowTitleBar x:Name="titleBar"
-                                                      Grid.ColumnSpan="3"
-                                                      Height="30" />
-                                <TextBlock Name="title"
-                                           Grid.Column="1"
-                                           Text="{TemplateBinding Title}"
-                                           Margin="5,0,0,0"
-                                           HorizontalAlignment="Left"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           IsHitTestVisible="False" />
-                                <VisualLayerManager Name="PART_VisualLayerManager" Grid.Row="1" Grid.ColumnSpan="3">
+                        <!-- Has the layer that closes a popup when something else is clicked, so the caption row must be in it too -->
+                        <VisualLayerManager Name="PART_VisualLayerManager">
+                            <Border Name="border"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1">
+                                <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*,Auto">
+                                    <ctrls:WindowTitleBar x:Name="titleBar"
+                                                          Grid.ColumnSpan="3"
+                                                          Height="30" />
+                                    <TextBlock Name="title"
+                                               Grid.Column="1"
+                                               Text="{TemplateBinding Title}"
+                                               Margin="5,0,0,0"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               IsHitTestVisible="False" />
                                     <ContentPresenter Name="PART_ContentPresenter"
+                                                      Grid.Row="1"
+                                                      Grid.ColumnSpan="3"
                                                       Margin="{TemplateBinding Padding}"
                                                       HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                                                       VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
                                                       Content="{TemplateBinding Content}"
                                                       ContentTemplate="{TemplateBinding ContentTemplate}" />
-                                </VisualLayerManager>
-                                <Border Name="resizeGrip"
-                                        Grid.Row="1"
-                                        Grid.ColumnSpan="3"
-                                        Width="17"
-                                        Height="17"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Bottom"
-                                        Background="Transparent"
-                                        Cursor="BottomRightCorner"
-                                        IsVisible="False"
-                                        WindowDecorationProperties.ElementRole="ResizeSE">
-                                    <Path HorizontalAlignment="Right"
-                                          VerticalAlignment="Bottom"
-                                          Margin="0,0,2,2"
-                                          Fill="{DynamicResource ResizeGripperForeground}"
-                                          Data="M9,0h2v2h-2z M6,3h2v2h-2z M9,3h2v2h-2z M3,6h2v2h-2z M6,6h2v2h-2z M9,6h2v2h-2z M0,9h2v2h-2z M3,9h2v2h-2z M6,9h2v2h-2z M9,9h2v2h-2z" />
-                                </Border>
-                                <!-- The edges that resize the window are inside it: over the border and the content, below the caption buttons -->
-                                <Grid Name="resizeBorder"
-                                      Grid.RowSpan="2"
-                                      Grid.ColumnSpan="3"
-                                      Margin="-1"
-                                      RowDefinitions="10,*,5"
-                                      ColumnDefinitions="10,*,5">
-                                    <Border Grid.Row="0" Grid.Column="0" Background="Transparent" Cursor="TopLeftCorner" WindowDecorationProperties.ElementRole="ResizeNW" />
-                                    <Border Grid.Row="0" Grid.Column="1" Background="Transparent" Cursor="TopSide" WindowDecorationProperties.ElementRole="ResizeN" />
-                                    <Border Grid.Row="0" Grid.Column="2" Background="Transparent" Cursor="TopRightCorner" WindowDecorationProperties.ElementRole="ResizeNE" />
-                                    <Border Grid.Row="1" Grid.Column="0" Background="Transparent" Cursor="LeftSide" WindowDecorationProperties.ElementRole="ResizeW" />
-                                    <Border Grid.Row="1" Grid.Column="2" Background="Transparent" Cursor="RightSide" WindowDecorationProperties.ElementRole="ResizeE" />
-                                    <Border Grid.Row="2" Grid.Column="0" Background="Transparent" Cursor="BottomLeftCorner" WindowDecorationProperties.ElementRole="ResizeSW" />
-                                    <Border Grid.Row="2" Grid.Column="1" Background="Transparent" Cursor="BottomSide" WindowDecorationProperties.ElementRole="ResizeS" />
-                                    <Border Grid.Row="2" Grid.Column="2" Background="Transparent" Cursor="BottomRightCorner" WindowDecorationProperties.ElementRole="ResizeSE" />
+                                    <Border Name="resizeGrip"
+                                            Grid.Row="1"
+                                            Grid.ColumnSpan="3"
+                                            Width="17"
+                                            Height="17"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Bottom"
+                                            Background="Transparent"
+                                            Cursor="BottomRightCorner"
+                                            IsVisible="False"
+                                            WindowDecorationProperties.ElementRole="ResizeSE">
+                                        <Path HorizontalAlignment="Right"
+                                              VerticalAlignment="Bottom"
+                                              Margin="0,0,2,2"
+                                              Fill="{DynamicResource ResizeGripperForeground}"
+                                              Data="M9,0h2v2h-2z M6,3h2v2h-2z M9,3h2v2h-2z M3,6h2v2h-2z M6,6h2v2h-2z M9,6h2v2h-2z M0,9h2v2h-2z M3,9h2v2h-2z M6,9h2v2h-2z M9,9h2v2h-2z" />
+                                    </Border>
+                                    <!-- The edges that resize the window are inside it: over the border and the content, below the caption buttons -->
+                                    <Grid Name="resizeBorder"
+                                          Grid.RowSpan="2"
+                                          Grid.ColumnSpan="3"
+                                          Margin="-1"
+                                          RowDefinitions="10,*,5"
+                                          ColumnDefinitions="10,*,5">
+                                        <Border Grid.Row="0" Grid.Column="0" Background="Transparent" Cursor="TopLeftCorner" WindowDecorationProperties.ElementRole="ResizeNW" />
+                                        <Border Grid.Row="0" Grid.Column="1" Background="Transparent" Cursor="TopSide" WindowDecorationProperties.ElementRole="ResizeN" />
+                                        <Border Grid.Row="0" Grid.Column="2" Background="Transparent" Cursor="TopRightCorner" WindowDecorationProperties.ElementRole="ResizeNE" />
+                                        <Border Grid.Row="1" Grid.Column="0" Background="Transparent" Cursor="LeftSide" WindowDecorationProperties.ElementRole="ResizeW" />
+                                        <Border Grid.Row="1" Grid.Column="2" Background="Transparent" Cursor="RightSide" WindowDecorationProperties.ElementRole="ResizeE" />
+                                        <Border Grid.Row="2" Grid.Column="0" Background="Transparent" Cursor="BottomLeftCorner" WindowDecorationProperties.ElementRole="ResizeSW" />
+                                        <Border Grid.Row="2" Grid.Column="1" Background="Transparent" Cursor="BottomSide" WindowDecorationProperties.ElementRole="ResizeS" />
+                                        <Border Grid.Row="2" Grid.Column="2" Background="Transparent" Cursor="BottomRightCorner" WindowDecorationProperties.ElementRole="ResizeSE" />
+                                    </Grid>
+                                    <ctrls:SysMenuButton x:Name="sysMenuButton"
+                                                         Margin="4,7,4,7"
+                                                         VerticalAlignment="Center"
+                                                         WindowDecorationProperties.ElementRole="User">
+                                        <img:DsImage ImageReference="{Binding SystemMenuImage, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    </ctrls:SysMenuButton>
+                                    <StackPanel Name="buttons" Grid.Column="2" Orientation="Horizontal">
+                                        <ctrls:WinSysButton x:Name="minButton"
+                                                            WinSysType="Minimize"
+                                                            IsVisible="{TemplateBinding CanMinimize}"
+                                                            WindowDecorationProperties.ElementRole="MinimizeButton" />
+                                        <ctrls:WinSysButton x:Name="maxButton"
+                                                            WinSysType="Maximize"
+                                                            IsVisible="{TemplateBinding CanMaximize}"
+                                                            WindowDecorationProperties.ElementRole="MaximizeButton" />
+                                        <ctrls:WinSysButton x:Name="closeButton"
+                                                            WinSysType="Close"
+                                                            WindowDecorationProperties.ElementRole="CloseButton" />
+                                    </StackPanel>
                                 </Grid>
-                                <ctrls:SysMenuButton x:Name="sysMenuButton"
-                                                     Margin="4,7,4,7"
-                                                     VerticalAlignment="Center"
-                                                     WindowDecorationProperties.ElementRole="User">
-                                    <img:DsImage ImageReference="{Binding SystemMenuImage, RelativeSource={RelativeSource TemplatedParent}}" />
-                                </ctrls:SysMenuButton>
-                                <StackPanel Name="buttons" Grid.Column="2" Orientation="Horizontal">
-                                    <ctrls:WinSysButton x:Name="minButton"
-                                                        WinSysType="Minimize"
-                                                        IsVisible="{TemplateBinding CanMinimize}"
-                                                        WindowDecorationProperties.ElementRole="MinimizeButton" />
-                                    <ctrls:WinSysButton x:Name="maxButton"
-                                                        WinSysType="Maximize"
-                                                        IsVisible="{TemplateBinding CanMaximize}"
-                                                        WindowDecorationProperties.ElementRole="MaximizeButton" />
-                                    <ctrls:WinSysButton x:Name="closeButton"
-                                                        WinSysType="Close"
-                                                        WindowDecorationProperties.ElementRole="CloseButton" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                            </Border>
+                        </VisualLayerManager>
                     </Panel>
                 </ControlTemplate>
             </Setter>

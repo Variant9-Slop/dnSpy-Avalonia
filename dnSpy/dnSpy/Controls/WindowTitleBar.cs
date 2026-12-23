@@ -30,20 +30,19 @@ namespace dnSpy.Controls {
 	/// <remarks>
 	/// On Windows it has the <see cref="WindowDecorationsElementRole.TitleBar"/> role, so it's a real caption and Windows
 	/// does all that, except for the menu: the right click goes to Avalonia and Windows doesn't show its own menu.
+	/// While a popup is open, Avalonia's layer that closes it covers the caption, and the left click gets here as well.
 	/// On X11 and Wayland, Avalonia starts moving the window when an element with that role is pressed and doesn't raise
 	/// the event, so there would be no double click; the pointer is handled here instead.
 	/// </remarks>
 	sealed class WindowTitleBar : Panel {
-		readonly bool isHandledByPlatform = OperatingSystem.IsWindows();
-
 		public WindowTitleBar() {
-			if (isHandledByPlatform)
+			if (OperatingSystem.IsWindows())
 				WindowDecorationProperties.SetElementRole(this, WindowDecorationsElementRole.TitleBar);
 		}
 
 		protected override void OnPointerPressed(PointerPressedEventArgs e) {
 			base.OnPointerPressed(e);
-			if (isHandledByPlatform || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || TopLevel.GetTopLevel(this) is not Window window)
+			if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || TopLevel.GetTopLevel(this) is not Window window)
 				return;
 			if (e.ClickCount == 2) {
 				if (window.CanMaximize)
