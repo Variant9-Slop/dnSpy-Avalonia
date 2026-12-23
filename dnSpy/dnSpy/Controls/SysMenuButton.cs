@@ -22,9 +22,17 @@ using Avalonia.Input;
 
 namespace dnSpy.Controls {
 	sealed class SysMenuButton : Button {
+		ContextMenu? menu;
+
 		protected override void OnPointerPressed(PointerPressedEventArgs e) {
 			if (e.ClickCount == 2 && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) {
 				(TopLevel.GetTopLevel(this) as Window)?.Close();
+				e.Handled = true;
+				return;
+			}
+			// This press also closes the menu, but only after this method returns. The base class would turn it into a
+			// click, which would open the menu again.
+			if (menu?.IsOpen == true && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) {
 				e.Handled = true;
 				return;
 			}
@@ -34,7 +42,7 @@ namespace dnSpy.Controls {
 		protected override void OnClick() {
 			base.OnClick();
 			if (TopLevel.GetTopLevel(this) is Window window)
-				SystemMenu.Open(window, this, PlacementMode.BottomEdgeAlignedLeft);
+				menu = SystemMenu.Open(window, this, PlacementMode.BottomEdgeAlignedLeft);
 		}
 	}
 }

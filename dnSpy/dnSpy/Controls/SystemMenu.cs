@@ -26,7 +26,7 @@ namespace dnSpy.Controls {
 	/// The window menu of dnSpy's own caption row
 	/// </summary>
 	static class SystemMenu {
-		public static void Open(Window window, Control placementTarget, PlacementMode placement) {
+		public static ContextMenu Open(Window window, Control placementTarget, PlacementMode placement) {
 			var menu = new ContextMenu {
 				Placement = placement,
 				ItemsSource = new Control[] {
@@ -38,6 +38,7 @@ namespace dnSpy.Controls {
 				},
 			};
 			menu.Open(placementTarget);
+			return menu;
 		}
 
 		static MenuItem CreateMenuItem(string header, bool isEnabled, Action action) {
