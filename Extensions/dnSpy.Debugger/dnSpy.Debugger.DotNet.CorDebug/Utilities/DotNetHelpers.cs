@@ -23,6 +23,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using dndbg.COM.MetaHost;
 using dnlib.DotNet;
@@ -159,6 +160,7 @@ namespace dnSpy.Debugger.DotNet.CorDebug.Utilities {
 			}
 		}
 
+		[SupportedOSPlatform("windows")]
 		static bool TryGetInstallLocationFromRegistry(string regPath, [NotNullWhen(true)] out string? installLocation) {
 			using (var key = Registry.LocalMachine.OpenSubKey(regPath)) {
 				installLocation = key?.GetValue("InstallLocation") as string;

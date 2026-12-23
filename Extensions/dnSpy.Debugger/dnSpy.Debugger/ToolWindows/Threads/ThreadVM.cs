@@ -168,7 +168,9 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 		// UI thread
 		ThreadPriority CalculateThreadPriority_UI() {
 			Context.UIDispatcher.VerifyAccess();
-			Debug2.Assert(hThread is not null || !OperatingSystem.IsWindows());
+			if (!OperatingSystem.IsWindows())
+				return ThreadPriority.Normal;
+			Debug2.Assert(hThread is not null);
 			if (hThread is null || hThread.IsInvalid)
 				return ThreadPriority.Normal;
 			return (ThreadPriority)NativeMethods.GetThreadPriority(hThread.DangerousGetHandle());
@@ -177,7 +179,9 @@ namespace dnSpy.Debugger.ToolWindows.Threads {
 		// UI thread
 		ulong CalculateAffinityMask_UI() {
 			Context.UIDispatcher.VerifyAccess();
-			Debug2.Assert(hThread is not null || !OperatingSystem.IsWindows());
+			if (!OperatingSystem.IsWindows())
+				return 0;
+			Debug2.Assert(hThread is not null);
 			if (hThread is null || hThread.IsInvalid)
 				return 0;
 			var affinityMask = NativeMethods.SetThreadAffinityMask(hThread.DangerousGetHandle(), new IntPtr(-1));
