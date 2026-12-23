@@ -11,7 +11,6 @@ Known differences with dnSpyEx:
 - Extensions from dnSpy or dnSpyEx are not compatible and will need to be rewritten to target this fork
 - There are minor visual differences, such as text lines being 1px taller or menus/drop-downs not having shadows
 - `ImageList` resources, TIFF images and JPEG XR images are not supported
-- The example plugins are not ported yet
 
 Additionally, on the Linux build:
 - .NET Framework programs cannot be debugged, though you may have some success under Wine
@@ -21,7 +20,7 @@ Additionally, on the Linux build:
 - The Threads window shows less accurate or no categories for certain threads
 - A single dnSpyEx process can only debug a single .NET runtime version, ever. If you debug a .NET 8 binary, you need to restart dnSpyEx before debugging a .NET 10 binary.
 
-To build it, install the .NET 10 SDK and build `dnSpy.Ported.slnf` as a normal .NET program. If you use Nix, you can run the flake with `nix run github:variant9-slop/dnspy-avalonia`. If you use a window manager such as Hyprland or Niri or otherwise experience problems with window decorations, you can turn of client-side window decorations in the settings.
+To build it, install the .NET 10 SDK and build `dnSpy.sln` as a normal .NET program. If you use Nix, you can run the flake with `nix run github:variant9-slop/dnspy-avalonia`. If you use a window manager such as Hyprland or Niri or otherwise experience problems with window decorations, you can turn of client-side window decorations in the settings.
 
 Below follows the original README from dnSpyEx.
 
