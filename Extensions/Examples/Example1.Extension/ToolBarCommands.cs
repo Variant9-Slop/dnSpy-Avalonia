@@ -1,5 +1,4 @@
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Images;
 using dnSpy.Contracts.ToolBars;
@@ -34,6 +33,6 @@ namespace Example1.Extension {
 			comboBox.SelectedIndex = 1;
 		}
 
-		public override object GetUIObject(IToolBarItemContext context, IInputElement? commandTarget) => comboBox;
+		public override object GetUIObject(IToolBarItemContext context, Control? commandTarget) => comboBox;
 	}
 }

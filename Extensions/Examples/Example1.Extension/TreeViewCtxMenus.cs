@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Windows;
 using dnlib.DotNet.Emit;
 using dnSpy.Contracts.App;
 using dnSpy.Contracts.Documents.TreeView;
@@ -86,7 +85,7 @@ namespace Example1.Extension {
 			var node = GetTokenNode(context);
 			if (node is not null) {
 				try {
-					Clipboard.SetText($"{node.Reference!.MDToken.Raw:X8}");
+					DsClipboard.SetText($"{node.Reference!.MDToken.Raw:X8}");
 				}
 				catch (ExternalException) { }
 			}
@@ -114,7 +113,7 @@ namespace Example1.Extension {
 			var instr = GetSecondInstruction(context);
 			if (instr is not null) {
 				try {
-					Clipboard.SetText($"Second instruction: {instr}");
+					DsClipboard.SetText($"Second instruction: {instr}");
 				}
 				catch (ExternalException) { }
 			}

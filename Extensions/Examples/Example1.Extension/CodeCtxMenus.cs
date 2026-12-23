@@ -1,13 +1,14 @@
 using System;
 using System.ComponentModel.Composition;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Input;
+using Avalonia.Input;
 using dnlib.DotNet;
+using dnSpy.Contracts.App;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Documents.Tabs.DocViewer;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Menus;
+using dnSpy.Contracts.MVVM;
 using Microsoft.VisualStudio.Text;
 
 // Adds menu items to the text editor context menu
@@ -26,16 +27,12 @@ namespace Example1.Extension {
 	// This gets loaded by dnSpy and is used to add the Ctrl+Alt+Q command
 	[ExportAutoLoaded]
 	sealed class CommandLoader : IAutoLoaded {
-		static readonly RoutedCommand Option1Command = new RoutedCommand("Option1Command", typeof(CommandLoader));
-
 		[ImportingConstructor]
 		CommandLoader(IWpfCommandService wpfCommandService, MySettings mySettings) {
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_DOCUMENTVIEWER_UICONTEXT);
 			// This command will be added to all text editors
-			cmds.Add(Option1Command,
-				(s, e) => mySettings.BoolOption1 = !mySettings.BoolOption1,
-				(s, e) => e.CanExecute = true,
-				ModifierKeys.Control | ModifierKeys.Alt, Key.Q);
+			cmds.Add(new RelayCommand(a => mySettings.BoolOption1 = !mySettings.BoolOption1),
+				KeyModifiers.Control | KeyModifiers.Alt, Key.Q);
 		}
 	}
 
@@ -73,7 +70,7 @@ namespace Example1.Extension {
 			var md = GetTokenObj(context);
 			if (md is not null) {
 				try {
-					Clipboard.SetText($"{md.MDToken.Raw:X8}");
+					DsClipboard.SetText($"{md.MDToken.Raw:X8}");
 				}
 				catch (ExternalException) { }
 			}
@@ -111,7 +108,7 @@ namespace Example1.Extension {
 			if (documentViewer is not null) {
 				try {
 					var lineColumn = GetLineColumn(documentViewer.Caret.Position.VirtualBufferPosition);
-					Clipboard.SetText($"Line,col: {lineColumn.Line + 1},{lineColumn.Column + 1}");
+					DsClipboard.SetText($"Line,col: {lineColumn.Line + 1},{lineColumn.Column + 1}");
 				}
 				catch (ExternalException) { }
 			}

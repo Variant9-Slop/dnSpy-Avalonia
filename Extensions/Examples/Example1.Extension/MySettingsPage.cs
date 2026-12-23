@@ -41,7 +41,7 @@ namespace Example1.Extension {
 		// Let's return an image since no other settings page is currently using images.
 		public override ImageReference Icon => DsImages.Assembly;
 
-		// This is the content shown in the page. It should be a WPF object (eg. a UserControl) or a
+		// This is the content shown in the page. It should be a control (eg. a UserControl) or a
 		// ViewModel with a DataTemplate defined in a resource dictionary.
 		public override object? UIObject {
 			get {
