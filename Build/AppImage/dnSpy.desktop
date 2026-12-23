@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=dnSpy
+Comment=.NET debugger and assembly editor
+Exec=dnSpy %F
+Icon=dnSpy
+Categories=Development;Debugger;
+StartupWMClass=dnSpy
