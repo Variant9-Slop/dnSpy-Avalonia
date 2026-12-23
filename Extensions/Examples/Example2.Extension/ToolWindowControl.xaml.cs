@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+using Avalonia.Controls;
 
 namespace Example2.Extension {
 	public partial class ToolWindowControl : UserControl {

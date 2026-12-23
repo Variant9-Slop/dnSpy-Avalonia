@@ -35,7 +35,7 @@ namespace Example2.Extension {
 		public override Guid Guid => THE_GUID;
 		public override NodePathName NodePathName => new NodePathName(Guid);
 
-		// The image must be in an Images folder (in the resources) and have a .png extension
+		// The image must be in an Images folder (an AvaloniaResource item in the project file) and have a .png extension
 		protected override ImageReference GetIcon(IDotNetImageService dnImgMgr) => DsImages.EntryPoint;
 
 		protected override void WriteCore(ITextColorWriter output, IDecompiler decompiler, DocumentNodeWriteOptions options) =>
@@ -88,7 +88,7 @@ namespace Example2.Extension {
 			yield return new SomeMessageNode("SAY");
 		}
 
-		// The image must be in an Images folder (in the resources) and have a .png extension
+		// The image must be in an Images folder (an AvaloniaResource item in the project file) and have a .png extension
 		protected override ImageReference GetIcon(IDotNetImageService dnImgMgr) => DsImages.String;
 
 		protected override void WriteCore(ITextColorWriter output, IDecompiler decompiler, DocumentNodeWriteOptions options) => output.Write(BoxedTextColor.Text, "Module Child");

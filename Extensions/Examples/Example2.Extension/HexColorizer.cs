@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.Hex;
 using dnSpy.Contracts.Hex.Tagging;
 using dnSpy.Contracts.Text.Classification;

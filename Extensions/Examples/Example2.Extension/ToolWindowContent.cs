@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Input;
 using dnSpy.Contracts.Controls;
 using dnSpy.Contracts.Extension;
 using dnSpy.Contracts.Menus;
@@ -15,23 +16,24 @@ using dnSpy.Contracts.ToolWindows.App;
 
 namespace Example2.Extension {
 	// Adds the 'OpenToolWindow' command to the main window and sets keyboard shortcut to Ctrl+Alt+Z
-	[ExportAutoLoaded]
+	[Export, ExportAutoLoaded]
 	sealed class ToolWindowLoader : IAutoLoaded {
-		public static readonly RoutedCommand OpenToolWindow = new RoutedCommand("OpenToolWindow", typeof(ToolWindowLoader));
+		public ICommand OpenToolWindow { get; }
 
 		[ImportingConstructor]
 		ToolWindowLoader(IWpfCommandService wpfCommandService, IDsToolWindowService toolWindowService) {
+			OpenToolWindow = new RelayCommand(a => toolWindowService.Show(ToolWindowContentImpl.THE_GUID));
 			var cmds = wpfCommandService.GetCommands(ControlConstants.GUID_MAINWINDOW);
-			cmds.Add(OpenToolWindow, new RelayCommand(a => toolWindowService.Show(ToolWindowContentImpl.THE_GUID)));
-			cmds.Add(OpenToolWindow, ModifierKeys.Control | ModifierKeys.Alt, Key.Z);
+			cmds.Add(OpenToolWindow, KeyModifiers.Control | KeyModifiers.Alt, Key.Z);
 		}
 	}
 
 	// Adds a menu item to the View menu to show the tool window
 	[ExportMenuItem(OwnerGuid = MenuConstants.APP_MENU_VIEW_GUID, Header = "Extension Tool Window", InputGestureText = "Ctrl+Alt+Z", Group = MenuConstants.GROUP_APP_MENU_VIEW_WINDOWS, Order = 2000)]
 	sealed class ViewCommand1 : MenuItemCommand {
-		ViewCommand1()
-			: base(ToolWindowLoader.OpenToolWindow) {
+		[ImportingConstructor]
+		ViewCommand1(ToolWindowLoader toolWindowLoader)
+			: base(toolWindowLoader.OpenToolWindow) {
 		}
 	}
 
@@ -75,7 +77,7 @@ namespace Example2.Extension {
 		public override Guid Guid => THE_GUID;
 		public override string Title => "Extension Example";
 
-		// This is the object shown in the UI. Return a WPF object or a .NET object with a DataTemplate
+		// This is the object shown in the UI. Return a control or a .NET object with a DataTemplate
 		public override object? UIObject => toolWindowControl;
 
 		// The element inside UIObject that gets the focus when the tool window should be focused.
@@ -85,7 +87,7 @@ namespace Example2.Extension {
 
 		// The element that gets scaled when the user zooms in or out. Return null if zooming isn't
 		// possible
-		public override FrameworkElement? ZoomElement => toolWindowControl;
+		public override Control? ZoomElement => toolWindowControl;
 
 		readonly ToolWindowControl toolWindowControl;
 		readonly ToolWindowVM toolWindowVM;

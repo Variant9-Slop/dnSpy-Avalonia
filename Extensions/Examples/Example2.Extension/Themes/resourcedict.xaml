@@ -1,12 +1,14 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:local="clr-namespace:Example2.Extension"
-                    xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy"
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:local="using:Example2.Extension"
+                    xmlns:mvvm="using:dnSpy.Contracts.MVVM"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <DataTemplate DataType="{x:Type local:AssemblyChildNodeVM}">
+    <!-- dnSpy uses this template to show every AssemblyChildNodeVM because x:Key is that type. x:DataType
+         is the type the compiler checks the bindings against. -->
+    <DataTemplate x:Key="{x:Type local:AssemblyChildNodeVM}" x:DataType="local:AssemblyChildNodeVM">
         <!-- InitDataTemplateAP.Initialize will initialize the context menu to prevent the default
              tool window context menu from showing. -->
-        <Border Background="{DynamicResource EnvironmentBackground}" TextBlock.Foreground="{DynamicResource EnvironmentForeground}"
+        <Border Background="{DynamicResource EnvironmentBackground}" TextElement.Foreground="{DynamicResource EnvironmentForeground}"
                 BorderThickness="1" BorderBrush="Red"
                 mvvm:InitDataTemplateAP.Initialize="True"
                 >

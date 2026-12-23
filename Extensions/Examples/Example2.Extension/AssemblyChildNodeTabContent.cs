@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
 using dnSpy.Contracts.Documents.Tabs;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.MVVM;
@@ -91,9 +92,9 @@ namespace Example2.Extension {
 		public override IInputElement? FocusedElement => content;
 
 		// The element in UIObject that gets the scale transform. null can be returned to disable scaling.
-		public override FrameworkElement? ZoomElement => content;
+		public override Control? ZoomElement => content;
 
-		// The UI object shown in the tab. Should be a WPF control (eg. UserControl) or a .NET object
+		// The UI object shown in the tab. Should be a control (eg. UserControl) or a .NET object
 		// with a DataTemplate.
 		public override object? UIObject => content;
 

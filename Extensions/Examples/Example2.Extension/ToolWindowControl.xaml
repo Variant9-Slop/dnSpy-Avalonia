@@ -1,7 +1,10 @@
 <UserControl x:Class="Example2.Extension.ToolWindowControl"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mvvm="clr-namespace:dnSpy.Contracts.MVVM;assembly=dnSpy.Contracts.DnSpy">
+             xmlns:local="using:Example2.Extension"
+             xmlns:mvvm="using:dnSpy.Contracts.MVVM"
+             x:DataType="local:ToolWindowVM">
+    <!-- x:DataType is the type of the DataContext. The compiler checks the bindings against it. -->
     <!-- InitDataTemplateAP.Initialize will initialize the context menu to prevent the default
          tool window context menu from showing. -->
     <Grid

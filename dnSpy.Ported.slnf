@@ -43,6 +43,7 @@
       "Extensions\\dnSpy.Scripting.Roslyn\\dnSpy.Scripting.Roslyn.csproj",
       "Extensions\\dnSpy.StringSearcher\\dnSpy.StringSearcher.csproj",
       "Extensions\\Examples\\Example1.Extension\\Example1.Extension.csproj",
+      "Extensions\\Examples\\Example2.Extension\\Example2.Extension.csproj",
       "Extensions\\ILSpy.Decompiler\\dnSpy.Decompiler.ILSpy.Core\\dnSpy.Decompiler.ILSpy.Core.csproj",
       "Extensions\\ILSpy.Decompiler\\dnSpy.Decompiler.ILSpy\\dnSpy.Decompiler.ILSpy.csproj",
       "Extensions\\ILSpy.Decompiler\\ICSharpCode.Decompiler\\ICSharpCode.Decompiler\\ICSharpCode.Decompiler.csproj",

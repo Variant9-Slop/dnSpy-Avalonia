@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Windows.Media;
+using Avalonia.Media;
 using dnSpy.Contracts.Documents.TreeView;
 using dnSpy.Contracts.Text.Classification;
 using dnSpy.Contracts.TreeView.Text;
@@ -38,7 +38,7 @@ namespace Example2.Extension {
 		[UserVisible(true)]
 		[Order(After = Priority.Default)]
 		sealed class UnderlineClassificationFormatDefinition : ClassificationFormatDefinition {
-			UnderlineClassificationFormatDefinition() => TextDecorations = System.Windows.TextDecorations.Underline;
+			UnderlineClassificationFormatDefinition() => TextDecorations = Avalonia.Media.TextDecorations.Underline;
 		}
 
 		[Export(typeof(EditorFormatDefinition))]
