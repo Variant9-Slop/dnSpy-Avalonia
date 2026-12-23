@@ -120,8 +120,9 @@ namespace dndbg.Engine {
 		}
 
 		public int ProvideUnixLibrary(string pwszFileName, string pwszRuntimeModule, LIBRARY_PROVIDER_INDEX_TYPE indexType, byte[] pbBuildId, int iBuildIdSize, out IntPtr ppResolvedModulePath) {
-			var resultFile = Path.Combine(Path.GetDirectoryName(coreclrFileName)!, pwszFileName);
-			if (File.Exists(resultFile)) {
+			var runtimeDirectory = Path.GetDirectoryName(pwszRuntimeModule)!;
+			var resultFile = Path.Combine(runtimeDirectory, pwszFileName);
+			if (File.Exists(resultFile) && (!OperatingSystem.IsLinux() || LinuxDebuggingLibraries.TryLoad(runtimeDirectory))) {
 				ppResolvedModulePath = Marshal.StringToCoTaskMemUni(resultFile);
 				return 0;
 			}
@@ -143,7 +144,7 @@ namespace dndbg.Engine {
 		delegate int ResumeProcess(IntPtr hResumeHandle);
 		delegate int CloseResumeHandle(IntPtr hResumeHandle);
 		delegate void RuntimeStartupCallback(IntPtr pCordb, IntPtr parameter, int hr);
-		delegate int RegisterForRuntimeStartup(uint dwProcessId, RuntimeStartupCallback pfnCallback, IntPtr parameter, out IntPtr ppUnregisterToken);
+		delegate int RegisterForRuntimeStartup3(uint dwProcessId, [MarshalAs(UnmanagedType.LPWStr)] string? szApplicationGroupId, IntPtr pLibraryProvider, RuntimeStartupCallback pfnCallback, IntPtr parameter, out IntPtr ppUnregisterToken);
 		delegate int UnregisterForRuntimeStartup(IntPtr pUnregisterToken);
 
 		/// <summary>
@@ -235,7 +236,7 @@ namespace dndbg.Engine {
 			dbgShimState.CreateProcessForLaunch = GetDelegate<CreateProcessForLaunch>(handle, "CreateProcessForLaunch");
 			dbgShimState.ResumeProcess = GetDelegate<ResumeProcess>(handle, "ResumeProcess");
 			dbgShimState.CloseResumeHandle = GetDelegate<CloseResumeHandle>(handle, "CloseResumeHandle");
-			dbgShimState.RegisterForRuntimeStartup = GetDelegate<RegisterForRuntimeStartup>(handle, "RegisterForRuntimeStartup");
+			dbgShimState.RegisterForRuntimeStartup3 = GetDelegate<RegisterForRuntimeStartup3>(handle, "RegisterForRuntimeStartup3");
 			dbgShimState.UnregisterForRuntimeStartup = GetDelegate<UnregisterForRuntimeStartup>(handle, "UnregisterForRuntimeStartup");
 			if (dbgShimState.GetStartupNotificationEvent is null ||
 				dbgShimState.CloseCLREnumeration is null ||
@@ -262,7 +263,7 @@ namespace dndbg.Engine {
 			public CreateProcessForLaunch? CreateProcessForLaunch;
 			public ResumeProcess? ResumeProcess;
 			public CloseResumeHandle? CloseResumeHandle;
-			public RegisterForRuntimeStartup? RegisterForRuntimeStartup;
+			public RegisterForRuntimeStartup3? RegisterForRuntimeStartup3;
 			public UnregisterForRuntimeStartup? UnregisterForRuntimeStartup;
 		}
 
@@ -451,7 +452,7 @@ namespace dndbg.Engine {
 			if (dbgShimState.CreateProcessForLaunch is null ||
 				dbgShimState.ResumeProcess is null ||
 				dbgShimState.CloseResumeHandle is null ||
-				dbgShimState.RegisterForRuntimeStartup is null ||
+				dbgShimState.RegisterForRuntimeStartup3 is null ||
 				dbgShimState.UnregisterForRuntimeStartup is null)
 				throw new Exception($"{dbgshimFilename} is too old: '{dbgShimState.Filename}'");
 
@@ -488,9 +489,17 @@ namespace dndbg.Engine {
 				else
 					CreateSuspendedProcess();
 
-				int hr = dbgShimState.RegisterForRuntimeStartup(pid, callback, IntPtr.Zero, out unregisterToken);
+				// dbgshim passes the path of the runtime to ProvideUnixLibrary()
+				var pLibraryProvider = ComInterfaceMarshaller<ICLRDebuggingLibraryProvider3>.ConvertToUnmanaged(new CLRDebuggingLibraryProvider(string.Empty));
+				int hr;
+				try {
+					hr = dbgShimState.RegisterForRuntimeStartup3(pid, null, (IntPtr)pLibraryProvider, callback, IntPtr.Zero, out unregisterToken);
+				}
+				finally {
+					ComInterfaceMarshaller<ICLRDebuggingLibraryProvider3>.Free(pLibraryProvider);
+				}
 				if (hr < 0)
-					throw new Exception($"RegisterForRuntimeStartup failed: 0x{hr:X8}");
+					throw new Exception($"RegisterForRuntimeStartup3 failed: 0x{hr:X8}");
 
 				hr = dbgShimState.ResumeProcess(resumeHandle);
 				if (hr < 0)
