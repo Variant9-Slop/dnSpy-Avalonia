@@ -41,6 +41,15 @@
     <GarbageDir Include="zh-Hant" />
     <GarbageDir Include="runtimes" Condition=" '$(IsDotNetFramework)' == 'true' " />
   </ItemGroup>
+  <!-- CI builds are the downloads: they leave out native .pdb files and files of systems they don't run on. Local builds keep everything.
+       Only the Windows build without a RuntimeIdentifier gets files of several systems. It runs as x64 and as x86 (dnSpy-x86). -->
+  <Target Name="MyRemoveUnusedPackageFiles" AfterTargets="ResolvePackageAssets" Condition=" '$(CI)' == 'true' ">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition=" '%(Extension)' == '.pdb' " />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition=" '%(Extension)' == '.pdb' And '%(AssetType)' == 'native' " />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition=" $([MSBuild]::IsOSPlatform('Windows')) And '%(RuntimeIdentifier)' != 'win' And '%(RuntimeIdentifier)' != 'win-x86' And '%(RuntimeIdentifier)' != 'win-x64' " />
+    </ItemGroup>
+  </Target>
   <Target Name="MyRemoveGarbageFiles_AfterBuild" AfterTargets="AfterBuild">
     <Delete Files="$(OutputPath)%(GarbageFile.Identity)" ContinueOnError="WarnAndContinue" />
     <RemoveDir Directories="$(OutputPath)%(GarbageDir.Identity)" ContinueOnError="WarnAndContinue" />
