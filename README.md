@@ -18,7 +18,6 @@ Additionally, on the Linux build:
 - .NET Framework, WPF (including XAML) may not be correctly decompiled, since their assemblies are not automatically loaded
 - Debugged CLI programs can't read keyboard input (yet)
 - The Threads window shows less accurate or no categories for certain threads
-- A single dnSpyEx process can only debug a single .NET runtime version, ever. If you debug a .NET 8 binary, you need to restart dnSpyEx before debugging a .NET 10 binary.
 
 To build it, install the .NET 10 SDK and build `dnSpy.sln` as a normal .NET program. If you use Nix, you can run the flake with `nix run github:variant9-slop/dnspy-avalonia`. If you use a window manager such as Hyprland or Niri or otherwise experience problems with window decorations, you can turn of client-side window decorations in the settings.
 
